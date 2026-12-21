@@ -1,0 +1,87 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH || $CI_COMMIT_TAG'
+
+default:
+  interruptible: true
+
+stages: [test, maintenance]
+
+.checks:
+  stage: test
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_SCHEDULE == "true"'
+      when: never
+    - when: on_success
+
+android:
+  extends: .checks
+  image: eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
+  timeout: 45 minutes
+  resource_group: android-build
+  variables:
+    ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-ci"
+  cache:
+    key:
+      prefix: android-sdk-37-gradle
+      files: [gradle/wrapper/gradle-wrapper.properties, gradle/libs.versions.toml]
+    paths: [.android-sdk/, .gradle-ci/caches/, .gradle-ci/wrapper/, .gradle-ci/jdks/]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends curl unzip
+    - bash scripts/setup-android-ci.sh
+  script:
+    - ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:testDebugUnitTest :app:ktlintCheck :app:detekt :app:lintDebug
+  artifacts:
+    when: always
+    access: developer
+    expire_in: 14 days
+    paths:
+      - app/build/outputs/apk/debug/app-debug.apk
+      - app/build/reports/
+    reports:
+      junit: app/build/test-results/testDebugUnitTest/TEST-*.xml
+
+gitleaks:
+  extends: .checks
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - gitleaks git --redact=100 --no-banner --log-opts="--diff-merges=first-parent $CI_COMMIT_SHA" .
+
+semgrep:
+  extends: .checks
+  image:
+    name: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+    entrypoint: [""]
+  script:
+    - semgrep scan --config p/default --severity ERROR --metrics off --disable-version-check --jobs 2 --error app/src/main
+
+renovate:
+  stage: maintenance
+  interruptible: false
+  timeout: 20 minutes
+  resource_group: renovate
+  image:
+    name: renovate/renovate:45.35.2@sha256:180e4b004327273361388434e62b916fc8555e8041ff5ec1a997df9b2a9cccdb
+    entrypoint: [""]
+  environment:
+    name: renovate
+    action: access
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: "$CI_API_V4_URL/"
+    RENOVATE_ONBOARDING: "false"
+    RENOVATE_REQUIRE_CONFIG: required
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_SCHEDULE == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - test -n "${RENOVATE_TOKEN:-}"
+    - renovate-config-validator --strict renovate.json
+    - renovate "$CI_PROJECT_PATH"
