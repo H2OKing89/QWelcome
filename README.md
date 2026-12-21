@@ -1,4 +1,6 @@
-# Q Welcome
+# Hello by QKing
+
+Previously known as Q Welcome. The app currently retains its existing Android package ID and on-device name.
 
 A modern Android app for fiber internet technicians to quickly send professional WiFi welcome messages to new customers.
 
@@ -36,8 +38,8 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 ```bash
 # Clone the repo
-git clone https://github.com/H2OKing89/QWelcome.git
-cd QWelcome
+git clone https://gitlab.qking.dev/H2OKing/hello-by-qking.git
+cd hello-by-qking
 
 # Make gradlew executable (Unix/Mac only)
 chmod +x gradlew
@@ -92,6 +94,10 @@ app/src/main/java/com/kingpaging/qwelcome/
 ├── util/           # Utility classes (QR, phone formatting, etc.)
 └── viewmodel/      # ViewModels for each screen
 ```
+
+## Source and automation
+
+[GitLab](https://gitlab.qking.dev/H2OKing/hello-by-qking) is the primary development repository. The protected default branch is mirrored to [GitHub](https://github.com/H2OKing89/QWelcome); use GitLab for new changes. Existing GitHub releases and the app's GitHub-based updater remain in place. See [GitLab CI and mirror operations](docs/GITLAB_CI.md) for coverage and limitations.
 
 ## Development
 

@@ -53,7 +53,38 @@ gitleaks:
   variables:
     GIT_DEPTH: "0"
   script:
-    - gitleaks git --redact=100 --no-banner --log-opts="--diff-merges=first-parent $CI_COMMIT_SHA" .
+    - |
+      base=${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}
+      if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+        git fetch --no-tags origin "refs/heads/$CI_DEFAULT_BRANCH"
+        base=$(git merge-base FETCH_HEAD "$CI_COMMIT_SHA" || :)
+      fi
+      if [ "$base" = "$CI_COMMIT_SHA" ]; then
+        base=$(git rev-parse --verify "$CI_COMMIT_SHA^" 2>/dev/null || :)
+      fi
+      range=${base:+"$base.."}$CI_COMMIT_SHA
+      gitleaks git --redact=100 --no-banner --log-opts="--diff-merges=first-parent $range" .
+
+# Full-history review is manual while historical findings are assessed.
+gitleaks-history:
+  extends: gitleaks
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  script:
+    - |
+      template=$(mktemp)
+      trap 'rm -f "$template"' EXIT
+      cat > "$template" <<'TEMPLATE'
+      {{range .}}{{.RuleID}}{{"\t"}}{{.Commit}}{{"\t"}}{{printf "%q" .File}}{{"\t"}}{{.StartLine}}{{"\n"}}{{end}}
+      TEMPLATE
+      gitleaks git --redact=100 --no-banner --log-opts=--all --report-format template --report-template "$template" --report-path gitleaks-history.tsv .
+  artifacts:
+    when: always
+    access: maintainer
+    expire_in: 1 week
+    paths: [gitleaks-history.tsv]
 
 semgrep:
   extends: .checks
