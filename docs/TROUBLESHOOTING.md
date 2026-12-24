@@ -31,7 +31,7 @@ For a local release build, provide a production `app/google-services.json` and s
 If `processDebugGoogleServices` or `processReleaseGoogleServices` fails:
 
 1. Confirm the JSON file is at `app/google-services.json` for release builds or `app/src/debug/google-services.json` for debug builds.
-2. Confirm the JSON contains an Android client whose package name is `com.kingpaging.qwelcome`.
+2. Confirm the JSON contains an Android client whose package name matches the build: `com.kingpaging.qwelcome` for release, `com.kingpaging.qwelcome.debug` for debug, and `com.kingpaging.qwelcome.smoke` for the shrunk test build.
 3. Run `./gradlew :app:processDebugGoogleServices` or `./gradlew :app:processReleaseGoogleServices` to isolate the failure.
 
 ## Proto DataStore and Generated Sources
@@ -67,10 +67,12 @@ If an individual Compose test is unstable on a physical device, run its class in
 
 ## Installation and Signing Problems
 
-An `INSTALL_FAILED_UPDATE_INCOMPATIBLE` error means the installed app was signed with a different certificate. Use the same signing key for an update. For a development-only reinstall, uninstall the existing package first; this deletes its local data:
+Debug and smoke builds have their own IDs (`com.kingpaging.qwelcome.debug` and `com.kingpaging.qwelcome.smoke`), so they install beside the real app and never replace it or its data.
+
+An `INSTALL_FAILED_UPDATE_INCOMPATIBLE` error means the installed copy of the same build was signed with a different certificate. Use the same signing key for an update. For a development-only reinstall, uninstall the debug package first; this deletes the debug build's local data:
 
 ```bash
-adb uninstall com.kingpaging.qwelcome
+adb uninstall com.kingpaging.qwelcome.debug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 

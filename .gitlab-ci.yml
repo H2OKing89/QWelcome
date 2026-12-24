@@ -35,6 +35,8 @@ android:
     - bash scripts/setup-android-ci.sh
   script:
     - ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:testDebugUnitTest :app:ktlintCheck :app:detekt :app:lintDebug
+    # Device tests cannot run here, but they must still compile, and the shrunk build must still link.
+    - ./gradlew --no-daemon --max-workers=2 :app:compileDebugAndroidTestKotlin :app:assembleSmoke
   artifacts:
     when: always
     access: developer
