@@ -71,7 +71,7 @@ Never reuse a Proto field number for a different meaning. Reserve removed field 
 
 ### GitHub Actions
 
-Review action updates for changed inputs, permissions, runtime requirements, and deprecations. The Android workflow relies on a composite debug Google Services action and an emulator action, so validate workflow YAML and inspect the action documentation when either changes.
+Review action updates for changed inputs, permissions, runtime requirements, and deprecations. The Android workflow relies on a composite Google Services action for the release ID and an emulator action, so validate workflow YAML and inspect the action documentation when either changes.
 
 ## Reviewing Dependabot Pull Requests
 

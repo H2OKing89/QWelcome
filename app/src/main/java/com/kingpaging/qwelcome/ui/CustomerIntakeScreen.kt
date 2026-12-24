@@ -22,7 +22,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +84,7 @@ internal data class CustomerIntakeActions(
     val onSecurityTypeChanged: (WifiQrGenerator.SecurityType) -> Unit,
     val onHiddenNetworkChanged: (Boolean) -> Unit,
     val onPasswordChanged: (String) -> Unit,
+    val onPasswordVisibilityToggle: () -> Unit,
     val onAccountNumberChanged: (String) -> Unit,
     val onSmsClick: () -> Unit,
     val onShareClick: () -> Unit,
@@ -111,15 +111,9 @@ internal fun CustomerIntakeScreen(
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
-    // Shown by default: a mistyped password goes into both the message and the QR sign.
-    var passwordVisible by rememberSaveable { mutableStateOf(true) }
     var advancedWifiOptionsExpanded by rememberSaveable { mutableStateOf(false) }
     var securityDropdownExpanded by remember { mutableStateOf(false) }
     var templateDropdownExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(uiState.hasCustomerData) {
-        if (!uiState.hasCustomerData) passwordVisible = true
-    }
 
     if (uiState.showQrSheet) {
         QrCodeBottomSheet(
@@ -234,7 +228,7 @@ internal fun CustomerIntakeScreen(
                 CustomerFormFields(
                     uiState = uiState,
                     focusTargets = formFocusTargets,
-                    passwordVisible = passwordVisible,
+                    passwordVisible = uiState.isPasswordVisible,
                     onCustomerNameChanged = actions.onCustomerNameChanged,
                     onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
                     onSsidChanged = actions.onSsidChanged,
@@ -259,7 +253,7 @@ internal fun CustomerIntakeScreen(
                     onPasswordChanged = actions.onPasswordChanged,
                     onPasswordVisibilityToggle = {
                         hapticFeedback()
-                        passwordVisible = !passwordVisible
+                        actions.onPasswordVisibilityToggle()
                     },
                     onAccountNumberChanged = actions.onAccountNumberChanged,
                     onShowQrClick = {

@@ -129,6 +129,7 @@ fun CustomerIntakeRoute(
                 onClearForm = {
                     customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
                         undoJob?.cancel()
+                        snackbarHostState.currentSnackbarData?.dismiss()
                         undoJob =
                             scope.launch {
                                 try {
@@ -156,6 +157,7 @@ fun CustomerIntakeRoute(
                 onSecurityTypeChanged = customerIntakeViewModel::onSecurityTypeChanged,
                 onHiddenNetworkChanged = customerIntakeViewModel::onHiddenNetworkChanged,
                 onPasswordChanged = customerIntakeViewModel::onPasswordChanged,
+                onPasswordVisibilityToggle = customerIntakeViewModel::onPasswordVisibilityToggled,
                 onAccountNumberChanged = customerIntakeViewModel::onAccountNumberChanged,
                 onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
                 onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },

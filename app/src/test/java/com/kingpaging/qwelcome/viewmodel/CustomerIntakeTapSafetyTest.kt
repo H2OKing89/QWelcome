@@ -78,6 +78,34 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `coming back to the app makes the next tap a new request`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            vm.onShareClicked(navigator)
+            advanceUntilIdle()
+            vm.onPause()
+            vm.onResume()
+            vm.onShareClicked(navigator)
+            advanceUntilIdle()
+
+            assertEquals(2, navigator.shareCalls.size)
+        }
+
+    @Test
+    fun `every tap on Copy copies`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            repeat(2) { vm.onCopyClicked(navigator) }
+            advanceUntilIdle()
+
+            assertEquals(2, navigator.copyCalls.size)
+        }
+
+    @Test
     fun `SMS works right after Copy`() =
         runTest {
             val navigator = FakeNavigator()
@@ -173,6 +201,19 @@ class CustomerIntakeTapSafetyTest {
 
         assertFalse(vm.undoClearForm(token))
         assertEquals("Bob", vm.uiState.value.customerName)
+    }
+
+    @Test
+    fun `the next customer starts with a readable password and undo brings back a hidden one`() {
+        fillValidFields()
+        vm.onPasswordVisibilityToggled()
+        assertFalse(vm.uiState.value.isPasswordVisible)
+
+        val token = checkNotNull(vm.clearFormWithUndo())
+        assertTrue(vm.uiState.value.isPasswordVisible)
+
+        vm.undoClearForm(token)
+        assertFalse(vm.uiState.value.isPasswordVisible)
     }
 
     @Test

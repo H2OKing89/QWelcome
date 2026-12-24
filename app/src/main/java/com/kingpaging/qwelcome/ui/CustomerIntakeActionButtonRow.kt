@@ -134,7 +134,8 @@ private fun CustomerIntakeActionButtons(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(if (copySuccess) R.string.action_copied else R.string.action_copy),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    // Only the confirmation is announced, not the label changing back to Copy.
+                    modifier = Modifier.semantics { if (copySuccess) liveRegion = LiveRegionMode.Polite },
                 )
             }
         }

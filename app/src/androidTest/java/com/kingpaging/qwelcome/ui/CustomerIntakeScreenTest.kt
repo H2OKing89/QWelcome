@@ -12,8 +12,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -267,7 +270,7 @@ class CustomerIntakeScreenTest {
         setScreenContent()
         nameField().performTextInput("Jordan Example")
         tapNewCustomer()
-        undoButton().performClick()
+        undoButton().activate()
         nameField().assert(hasText("Jordan Example", substring = true))
 
         tapNewCustomer()
@@ -283,12 +286,9 @@ class CustomerIntakeScreenTest {
         val hidePassword = appContext.getString(R.string.content_desc_hide_password)
         val showPassword = appContext.getString(R.string.content_desc_show_password)
         nameField().performTextInput("Jordan Example")
-        composeRule.onNodeWithContentDescription(hidePassword).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(hidePassword).activate()
         composeRule.onNodeWithContentDescription(showPassword).assertExists()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.label_advanced_wifi_options))
-            .performScrollTo()
-            .performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_advanced_wifi_options)).activate()
         composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).performScrollTo()
 
         tapNewCustomer()
@@ -299,17 +299,27 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
-    fun networkNameEndingInASpace_isPointedOutAfterLeavingTheField() {
+    fun networkNameEndingInASpace_isPointedOutAfterAPauseWhileStillTyping() {
         setScreenContent()
-        val hint = appContext.getString(R.string.intake_outer_space_hint)
+        val hint =
+            composeRule.onNodeWithText(
+                appContext.getString(R.string.intake_outer_space_hint),
+                useUnmergedTree = true,
+            )
         val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
         ssidField.performScrollTo().performClick()
+        // Waiting for the keyboard would move the clock past the pause, so it is moved by hand.
+        composeRule.mainClock.autoAdvance = false
         ssidField.performTextInput("Cafe ")
-        composeRule.onNodeWithText(hint).assertDoesNotExist()
+        composeRule.mainClock.advanceTimeBy(BETWEEN_WORDS_MILLIS)
+        hint.assertDoesNotExist()
 
-        ssidField.performImeAction()
+        composeRule.mainClock.advanceTimeBy(TYPING_PAUSE_MILLIS)
+        hint.assertIsDisplayed()
 
-        composeRule.onNodeWithText(hint, useUnmergedTree = true).assertExists()
+        composeRule.mainClock.autoAdvance = true
+        ssidField.performTextInput("Guest")
+        hint.assertDoesNotExist()
     }
 
     @Test
@@ -332,8 +342,11 @@ class CustomerIntakeScreenTest {
     private fun tapNewCustomer() {
         composeRule
             .onNodeWithContentDescription(appContext.getString(R.string.content_desc_new_customer))
-            .performClick()
+            .activate()
     }
+
+    /** Clicks without a screen position, which would be wrong while the keyboard slides in or out. */
+    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(SemanticsActions.OnClick)
 
     private fun editableFieldWithLabel(label: String): SemanticsMatcher =
         hasSetTextAction() and hasText(label, substring = true)
@@ -401,6 +414,7 @@ class CustomerIntakeScreenTest {
             onSecurityTypeChanged = { _: WifiQrGenerator.SecurityType -> },
             onHiddenNetworkChanged = {},
             onPasswordChanged = {},
+            onPasswordVisibilityToggle = {},
             onAccountNumberChanged = {},
             onSmsClick = {},
             onShareClick = {},
@@ -410,3 +424,5 @@ class CustomerIntakeScreenTest {
 }
 
 private const val UNDO_BAR_LIMIT_MILLIS = 11_000L
+private const val BETWEEN_WORDS_MILLIS = 300L
+private const val TYPING_PAUSE_MILLIS = 1_000L

@@ -23,6 +23,8 @@ data class CustomerIntakeUiState(
     val ssidError: String? = null,
     val password: String = "",
     val passwordError: String? = null,
+    /** Shown by default: a mistyped password goes into both the message and the QR sign. */
+    val isPasswordVisible: Boolean = true,
     val accountNumber: String = "",
     val accountNumberError: String? = null,
     val securityType: WifiQrGenerator.SecurityType = WifiQrGenerator.DEFAULT_SECURITY_TYPE,

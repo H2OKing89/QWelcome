@@ -25,10 +25,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -53,6 +55,9 @@ import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
 import com.kingpaging.qwelcome.util.WifiQrGenerator
+import kotlinx.coroutines.delay
+
+private const val OUTER_SPACE_HINT_DELAY_MILLIS = 700L
 
 @Composable
 internal fun CustomerFormFields(
@@ -190,6 +195,8 @@ private fun WifiCredentialFields(
 ) {
     val focusManager = LocalFocusManager.current
     var ssidFocused by remember { mutableStateOf(false) }
+    val showOuterSpaceHint =
+        rememberOuterSpaceHint(uiState.ssid, uiState.ssidHasOuterSpace, ssidFocused, focusTargets.ssid)
     NeonOutlinedField(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
@@ -208,9 +215,7 @@ private fun WifiCredentialFields(
         supportingText =
             when {
                 uiState.ssidError != null -> ({ Text(uiState.ssidError) })
-                // While typing, a space between two words would make this line blink on and off.
-                uiState.ssidHasOuterSpace && !ssidFocused ->
-                    ({ Text(stringResource(R.string.intake_outer_space_hint)) })
+                showOuterSpaceHint -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
                 else -> null
             },
         modifier =
@@ -239,6 +244,9 @@ private fun WifiPasswordField(
     required: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
+    var passwordFocused by remember { mutableStateOf(false) }
+    val showOuterSpaceHint =
+        rememberOuterSpaceHint(uiState.password, uiState.passwordHasOuterSpace, passwordFocused, focusTargets.password)
     NeonOutlinedField(
         value = if (uiState.isOpenNetwork) "" else uiState.password,
         onValueChange = onPasswordChanged,
@@ -256,7 +264,7 @@ private fun WifiPasswordField(
             when {
                 uiState.isOpenNetwork -> ({ Text(stringResource(R.string.hint_password_disabled)) })
                 uiState.passwordError != null -> ({ Text(uiState.passwordError) })
-                uiState.passwordHasOuterSpace -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
+                showOuterSpaceHint -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
                 else -> null
             },
         visualTransformation =
@@ -281,9 +289,37 @@ private fun WifiPasswordField(
         },
         modifier =
             Modifier
+                .onFocusChanged { passwordFocused = it.isFocused }
                 .focusRequester(focusTargets.password.focusRequester)
                 .bringIntoViewRequester(focusTargets.password.bringIntoViewRequester),
     )
+}
+
+/**
+ * Whether to point out a space at either end of [value]. It waits for a short pause, so the space
+ * before the next word does not make the line blink. Then it scrolls the line into view, because
+ * SMS can be tapped while the button bar still covers it.
+ */
+@Composable
+private fun rememberOuterSpaceHint(
+    value: String,
+    hasOuterSpace: Boolean,
+    isFocused: Boolean,
+    target: FormFieldFocusTarget,
+): Boolean {
+    var hasPaused by remember { mutableStateOf(false) }
+    LaunchedEffect(value, hasOuterSpace) {
+        if (hasOuterSpace && !hasPaused) delay(OUTER_SPACE_HINT_DELAY_MILLIS)
+        hasPaused = hasOuterSpace
+    }
+    val isVisible = hasOuterSpace && hasPaused
+    LaunchedEffect(isVisible) {
+        if (isVisible && isFocused) {
+            withFrameNanos { }
+            target.bringIntoViewRequester.bringIntoView()
+        }
+    }
+    return isVisible
 }
 
 @Composable

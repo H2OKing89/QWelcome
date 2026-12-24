@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Readable Wi-Fi Password** - The password on the intake form is now shown while you type, with the eye button to hide it. Names start with a capital letter, spaces around the name and account number are dropped, and a network name or password that starts or ends with a space is pointed out.
+- **Readable Wi-Fi Password** - The password on the intake form is now shown while you type, with the eye button to hide it. Names start with a capital letter, spaces around the name and account number are dropped, and a network name or password that starts or ends with a space is pointed out. On Android 13 and newer, the app's card in Recents no longer shows the form.
 - **Fresh Start for Each Customer** - New customer now returns to the top of the form, closes Advanced options, and sits a little further from the Settings button.
 - **Test Builds Beside the Real App** - Debug and smoke builds have their own app ID and name, so they no longer replace the installed app or its templates.
 - **Focused Template Editor** - Reworked the template editor into a dedicated message workspace with placeholder insertion, keyboard-safe controls, tag management, validation feedback, and unsaved-change protection.

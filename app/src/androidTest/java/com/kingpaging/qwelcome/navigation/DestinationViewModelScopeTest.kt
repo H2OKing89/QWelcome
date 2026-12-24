@@ -17,7 +17,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
-import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -164,7 +163,7 @@ class DestinationViewModelScopeTest {
     private fun tapBackArrowTwice() {
         val arrow =
             composeRule
-                .onNodeWithContentDescription(composeRule.activity.getString(R.string.content_desc_back))
+                .onNodeWithContentDescription(BACK_ARROW)
                 .fetchSemanticsNode()
                 .boundsInRoot
                 .center
@@ -239,3 +238,6 @@ class DestinationViewModelScopeTest {
 }
 
 private const val BETWEEN_TAPS_MILLIS = 100L
+
+/** Written out because these tests also run on the shrunk build, which has no R class to read it from. */
+private const val BACK_ARROW = "Back"

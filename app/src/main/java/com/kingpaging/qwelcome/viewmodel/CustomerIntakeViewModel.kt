@@ -46,10 +46,11 @@ sealed class UiEvent {
     data object ActionFailed : UiEvent()
 }
 
-private enum class MessageAction { SMS, SHARE, COPY }
+/** Actions that open another app, where a double tap would open it twice. */
+private enum class Handoff { SMS, SHARE }
 
-/** When a message action last succeeded, and the template it used. Holds no customer details. */
-private data class ActionStamp(
+/** When a handoff last happened, and the template it used. Holds no customer details. */
+private data class HandoffStamp(
     val atMillis: Long,
     val templateContent: String,
 )
@@ -156,7 +157,7 @@ class CustomerIntakeViewModel(
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 
-    private val lastActions = mutableMapOf<MessageAction, ActionStamp>()
+    private val lastHandoffs = mutableMapOf<Handoff, HandoffStamp>()
     private var inactivityJob: Job? = null
     private var clearedFormState: CustomerIntakeUiState? = null
     private var clearedFormToken: Long? = null
@@ -186,6 +187,8 @@ class CustomerIntakeViewModel(
     }
 
     fun onResume() {
+        // Back from the other app, so the next tap is a new request and not a double tap.
+        lastHandoffs.clear()
         val lastActivityTimestamp = savedStateHandle.get<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
         if (lastActivityTimestamp != null) {
             val elapsed = timeProvider.elapsedRealtime() - lastActivityTimestamp
@@ -240,7 +243,7 @@ class CustomerIntakeViewModel(
         inactivityJob?.cancel()
         inactivityJob = null
         savedStateHandle.remove<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
-        lastActions.clear()
+        lastHandoffs.clear()
         _uiState.update { CustomerIntakeUiState() }
         if (emitToast) {
             viewModelScope.launch {
@@ -284,6 +287,10 @@ class CustomerIntakeViewModel(
         onFormEdited()
     }
 
+    fun onPasswordVisibilityToggled() {
+        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+    }
+
     fun onAccountNumberChanged(accountNumber: String) {
         _uiState.update { it.copy(accountNumber = accountNumber, accountNumberError = null) }
         onFormEdited()
@@ -322,7 +329,7 @@ class CustomerIntakeViewModel(
 
     /** An edited form is a new message, so the next tap must act on it instead of counting as a repeat. */
     private fun onFormEdited() {
-        lastActions.clear()
+        lastHandoffs.clear()
         recordUserActivity()
     }
 
@@ -356,49 +363,49 @@ class CustomerIntakeViewModel(
     }
 
     /**
-     * True when this button already did the same work moments ago. The first tap has worked, so a
-     * repeat is ignored without a message. Editing the form or switching template starts afresh.
+     * True when this button already opened the other app moments ago. The first tap has worked, so a
+     * repeat is ignored without a message. Editing the form, switching template or coming back to
+     * the app starts afresh.
      */
     private fun isRepeatTap(
-        action: MessageAction,
+        handoff: Handoff,
         template: Template,
     ): Boolean {
         val now = timeProvider.elapsedRealtime()
-        val last = lastActions[action]
+        val last = lastHandoffs[handoff]
         val isRepeat =
             last != null &&
                 last.templateContent == template.content &&
                 now - last.atMillis < REPEAT_TAP_WINDOW_MS
-        if (!isRepeat) lastActions[action] = ActionStamp(now, template.content)
+        if (!isRepeat) lastHandoffs[handoff] = HandoffStamp(now, template.content)
         return isRepeat
     }
 
     /** Uses one form snapshot for both the SMS recipient and message. */
     fun onSmsClicked(navigator: Navigator) =
-        launchMessageAction(MessageAction.SMS, requirePhone = true) { form, message ->
+        launchMessageAction(Handoff.SMS, requirePhone = true) { form, message ->
             PhoneUtils.normalize(form.customerPhone)?.let { phone ->
                 navigator.openSms(phone, message)
             }
         }
 
     fun onShareClicked(navigator: Navigator) =
-        launchMessageAction(MessageAction.SHARE, requirePhone = false) { _, message ->
+        launchMessageAction(Handoff.SHARE, requirePhone = false) { _, message ->
             navigator.shareText(message)
         }
 
     fun onCopyClicked(navigator: Navigator) =
-        launchMessageAction(MessageAction.COPY, requirePhone = false) { _, message ->
+        launchMessageAction(handoff = null, requirePhone = false) { _, message ->
             if (navigator.copyToClipboard("Customer Message", message)) {
                 _uiEvent.emit(UiEvent.CopySuccess)
             } else {
-                lastActions.remove(MessageAction.COPY)
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copy_failed)))
             }
         }
 
     private fun launchMessageAction(
-        action: MessageAction,
+        handoff: Handoff?,
         requirePhone: Boolean,
         perform: suspend (CustomerIntakeUiState, String) -> Unit,
     ): Job {
@@ -411,12 +418,12 @@ class CustomerIntakeViewModel(
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
-                if (isRepeatTap(action, template)) return@launch
+                if (handoff != null && isRepeatTap(handoff, template)) return@launch
                 perform(form, generateMessage(template, form))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: IOException) {
-                lastActions.remove(action)
+                lastHandoffs.remove(handoff)
                 Log.e("CustomerIntakeViewModel", "Failed to prepare customer message", exception)
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.error_message_action_failed)))
