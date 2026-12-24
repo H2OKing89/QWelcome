@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.imePadding
@@ -22,6 +23,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +117,17 @@ internal fun CustomerIntakeScreen(
     var advancedWifiOptionsExpanded by rememberSaveable { mutableStateOf(false) }
     var securityDropdownExpanded by remember { mutableStateOf(false) }
     var templateDropdownExpanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.clearedForPrivacy) {
+        if (uiState.clearedForPrivacy) {
+            // The same fresh start as New customer. The note is at the top, so the form has to be there.
+            focusManager.clearFocus()
+            advancedWifiOptionsExpanded = false
+            securityDropdownExpanded = false
+            templateDropdownExpanded = false
+            scrollState.scrollTo(0)
+        }
+    }
 
     if (uiState.showQrSheet) {
         QrCodeBottomSheet(
@@ -210,21 +223,24 @@ internal fun CustomerIntakeScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
                 scrollState = scrollState,
             ) {
-                CustomerIntakeTemplateSelector(
-                    templateUiState = templateUiState,
-                    expanded = templateDropdownExpanded,
-                    onExpandedChange = { templateDropdownExpanded = it },
-                    onTemplateSelected = {
-                        hapticFeedback()
-                        actions.onTemplateSelected(it)
-                        templateDropdownExpanded = false
-                    },
-                    onManageTemplates = {
-                        hapticFeedback()
-                        templateDropdownExpanded = false
-                        onOpenTemplates()
-                    },
-                )
+                Column {
+                    CustomerIntakePrivacyNote(visible = uiState.clearedForPrivacy, scrollState = scrollState)
+                    CustomerIntakeTemplateSelector(
+                        templateUiState = templateUiState,
+                        expanded = templateDropdownExpanded,
+                        onExpandedChange = { templateDropdownExpanded = it },
+                        onTemplateSelected = {
+                            hapticFeedback()
+                            actions.onTemplateSelected(it)
+                            templateDropdownExpanded = false
+                        },
+                        onManageTemplates = {
+                            hapticFeedback()
+                            templateDropdownExpanded = false
+                            onOpenTemplates()
+                        },
+                    )
+                }
 
                 CustomerFormFields(
                     uiState = uiState,

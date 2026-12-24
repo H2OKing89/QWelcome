@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Half-Filled Form Kept** - When Android closes the app in the background, the intake form is still there when you come back within 10 minutes. It is kept in the phone's temporary memory and not written to a file.
+- **Cleared Form Explained** - The form is still cleared after 10 minutes without changes. A note at the top now says so, the keyboard closes and the form starts at the top.
 - **Undo After New Customer** - The Undo bar closes after 10 seconds or as soon as the next customer is typed, and can no longer replace the new customer with the previous one.
 - **Blank Screen After a Double Tap on Back** - Two quick taps on a back arrow no longer close the main screen as well.
 - **SMS Right After Copy** - SMS, Share and Copy no longer block each other for two seconds, and a repeat tap is ignored without an error message. The extra "copied" pop-up over the SMS button is gone.

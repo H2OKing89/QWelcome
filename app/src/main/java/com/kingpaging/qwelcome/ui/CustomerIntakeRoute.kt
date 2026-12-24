@@ -155,6 +155,8 @@ fun CustomerIntakeRoute(
                     }
                 },
                 onTemplateSelected = {
+                    // The 10 minutes count from the last change, and the template is one.
+                    customerIntakeViewModel.recordUserActivity()
                     templateSelectionViewModel.selectTemplate(it)
                 },
                 onCustomerNameChanged = customerIntakeViewModel::onCustomerNameChanged,

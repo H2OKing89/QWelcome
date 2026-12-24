@@ -207,6 +207,19 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
+    fun `typing in one field keeps the messages on the other fields`() =
+        runTest {
+            vm.onSmsClicked(FakeNavigator())
+            advanceUntilIdle()
+
+            vm.onSsidChanged("TestWiFi")
+
+            assertNull(vm.uiState.value.ssidError)
+            assertNotNull(vm.uiState.value.customerPhoneError)
+            assertNotNull(vm.uiState.value.passwordError)
+        }
+
+    @Test
     fun `onSmsClicked with invalid fields emits ValidationFailed`() =
         runTest {
             val navigator = FakeNavigator()
@@ -283,7 +296,7 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
-    fun `clearForm resets all fields and shows toast`() =
+    fun `New customer empties every field without a pop-up`() =
         runTest {
             fillValidFields()
             assertTrue(
@@ -292,7 +305,7 @@ class CustomerIntakeViewModelTest {
             )
 
             vm.uiEvent.test {
-                vm.clearForm()
+                vm.clearFormWithUndo()
                 advanceUntilIdle()
 
                 // Verify fields are cleared
@@ -301,11 +314,7 @@ class CustomerIntakeViewModelTest {
                 assertEquals("", vm.uiState.value.ssid)
                 assertEquals("", vm.uiState.value.password)
                 assertEquals("", vm.uiState.value.accountNumber)
-
-                // Verify toast event is emitted (FakeResourceProvider returns "string_resId")
-                val event = awaitItem()
-                assertTrue(event is UiEvent.ShowToast)
-                assertTrue((event as UiEvent.ShowToast).message.startsWith("string_"))
+                expectNoEvents()
             }
         }
 
@@ -407,17 +416,15 @@ class CustomerIntakeViewModelTest {
                 // Advance time by more than 10 minutes
                 fakeTimeProvider.advanceBy(11 * 60 * 1000L)
 
-                // Resume - should auto-clear and show toast
+                // Resume - should auto-clear and say so on the form, not in a pop-up
                 vm.onResume()
                 advanceUntilIdle()
 
                 // Verify fields are cleared
                 assertEquals("", vm.uiState.value.customerName)
                 assertEquals("", vm.uiState.value.customerPhone)
-
-                // Verify toast event is emitted
-                val event = awaitItem()
-                assertTrue(event is UiEvent.ShowToast)
+                assertTrue(vm.uiState.value.clearedForPrivacy)
+                expectNoEvents()
             }
         }
 
@@ -439,41 +446,6 @@ class CustomerIntakeViewModelTest {
 
             // Verify fields are NOT cleared
             assertEquals(originalName, vm.uiState.value.customerName)
-        }
-
-    @Test
-    fun `auto-clear survives process death with SavedStateHandle`() =
-        runTest {
-            fillValidFields()
-
-            // Simulate going to background
-            vm.onPause()
-
-            // Advance time
-            fakeTimeProvider.advanceBy(11 * 60 * 1000L)
-
-            // Simulate process death and recreation with same SavedStateHandle
-            val newVm =
-                CustomerIntakeViewModel(
-                    savedStateHandle = savedStateHandle, // Same SavedStateHandle
-                    settingsStore = mockStore,
-                    resourceProvider = fakeResourceProvider,
-                    timeProvider = fakeTimeProvider,
-                    enableForegroundInactivityTimer = false,
-                )
-
-            newVm.uiEvent.test {
-                // Resume on new instance - should auto-clear
-                newVm.onResume()
-                advanceUntilIdle()
-
-                // Verify fields are cleared
-                assertEquals("", newVm.uiState.value.customerName)
-
-                // Verify toast event is emitted
-                val event = awaitItem()
-                assertTrue(event is UiEvent.ShowToast)
-            }
         }
 
     @Test

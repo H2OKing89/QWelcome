@@ -31,6 +31,8 @@ data class CustomerIntakeUiState(
     val isHiddenNetwork: Boolean = false,
     /** Whether the QR code bottom sheet is currently shown */
     val showQrSheet: Boolean = false,
+    /** True after the privacy limit emptied the form, until the next detail is typed. */
+    val clearedForPrivacy: Boolean = false,
 ) {
     /** Security selection is the single source of truth for password requirements. */
     val isOpenNetwork: Boolean
