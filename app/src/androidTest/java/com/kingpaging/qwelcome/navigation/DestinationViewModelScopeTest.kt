@@ -180,6 +180,17 @@ class DestinationViewModelScopeTest {
         assertCurrentDestination<Routes.Main>()
     }
 
+    @Test
+    fun twoQuickTapsOnNewTemplate_openOneEditor() {
+        navigateTo(Routes.TemplateList)
+
+        tapTwice(NEW_TEMPLATE_BUTTON, gapMillis = ONE_FRAME_MILLIS)
+        assertCurrentDestination<Routes.TemplateEditor>()
+        returnToPreviousDestination()
+
+        assertCurrentDestination<Routes.TemplateList>()
+    }
+
     /** The leaving screen stays on top while it fades, so both taps land on the same arrow. */
     private fun tapBackArrowTwice() = tapTwice(BACK_ARROW, gapMillis = 100L)
 
@@ -268,3 +279,4 @@ private const val ONE_FRAME_MILLIS = 16L
 // Written out because these tests also run on the shrunk build, which has no R class to read them from.
 private const val BACK_ARROW = "Back"
 private const val SETTINGS_BUTTON = "Settings"
+private const val NEW_TEMPLATE_BUTTON = "New template"

@@ -30,6 +30,7 @@ import com.kingpaging.qwelcome.viewmodel.UiEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Suppress("FunctionNaming", "LongMethod")
@@ -100,7 +101,8 @@ fun CustomerIntakeRoute(
         templateSelectionViewModel
             .events
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-            .collect { event ->
+            // A newer message replaces the one on screen, so none is left to hold back Undo.
+            .collectLatest { event ->
                 val message =
                     when (event) {
                         is TemplateSelectionEvent.Error -> event.message

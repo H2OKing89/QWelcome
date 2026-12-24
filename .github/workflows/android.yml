@@ -131,6 +131,7 @@ jobs:
           trap 'adb logcat -d > "$GITHUB_WORKSPACE/instrumentation-smoke-logcat.txt" 2>&1 || true' EXIT;
           for test_class in
           com.kingpaging.qwelcome.ui.CustomerIntakeScreenTest
+          com.kingpaging.qwelcome.ui.CustomerIntakeLeavingTest
           com.kingpaging.qwelcome.ui.templates.TemplateListScreenTest
           com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest
           com.kingpaging.qwelcome.data.PreferencesToProtoMigrationTest

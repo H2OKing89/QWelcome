@@ -49,9 +49,10 @@ sealed class UiEvent {
 /** Actions that open another app, where a double tap would open it twice. */
 private enum class Handoff { SMS, SHARE }
 
-/** When a handoff last happened, and the template it used. Holds no customer details. */
+/** When a handoff last happened and what it was made from. Holds no customer details. */
 private data class HandoffStamp(
     val atMillis: Long,
+    val formRevision: Int,
     val templateContent: String,
 )
 
@@ -158,6 +159,9 @@ class CustomerIntakeViewModel(
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 
     private val lastHandoffs = mutableMapOf<Handoff, HandoffStamp>()
+
+    /** Goes up with every change to the form, so a tap can tell whether it repeats the one before. */
+    private var formRevision = 0
     private var inactivityJob: Job? = null
     private var clearedFormState: CustomerIntakeUiState? = null
     private var clearedFormToken: Long? = null
@@ -243,7 +247,7 @@ class CustomerIntakeViewModel(
         inactivityJob?.cancel()
         inactivityJob = null
         savedStateHandle.remove<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
-        lastHandoffs.clear()
+        formRevision++
         _uiState.update { CustomerIntakeUiState() }
         if (emitToast) {
             viewModelScope.launch {
@@ -329,7 +333,7 @@ class CustomerIntakeViewModel(
 
     /** An edited form is a new message, so the next tap must act on it instead of counting as a repeat. */
     private fun onFormEdited() {
-        lastHandoffs.clear()
+        formRevision++
         recordUserActivity()
     }
 
@@ -369,15 +373,17 @@ class CustomerIntakeViewModel(
      */
     private fun isRepeatTap(
         handoff: Handoff,
+        tappedRevision: Int,
         template: Template,
     ): Boolean {
         val now = timeProvider.elapsedRealtime()
         val last = lastHandoffs[handoff]
         val isRepeat =
             last != null &&
+                last.formRevision == tappedRevision &&
                 last.templateContent == template.content &&
                 now - last.atMillis < REPEAT_TAP_WINDOW_MS
-        if (!isRepeat) lastHandoffs[handoff] = HandoffStamp(now, template.content)
+        if (!isRepeat) lastHandoffs[handoff] = HandoffStamp(now, tappedRevision, template.content)
         return isRepeat
     }
 
@@ -410,6 +416,7 @@ class CustomerIntakeViewModel(
         perform: suspend (CustomerIntakeUiState, String) -> Unit,
     ): Job {
         val form = _uiState.value
+        val tappedRevision = formRevision
         recordUserActivity()
         return viewModelScope.launch {
             try {
@@ -418,7 +425,7 @@ class CustomerIntakeViewModel(
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
-                if (handoff != null && isRepeatTap(handoff, template)) return@launch
+                if (handoff != null && isRepeatTap(handoff, tappedRevision, template)) return@launch
                 perform(form, generateMessage(template, form))
             } catch (exception: CancellationException) {
                 throw exception
