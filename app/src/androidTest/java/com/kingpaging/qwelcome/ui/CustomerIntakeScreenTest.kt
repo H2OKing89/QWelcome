@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
@@ -94,6 +95,9 @@ class CustomerIntakeScreenTest {
     fun setup() {
         settingsOpened.set(false)
         keyboardVisible.set(false)
+        // After a key press from adb, Android gives a cleared focus to the next field, and the keyboard
+        // stays open. Technicians use the app by touch.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         // The same window as MainActivity. Without it Android 9 never reports the keyboard to the test.
         composeRule.runOnUiThread {
             composeRule.activity.enableEdgeToEdge()
