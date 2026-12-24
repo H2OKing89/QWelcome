@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Create and manage message templates for the Q Welcome mobile app**
+**Create and manage message templates for the Hello by QKing mobile app (formerly Q Welcome)**
 
 🎨 **Easy to Use** • 💾 **Works Offline** • 🔒 **Private & Secure** • 📱 **Mobile Friendly**
 
@@ -14,7 +14,7 @@
 
 ## 📋 What is This?
 
-Q Welcome Config Generator is a web-based tool for technicians and support staff to create, organize, and share message templates for the Q Welcome mobile app.
+Q Welcome Config Generator is a web-based tool for technicians and support staff to create, organize, and share message templates for the Hello by QKing mobile app (formerly Q Welcome).
 
 **Perfect for:**
 
@@ -207,7 +207,7 @@ For longer templates, click **⛶ Expand Editor**:
 
 ## 🧩 Understanding Placeholders
 
-Placeholders are replaced with real data when you use templates in the Q Welcome app.
+Placeholders are replaced with real data when you use templates in the Hello by QKing app.
 
 | Placeholder | Gets Replaced With | Example |
 | ------------- | ------------------- | --------- |
@@ -445,7 +445,7 @@ A: Browser storage allows thousands, but we recommend keeping under 100 for best
 A: Yes! Export as **Template Pack** and share the JSON file via email, Slack, etc.
 
 **Q: Will my templates sync to the mobile app?**  
-A: Not automatically. You'll import the JSON file into the Q Welcome mobile app separately.
+A: Not automatically. You'll import the JSON file into the Hello by QKing mobile app separately.
 
 **Q: What happens if I clear my browser data?**  
 A: Your templates will be deleted. Always keep an exported backup!
