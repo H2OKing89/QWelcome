@@ -4,14 +4,20 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -31,6 +37,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -125,6 +132,57 @@ class DestinationViewModelScopeTest {
         assertNotSame(firstViewModel, secondViewModel)
     }
 
+    @Test
+    fun twoQuickBackTaps_fromSettings_stopAtTheIntakeForm() {
+        navigateTo(Routes.Settings)
+
+        tapBackArrowTwice()
+
+        assertCurrentDestination<Routes.Main>()
+    }
+
+    @Test
+    fun twoQuickBackTaps_fromTemplates_stopAtTheIntakeForm() {
+        navigateTo(Routes.TemplateList)
+
+        tapBackArrowTwice()
+
+        assertCurrentDestination<Routes.Main>()
+    }
+
+    @Test
+    fun twoQuickBackTaps_fromExport_stopAtSettings() {
+        navigateTo(Routes.Settings)
+        navigateTo(Routes.Export)
+
+        tapBackArrowTwice()
+
+        assertCurrentDestination<Routes.Settings>()
+    }
+
+    /** The leaving screen stays on top while it fades, so both taps land on the same arrow. */
+    private fun tapBackArrowTwice() {
+        val arrow =
+            composeRule
+                .onNodeWithContentDescription(composeRule.activity.getString(R.string.content_desc_back))
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+        composeRule.mainClock.autoAdvance = false
+        repeat(2) {
+            composeRule.onRoot().performTouchInput { click(arrow) }
+            composeRule.mainClock.advanceTimeBy(BETWEEN_TAPS_MILLIS)
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    private inline fun <reified T : Any> assertCurrentDestination() {
+        composeRule.runOnIdle {
+            assertTrue(checkNotNull(navController.currentDestination).hasRoute<T>())
+        }
+    }
+
     private fun navigateTo(route: Any) {
         composeRule.runOnIdle {
             navController.navigate(route)
@@ -179,3 +237,5 @@ class DestinationViewModelScopeTest {
         return viewModel
     }
 }
+
+private const val BETWEEN_TAPS_MILLIS = 100L
