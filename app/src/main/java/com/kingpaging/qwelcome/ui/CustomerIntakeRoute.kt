@@ -101,7 +101,7 @@ fun CustomerIntakeRoute(
         templateSelectionViewModel
             .events
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
-            // A newer message replaces the one on screen, so none is left to hold back Undo.
+            // A newer message replaces the one on screen instead of queueing behind it.
             .collectLatest { event ->
                 val message =
                     when (event) {
@@ -114,8 +114,12 @@ fun CustomerIntakeRoute(
                             )
                     }
                 soundPlayer.playBeep()
-                snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar(message)
+                if (undoJob?.isActive == true) {
+                    // Undo keeps the bar. Closing it would drop the previous customer's details for good.
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                } else {
+                    snackbarHostState.showSnackbar(message)
+                }
             }
     }
 
