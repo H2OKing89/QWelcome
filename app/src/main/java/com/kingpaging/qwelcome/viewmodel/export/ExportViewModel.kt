@@ -311,8 +311,8 @@ class ExportViewModel(
             )
 
         return when (type) {
-            ExportType.TEMPLATE_PACK -> "qwelcome_templates_$timestamp.json"
-            ExportType.FULL_BACKUP -> "qwelcome_backup_$timestamp.json"
+            ExportType.TEMPLATE_PACK -> "hello_templates_$timestamp.json"
+            ExportType.FULL_BACKUP -> "hello_backup_$timestamp.json"
         }
     }
 

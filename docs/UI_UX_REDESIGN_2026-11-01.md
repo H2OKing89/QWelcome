@@ -12,7 +12,7 @@ One immutable request supplies both QR payload and visible credentials. Export u
 
 Earlier verification covered all 338 unit tests. The current redesign passed all 16 targeted QR tests: PNG encoding and cleanup; 12 downsampled QR scans across standard, hidden/escaped, WPA3, open, maximum-length, and Unicode networks; long-credential Letter artwork; actual Letter/A4 PDF generation and rasterized QR decoding; cancellation; large-text action access; and disabled output states. Final assembly, instrumentation compilation, ktlint, and Detekt passed. Android Lint passed. The original PNG was visually reviewed and the app installed on the Samsung; the final physical interaction review is awaiting phone unlock.
 
-For repeatable visual QA, run WifiQrArtworkRenderTest and WifiQrPrintDocumentAdapterTest with instrumentation argument `qrArtworkExportPreview=true` on an isolated API29+ emulator. They publish synthetic King/12345678 examples to Downloads as `qwelcome-wifi-qr-print-preview.png`, `qwelcome-wifi-sign-letter.pdf`, and `qwelcome-wifi-sign-a4.pdf`. Regular tests do not publish files.
+For repeatable visual QA, run WifiQrArtworkRenderTest and WifiQrPrintDocumentAdapterTest with instrumentation argument `qrArtworkExportPreview=true` on an isolated API29+ emulator. They publish synthetic King/12345678 examples to Downloads as `hello-wifi-qr-print-preview.png`, `hello-wifi-sign-letter.pdf`, and `hello-wifi-sign-a4.pdf`. Regular tests do not publish files.
 
 ## WiFi security selection
 

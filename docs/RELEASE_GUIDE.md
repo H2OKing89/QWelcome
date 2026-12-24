@@ -261,8 +261,8 @@ git push origin vX.Y.Z
 > - Runs unit tests, Ktlint, Detekt, and debug lint before release signing
 > - Builds a signed release APK
 > - Extracts the changelog for this version
-> - Creates a GitHub Release named `Q Welcome vX.Y.Z`
-> - Attaches `QWelcome-vX.Y.Z.apk` as a downloadable asset
+> - Creates a GitHub Release named `Hello by QKing vX.Y.Z`
+> - Attaches `Hello-by-QKing-vX.Y.Z.apk` as a downloadable asset
 > - Populates the release body with changelog + install instructions
 
 ### Phase 7 — Verify

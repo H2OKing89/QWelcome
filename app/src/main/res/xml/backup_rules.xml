@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-   Backup rules for QWelcome app (Android 11 and below).
+   Backup rules for the app (Android 11 and below).
    Excludes sensitive data from auto-backup.
    See https://developer.android.com/guide/topics/data/autobackup
 -->

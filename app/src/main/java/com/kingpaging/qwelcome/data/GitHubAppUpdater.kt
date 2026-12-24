@@ -99,7 +99,7 @@ class GitHubAppUpdater internal constructor(
 
                 val request =
                     DownloadManager.Request(Uri.parse(update.downloadUrl)).apply {
-                        setTitle("Q Welcome Update")
+                        setTitle("Hello by QKing update")
                         setDescription("Downloading ${update.assetName}")
                         setMimeType(APK_MIME_TYPE)
                         setAllowedOverMetered(true)

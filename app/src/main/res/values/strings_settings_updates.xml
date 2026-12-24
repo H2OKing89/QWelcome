@@ -2,7 +2,7 @@
     <string name="settings_updates_app_description">Wi-Fi welcome messages for every install.</string>
     <string name="settings_updates_card_title">App updates</string>
     <string name="settings_updates_idle_title">Ready when you are</string>
-    <string name="settings_updates_idle_description">Check for the latest Q Welcome release.</string>
+    <string name="settings_updates_idle_description">Check for the latest release.</string>
     <string name="settings_updates_dismissed_title">Update dismissed</string>
     <string name="settings_updates_dismissed_description">You can check again whenever you\'re ready.</string>
     <string name="settings_updates_checking_description">Looking for the latest release.</string>

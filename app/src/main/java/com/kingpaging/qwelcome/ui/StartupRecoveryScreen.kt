@@ -83,7 +83,7 @@ internal fun StartupRecoveryScreen(
                 enabled = !savingCopy,
                 status = copyStatus,
                 onRetry = onRetry,
-                onSaveCopy = { saveCopy.launch("QWelcome-template-recovery.json") },
+                onSaveCopy = { saveCopy.launch("hello-template-recovery.json") },
                 onContinue = { confirmRecovery = true },
             )
         }

@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Application class for Q Welcome.
+ * Application class for Hello by QKing, called Q Welcome up to version 2.7.3.
  *
  * Handles app-wide initialization including:
  * - Firebase Crashlytics configuration

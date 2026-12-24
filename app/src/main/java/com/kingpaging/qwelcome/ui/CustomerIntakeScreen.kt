@@ -39,17 +39,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
+import com.kingpaging.qwelcome.ui.components.BrandHeader
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
-import com.kingpaging.qwelcome.ui.components.QWelcomeHeader
 import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 import kotlinx.coroutines.launch
 
-private const val COMPACT_HEADER_FONT_SCALE = 1.5f
+// Just above Android's 1.3 step, the last one where "New customer" leaves room for the app name at 320dp.
+private const val COMPACT_HEADER_FONT_SCALE = 1.31f
 
 internal class FormFieldFocusTarget {
     val focusRequester = FocusRequester()
@@ -133,7 +134,7 @@ internal fun CustomerIntakeScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 NeonTopAppBar(
-                    title = { QWelcomeHeader() },
+                    title = { BrandHeader() },
                     actions = {
                         val newCustomerDescription = stringResource(R.string.content_desc_new_customer)
                         TextButton(

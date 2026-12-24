@@ -1,6 +1,6 @@
 # Hello by QKing
 
-Previously known as Q Welcome. The app currently retains its existing Android package ID and on-device name.
+Called Q Welcome up to version 2.7.3. The Android package ID (`com.kingpaging.qwelcome`), the signing key and the GitHub repository name stay the same, so installed copies keep updating.
 
 A modern Android app for fiber internet technicians to quickly send professional WiFi welcome messages to new customers.
 
@@ -14,7 +14,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Quick Message Generation** — Fill in customer details and instantly generate a welcome message
 - **Multiple Send Options** — SMS, Share sheet, or Copy to clipboard
 - **QR Code Generation** — Generate WiFi QR codes customers can scan to connect
-- **Cyberpunk Theme** — Beautiful dark/light mode with neon accents
+- **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
 - **Privacy-Focused** — Customer data is stored on-device; after 10 minutes of inactivity, only the active intake form and its entered data are cleared. Crash reporting can be enabled or disabled in Settings
@@ -30,7 +30,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 ### Option A: Download APK
 
 1. Go to [Releases](https://github.com/H2OKing89/QWelcome/releases)
-2. Download the latest `QWelcome-v<version>.apk`
+2. Download the latest `Hello-by-QKing-v<version>.apk`
 3. Enable "Install from unknown sources" if prompted
 4. Install and enjoy!
 
@@ -166,5 +166,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## Acknowledgments
 
 - [QRose](https://github.com/nicholasodnotnieto/qrose) for QR code generation
-- [Orbitron Font](https://fonts.google.com/specimen/Orbitron) for the cyberpunk display font
 - Jetpack Compose team for the amazing UI toolkit

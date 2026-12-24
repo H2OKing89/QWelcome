@@ -101,7 +101,7 @@ private fun UpdateVersionHeader(currentVersion: String) {
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                painter = painterResource(R.drawable.q_logo),
+                painter = painterResource(R.drawable.brand_mark),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.size(36.dp),

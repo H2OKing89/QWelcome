@@ -1,4 +1,4 @@
-# Q Welcome - Copilot Instructions
+# Hello by QKing - Copilot Instructions
 
 Android app for fiber technicians to send WiFi welcome messages. Kotlin + Jetpack Compose + Material3.
 

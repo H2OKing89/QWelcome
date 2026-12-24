@@ -114,24 +114,24 @@ jobs:
     - name: Rename APK with version
       run: |
         VERSION="${{ steps.release_metadata.outputs.version }}"
-        cp app/build/outputs/apk/release/app-release.apk "QWelcome-v${VERSION}.apk"
-        ls -lh QWelcome-v${VERSION}.apk
+        cp app/build/outputs/apk/release/app-release.apk "Hello-by-QKing-v${VERSION}.apk"
+        ls -lh "Hello-by-QKing-v${VERSION}.apk"
 
     - name: Create Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
-        name: Q Welcome v${{ steps.release_metadata.outputs.version }}
+        name: Hello by QKing v${{ steps.release_metadata.outputs.version }}
         draft: false
         prerelease: false
         files: |
-          QWelcome-v${{ steps.release_metadata.outputs.version }}.apk
+          Hello-by-QKing-v${{ steps.release_metadata.outputs.version }}.apk
         body: |
-          ## Q Welcome v${{ steps.release_metadata.outputs.version }}
+          ## Hello by QKing v${{ steps.release_metadata.outputs.version }}
 
           ${{ steps.release_metadata.outputs.changelog }}
 
           ### Installation
-          1. Download `QWelcome-v${{ steps.release_metadata.outputs.version }}.apk`
+          1. Download `Hello-by-QKing-v${{ steps.release_metadata.outputs.version }}.apk`
           2. Enable "Install from unknown sources" on your Android device
           3. Install the APK
       env:

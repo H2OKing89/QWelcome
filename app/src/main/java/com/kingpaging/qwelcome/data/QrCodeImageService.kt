@@ -18,6 +18,7 @@ import java.io.IOException
 import java.io.OutputStream
 
 private const val PNG_QUALITY = 100
+private const val GALLERY_FOLDER = "Hello by QKing"
 
 /** Owns image resources and storage; the UI receives only a shareable URI. */
 class QrCodeImageService(
@@ -80,7 +81,7 @@ class QrCodeImageService(
             ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, filename)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/QWelcome")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/$GALLERY_FOLDER")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         val uri =
@@ -104,7 +105,8 @@ class QrCodeImageService(
         bitmap: Bitmap,
         filename: String,
     ) {
-        val directory = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "QWelcome")
+        val directory =
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), GALLERY_FOLDER)
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Failed to create pictures directory")
         val file = File(directory, filename)
         var completed = false

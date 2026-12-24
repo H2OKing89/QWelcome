@@ -10,7 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Shared color roles for the Q Welcome field workflow. */
+/** Shared color roles for the field workflow. */
 val CyberDarkScheme =
     darkColorScheme(
         primary = Color(0xFFBCA7FF),
@@ -141,7 +141,7 @@ val CyberScheme: ColorScheme
     @Composable
     get() = MaterialTheme.colorScheme
 
-/** Applies Q Welcome's purple brand, calm surfaces and readable typography. */
+/** Applies the purple brand, calm surfaces and readable typography. */
 @Composable
 fun CyberpunkTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

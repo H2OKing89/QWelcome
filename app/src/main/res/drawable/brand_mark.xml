@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark, cropped for use beside text. Tint it with the theme's primary colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M43.374,88.694 A105.894,105.894 0 0 0 56.074,89.927 A105.894,105.894 0 0 1 85.773,95.317 A3.558,3.558 0 0 0 89.985,90.167 A105.894,105.894 0 0 1 82.448,74.084 A42.358,42.358 0 1 0 43.374,88.694 Z M75.415,46.858 A25.415,25.415 0 0 1 24.585,46.858 A25.415,25.415 0 0 1 75.415,46.858 Z" />
+</vector>
