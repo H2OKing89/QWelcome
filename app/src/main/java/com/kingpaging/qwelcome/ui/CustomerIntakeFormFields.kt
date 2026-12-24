@@ -25,9 +25,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +40,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -141,7 +147,11 @@ private fun CustomerContactFields(
         value = uiState.customerName,
         onValueChange = onCustomerNameChanged,
         label = { IntakeFieldLabel(R.string.label_customer_name, required = true) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Next,
+            ),
         keyboardActions = KeyboardActions(onNext = { focusTargets.customerPhone.focusRequester.requestFocus() }),
         isError = uiState.customerNameError != null,
         supportingText = if (uiState.customerNameError != null) ({ Text(uiState.customerNameError) }) else null,
@@ -179,6 +189,7 @@ private fun WifiCredentialFields(
     requiresPassword: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
+    var ssidFocused by remember { mutableStateOf(false) }
     NeonOutlinedField(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
@@ -194,9 +205,17 @@ private fun WifiCredentialFields(
             ),
         label = { IntakeFieldLabel(R.string.label_wifi_ssid, required = true) },
         isError = uiState.ssidError != null,
-        supportingText = if (uiState.ssidError != null) ({ Text(uiState.ssidError) }) else null,
+        supportingText =
+            when {
+                uiState.ssidError != null -> ({ Text(uiState.ssidError) })
+                // While typing, a space between two words would make this line blink on and off.
+                uiState.ssidHasOuterSpace && !ssidFocused ->
+                    ({ Text(stringResource(R.string.intake_outer_space_hint)) })
+                else -> null
+            },
         modifier =
             Modifier
+                .onFocusChanged { ssidFocused = it.isFocused }
                 .focusRequester(focusTargets.ssid.focusRequester)
                 .bringIntoViewRequester(focusTargets.ssid.bringIntoViewRequester),
     )
@@ -237,6 +256,7 @@ private fun WifiPasswordField(
             when {
                 uiState.isOpenNetwork -> ({ Text(stringResource(R.string.hint_password_disabled)) })
                 uiState.passwordError != null -> ({ Text(uiState.passwordError) })
+                uiState.passwordHasOuterSpace -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
                 else -> null
             },
         visualTransformation =

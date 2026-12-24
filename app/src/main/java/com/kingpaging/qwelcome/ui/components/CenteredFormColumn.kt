@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 internal fun CenteredFormColumn(
     padding: PaddingValues,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -39,7 +41,7 @@ internal fun CenteredFormColumn(
                 Modifier
                     .widthIn(max = 720.dp)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -249,6 +250,69 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
+    fun undoBar_leavesWhenTheNextCustomerIsTyped() {
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+
+        nameField().performTextInput("Casey Sample")
+
+        undoButton().assertDoesNotExist()
+        nameField().assert(hasText("Casey Sample", substring = true))
+    }
+
+    @Test
+    fun undoBar_restoresTheFormAndClosesByItself() {
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().performClick()
+        nameField().assert(hasText("Jordan Example", substring = true))
+
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(UNDO_BAR_LIMIT_MILLIS)
+
+        undoButton().assertDoesNotExist()
+    }
+
+    @Test
+    fun newCustomer_startsAtTheTopWithTheDefaultView() {
+        setScreenContent()
+        val hidePassword = appContext.getString(R.string.content_desc_hide_password)
+        val showPassword = appContext.getString(R.string.content_desc_show_password)
+        nameField().performTextInput("Jordan Example")
+        composeRule.onNodeWithContentDescription(hidePassword).performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription(showPassword).assertExists()
+        composeRule
+            .onNodeWithText(appContext.getString(R.string.label_advanced_wifi_options))
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).performScrollTo()
+
+        tapNewCustomer()
+
+        nameField().assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(hidePassword).assertExists()
+    }
+
+    @Test
+    fun networkNameEndingInASpace_isPointedOutAfterLeavingTheField() {
+        setScreenContent()
+        val hint = appContext.getString(R.string.intake_outer_space_hint)
+        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
+        ssidField.performScrollTo().performClick()
+        ssidField.performTextInput("Cafe ")
+        composeRule.onNodeWithText(hint).assertDoesNotExist()
+
+        ssidField.performImeAction()
+
+        composeRule.onNodeWithText(hint, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun settings_button_invokes_callback() {
         setScreenContent()
         val context = appContext
@@ -258,6 +322,17 @@ class CustomerIntakeScreenTest {
             .performClick()
 
         assertTrue(settingsOpened.get())
+    }
+
+    private fun nameField() =
+        composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_customer_name)))
+
+    private fun undoButton() = composeRule.onNodeWithText(appContext.getString(R.string.action_undo))
+
+    private fun tapNewCustomer() {
+        composeRule
+            .onNodeWithContentDescription(appContext.getString(R.string.content_desc_new_customer))
+            .performClick()
     }
 
     private fun editableFieldWithLabel(label: String): SemanticsMatcher =
@@ -333,3 +408,5 @@ class CustomerIntakeScreenTest {
             onShowQr = {},
         )
 }
+
+private const val UNDO_BAR_LIMIT_MILLIS = 11_000L

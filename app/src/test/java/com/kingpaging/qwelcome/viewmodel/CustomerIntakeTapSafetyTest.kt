@@ -1,0 +1,272 @@
+package com.kingpaging.qwelcome.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.TechProfile
+import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.testutil.FakeNavigator
+import com.kingpaging.qwelcome.testutil.FakeResourceProvider
+import com.kingpaging.qwelcome.testutil.FakeTimeProvider
+import com.kingpaging.qwelcome.testutil.MainDispatcherRule
+import com.kingpaging.qwelcome.util.WifiQrGenerator
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** Guards against mixing up two customers: repeat taps, taps on another button, and Undo. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class CustomerIntakeTapSafetyTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val mockStore = mockk<SettingsStore>(relaxed = true)
+    private val fakeTimeProvider = FakeTimeProvider(10_000L)
+    private lateinit var vm: CustomerIntakeViewModel
+
+    private val testTemplate =
+        Template(
+            id = "550e8400-e29b-41d4-a716-446655440000",
+            name = "Test",
+            content = "Hello {{ customer_name }}, SSID: {{ ssid }}, PW: {{ password }}, Acct: {{ account_number }}",
+        )
+
+    @Before
+    fun setup() {
+        every { mockStore.techProfileFlow } returns flowOf(TechProfile("Tech", "Sr Tech", "IT"))
+        every { mockStore.activeTemplateFlow } returns flowOf(testTemplate)
+        vm =
+            CustomerIntakeViewModel(
+                savedStateHandle = SavedStateHandle(),
+                settingsStore = mockStore,
+                resourceProvider = FakeResourceProvider(),
+                timeProvider = fakeTimeProvider,
+                enableForegroundInactivityTimer = false,
+            )
+    }
+
+    @Test
+    fun `a repeat tap on the same button is ignored without a message`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            vm.uiEvent.test {
+                vm.onSmsClicked(navigator)
+                vm.onSmsClicked(navigator)
+                advanceUntilIdle()
+
+                assertEquals(1, navigator.smsCalls.size)
+                expectNoEvents()
+            }
+
+            fakeTimeProvider.advanceBy(2_000L)
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+            assertEquals(2, navigator.smsCalls.size)
+        }
+
+    @Test
+    fun `SMS works right after Copy`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            vm.onCopyClicked(navigator)
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+
+            assertEquals(1, navigator.copyCalls.size)
+            assertEquals(1, navigator.smsCalls.size)
+        }
+
+    @Test
+    fun `fixing a missing field lets the same button work at once`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+            vm.onCustomerPhoneChanged("")
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+            assertTrue(navigator.smsCalls.isEmpty())
+
+            vm.onCustomerPhoneChanged("2125551234")
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+
+            assertEquals(1, navigator.smsCalls.size)
+        }
+
+    @Test
+    fun `copying again after a correction never leaves the old text on the clipboard`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            vm.onCopyClicked(navigator)
+            vm.onCustomerNameChanged("Alicia")
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+
+            assertTrue(
+                navigator.copyCalls
+                    .last()
+                    .text
+                    .contains("Alicia"),
+            )
+        }
+
+    @Test
+    fun `copying again after switching template uses the new template`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            every { mockStore.activeTemplateFlow } returns
+                flowOf(testTemplate.copy(content = "Repair done, {{ customer_name }} {{ ssid }}"))
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+
+            assertTrue(
+                navigator.copyCalls
+                    .last()
+                    .text
+                    .startsWith("Repair done"),
+            )
+        }
+
+    @Test
+    fun `a failed copy can be tried again at once`() =
+        runTest {
+            val navigator = FakeNavigator().apply { clipboardSucceeds = false }
+            fillValidFields()
+
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            navigator.clipboardSucceeds = true
+            vm.uiEvent.test {
+                vm.onCopyClicked(navigator)
+                advanceUntilIdle()
+                assertEquals(UiEvent.CopySuccess, awaitItem())
+            }
+        }
+
+    @Test
+    fun `undo can never replace the next customer`() {
+        fillValidFields()
+        val token = checkNotNull(vm.clearFormWithUndo())
+
+        vm.onCustomerNameChanged("Bob")
+
+        assertFalse(vm.undoClearForm(token))
+        assertEquals("Bob", vm.uiState.value.customerName)
+    }
+
+    @Test
+    fun `a second tap on New customer keeps the first undo`() {
+        fillValidFields()
+        val token = checkNotNull(vm.clearFormWithUndo())
+
+        assertNull(vm.clearFormWithUndo())
+
+        assertTrue(vm.undoClearForm(token))
+        assertEquals("Alice", vm.uiState.value.customerName)
+    }
+
+    @Test
+    fun `New customer on an empty form still clears its error messages`() =
+        runTest {
+            vm.onSmsClicked(FakeNavigator())
+            advanceUntilIdle()
+            assertNotNull(vm.uiState.value.customerNameError)
+
+            assertNull(vm.clearFormWithUndo())
+
+            assertNull(vm.uiState.value.customerNameError)
+        }
+
+    @Test
+    fun `clearFormWithUndo restores the manually cleared form`() {
+        fillValidFields()
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)
+        vm.onHiddenNetworkChanged(true)
+
+        val token = checkNotNull(vm.clearFormWithUndo())
+        assertEquals("", vm.uiState.value.customerName)
+
+        vm.undoClearForm(token)
+
+        assertEquals("Alice", vm.uiState.value.customerName)
+        assertEquals("TestWiFi", vm.uiState.value.ssid)
+        assertEquals(WifiQrGenerator.SecurityType.WPA3_SAE, vm.uiState.value.securityType)
+        assertTrue(vm.uiState.value.isHiddenNetwork)
+    }
+
+    @Test
+    fun `discardClearFormUndo prevents restoring an expired clear`() {
+        fillValidFields()
+
+        val token = checkNotNull(vm.clearFormWithUndo())
+        vm.discardClearFormUndo(token)
+        vm.undoClearForm(token)
+
+        assertEquals("", vm.uiState.value.customerName)
+    }
+
+    @Test
+    fun `discardClearFormUndo does not discard a newer snapshot`() {
+        fillValidFields()
+        val firstToken = checkNotNull(vm.clearFormWithUndo())
+        vm.onCustomerNameChanged("Bob")
+        vm.onSsidChanged("SecondWiFi")
+        val secondToken = checkNotNull(vm.clearFormWithUndo())
+
+        vm.discardClearFormUndo(firstToken)
+        vm.undoClearForm(secondToken)
+
+        assertEquals("Bob", vm.uiState.value.customerName)
+        assertEquals("SecondWiFi", vm.uiState.value.ssid)
+        assertTrue(firstToken != secondToken)
+    }
+
+    @Test
+    fun `undoClearForm ignores a stale token and does not clobber the current snapshot`() {
+        fillValidFields()
+        val firstToken = checkNotNull(vm.clearFormWithUndo())
+
+        vm.onCustomerNameChanged("Bob")
+        vm.onSsidChanged("SecondWiFi")
+        val secondToken = checkNotNull(vm.clearFormWithUndo())
+
+        // A stale undo (e.g. from a first snackbar still visible when a second clear happened)
+        // must not restore or consume the current snapshot.
+        vm.undoClearForm(firstToken)
+        assertEquals("", vm.uiState.value.customerName)
+
+        // The current token can still restore its own snapshot.
+        vm.undoClearForm(secondToken)
+        assertEquals("Bob", vm.uiState.value.customerName)
+        assertEquals("SecondWiFi", vm.uiState.value.ssid)
+    }
+
+    private fun fillValidFields() {
+        vm.onCustomerNameChanged("Alice")
+        vm.onCustomerPhoneChanged("2125551234")
+        vm.onSsidChanged("TestWiFi")
+        vm.onPasswordChanged("password123")
+        vm.onAccountNumberChanged("ACC-001")
+    }
+}

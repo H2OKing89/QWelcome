@@ -15,7 +15,7 @@ class CustomerIntakeUiStateTest {
                 "MARY-JANE WATSON" to "Mary-Jane Watson",
                 "JOHN O'NEIL" to "John O'Neil",
                 "SEÁN O’CONNOR" to "Seán O’Connor",
-                "  JANE\tDOE  " to "  Jane\tDoe  ",
+                "  JANE\tDOE  " to "Jane\tDoe",
             )
 
         names.forEach { (entered, expected) ->
@@ -28,9 +28,39 @@ class CustomerIntakeUiStateTest {
 
     @Test
     fun `names with explicit casing or no uppercase letters keep their spelling`() {
-        listOf("McDonald O'Neil", "van der Waals", "alice", "李明", "", "   ").forEach { name ->
+        listOf("McDonald O'Neil", "van der Waals", "alice", "李明", "").forEach { name ->
             assertEquals(name, CustomerIntakeUiState(customerName = name).toCustomerData().customerName)
         }
+    }
+
+    @Test
+    fun `outer spaces are dropped from the name and account but kept in Wi-Fi credentials`() {
+        val data =
+            CustomerIntakeUiState(
+                customerName = " Alice ",
+                accountNumber = " 100 200 ",
+                ssid = " Cafe ",
+                password = " secret pass ",
+            ).toCustomerData()
+
+        assertEquals("Alice", data.customerName)
+        assertEquals("100 200", data.accountNumber)
+        assertEquals(" Cafe ", data.ssid)
+        assertEquals(" secret pass ", data.password)
+    }
+
+    @Test
+    fun `outer spaces in Wi-Fi credentials are flagged, inner spaces are not`() {
+        listOf(" Cafe", "Cafe ", "Cafe\t").forEach { value ->
+            assertTrue(CustomerIntakeUiState(ssid = value).ssidHasOuterSpace)
+            assertTrue(CustomerIntakeUiState(password = value).passwordHasOuterSpace)
+        }
+        listOf("", "Cafe", "My Cafe Guest").forEach { value ->
+            assertFalse(CustomerIntakeUiState(ssid = value).ssidHasOuterSpace)
+            assertFalse(CustomerIntakeUiState(password = value).passwordHasOuterSpace)
+        }
+        val open = CustomerIntakeUiState(password = "Cafe ", securityType = WifiQrGenerator.SecurityType.OPEN)
+        assertFalse(open.passwordHasOuterSpace)
     }
 
     @Test

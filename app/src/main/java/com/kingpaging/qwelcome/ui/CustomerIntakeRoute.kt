@@ -1,6 +1,10 @@
 package com.kingpaging.qwelcome.ui
 
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -13,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
@@ -45,7 +50,21 @@ fun CustomerIntakeRoute(
     val formFocusTargets = remember { CustomerFormFocusTargets() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val activity = LocalActivity.current
+    var undoJob by remember { mutableStateOf<Job?>(null) }
     var copySuccess by remember { mutableStateOf(false) }
+
+    // The copy behind Undo is dropped when the next customer is started and when the app is left,
+    // so the bar must not outlive it.
+    LaunchedEffect(uiState.hasCustomerData) {
+        if (uiState.hasCustomerData) undoJob?.cancel()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { undoJob?.cancel() }
+
+    // Android 12 and later hide the app on Back. Older versions close it, which would discard the form.
+    BackHandler(enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.S && uiState.hasCustomerData) {
+        activity?.moveTaskToBack(true)
+    }
 
     LaunchedEffect(customerIntakeViewModel, lifecycleOwner) {
         var copySuccessResetJob: Job? = null
@@ -73,15 +92,6 @@ fun CustomerIntakeRoute(
                         }
                     }
                     is UiEvent.ActionFailed -> soundPlayer.playBeep()
-                    is UiEvent.RateLimitExceeded -> {
-                        soundPlayer.playBeep()
-                        Toast
-                            .makeText(
-                                context,
-                                resources.getString(R.string.toast_rate_limit),
-                                Toast.LENGTH_LONG,
-                            ).show()
-                    }
                 }
             }
     }
@@ -102,6 +112,7 @@ fun CustomerIntakeRoute(
                             )
                     }
                 soundPlayer.playBeep()
+                snackbarHostState.currentSnackbarData?.dismiss()
                 snackbarHostState.showSnackbar(message)
             }
     }
@@ -116,23 +127,24 @@ fun CustomerIntakeRoute(
             CustomerIntakeActions(
                 onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
                 onClearForm = {
-                    val undoToken = customerIntakeViewModel.clearFormWithUndo()
-                    scope.launch {
-                        var undoRestored = false
-                        try {
-                            val result =
-                                snackbarHostState.showSnackbar(
-                                    message = resources.getString(R.string.toast_form_cleared),
-                                    actionLabel = resources.getString(R.string.action_undo),
-                                )
-                            if (result == SnackbarResult.ActionPerformed) {
-                                undoRestored = customerIntakeViewModel.undoClearForm(undoToken)
+                    customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
+                        undoJob?.cancel()
+                        undoJob =
+                            scope.launch {
+                                try {
+                                    val result =
+                                        snackbarHostState.showSnackbar(
+                                            message = resources.getString(R.string.toast_form_cleared),
+                                            actionLabel = resources.getString(R.string.action_undo),
+                                            duration = SnackbarDuration.Long,
+                                        )
+                                    if (result == SnackbarResult.ActionPerformed) {
+                                        customerIntakeViewModel.undoClearForm(undoToken)
+                                    }
+                                } finally {
+                                    customerIntakeViewModel.discardClearFormUndo(undoToken)
+                                }
                             }
-                        } finally {
-                            if (!undoRestored) {
-                                customerIntakeViewModel.discardClearFormUndo(undoToken)
-                            }
-                        }
                     }
                 },
                 onTemplateSelected = {

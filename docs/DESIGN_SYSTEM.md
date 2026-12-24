@@ -66,3 +66,10 @@ A screen-level `verticalScroll` is acceptable for forms containing single-line
 fields. Do not place a multiline editor with its own scrolling behavior inside
 that container. Multiline editing belongs in a dedicated dialog or un-nested
 layout with `imePadding()`.
+
+## Feedback
+
+- Confirm an action once, where it happened. Copy changes its own button, so it needs no pop-up.
+- An Undo bar uses `SnackbarDuration.Long`. A new bar replaces the old one instead of
+  queueing behind it, and the bar leaves as soon as Undo would overwrite something new.
+- Ignore a repeat tap without a message when the first tap has already worked.

@@ -7,9 +7,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kingpaging.qwelcome.R
@@ -18,6 +20,7 @@ import com.kingpaging.qwelcome.ui.EventEmission
 import com.kingpaging.qwelcome.util.SoundPlayer
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -69,6 +72,7 @@ private fun CollectTemplateListEffects(
     val context = LocalContext.current
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
     val scope = rememberCoroutineScope()
+    var snackbarJob by remember { mutableStateOf<Job?>(null) }
     val eventEmission by remember(viewModel) {
         viewModel.events.map(::EventEmission)
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -80,20 +84,23 @@ private fun CollectTemplateListEffects(
             return@LaunchedEffect
         }
         val snackbar = event.toSnackbar(context) ?: return@LaunchedEffect
-        scope.launch {
-            if (event.shouldBeep()) {
-                soundPlayer.playBeep()
+        // Only the latest change can be undone, so its bar replaces an older one instead of queueing.
+        snackbarJob?.cancel()
+        snackbarJob =
+            scope.launch {
+                if (event.shouldBeep()) {
+                    soundPlayer.playBeep()
+                }
+                val result =
+                    snackbarHostState.showSnackbar(
+                        message = snackbar.message,
+                        actionLabel = snackbar.actionLabel,
+                        duration = snackbar.duration,
+                    )
+                if (result == SnackbarResult.ActionPerformed) {
+                    event.performSnackbarAction(viewModel, currentOnOpenEditor)
+                }
             }
-            val result =
-                snackbarHostState.showSnackbar(
-                    message = snackbar.message,
-                    actionLabel = snackbar.actionLabel,
-                    duration = snackbar.duration,
-                )
-            if (result == SnackbarResult.ActionPerformed) {
-                event.performSnackbarAction(viewModel, currentOnOpenEditor)
-            }
-        }
     }
 }
 

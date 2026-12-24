@@ -248,7 +248,7 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
-    fun `onCopyClicked with valid fields calls navigator copyToClipboard and emits events`() =
+    fun `onCopyClicked with valid fields copies once and confirms only on the button`() =
         runTest {
             val navigator = FakeNavigator()
             fillValidFields()
@@ -260,10 +260,8 @@ class CustomerIntakeViewModelTest {
                 assertEquals(1, navigator.copyCalls.size)
                 assertTrue(navigator.copyCalls[0].text.contains("Alice"))
 
-                val event1 = awaitItem()
-                assertTrue(event1 is UiEvent.CopySuccess)
-                val event2 = awaitItem()
-                assertTrue(event2 is UiEvent.ShowToast)
+                assertEquals(UiEvent.CopySuccess, awaitItem())
+                expectNoEvents()
             }
         }
 
@@ -281,27 +279,6 @@ class CustomerIntakeViewModelTest {
                 assertTrue(event1 is UiEvent.ActionFailed)
                 val event2 = awaitItem()
                 assertTrue(event2 is UiEvent.ShowToast)
-            }
-        }
-
-    @Test
-    fun `rate limiting emits RateLimitExceeded on rapid actions`() =
-        runTest {
-            val navigator = FakeNavigator()
-            fillValidFields()
-
-            vm.uiEvent.test {
-                // First call succeeds - advance time to ensure cooldown passes
-                fakeTimeProvider.advanceBy(3000L) // More than 2 second cooldown
-                vm.onSmsClicked(navigator)
-                advanceUntilIdle()
-
-                // Immediate second call should be rate limited (no time advance)
-                vm.onSmsClicked(navigator)
-                advanceUntilIdle()
-
-                val event = awaitItem()
-                assertTrue(event is UiEvent.RateLimitExceeded)
             }
         }
 
@@ -331,70 +308,6 @@ class CustomerIntakeViewModelTest {
                 assertTrue((event as UiEvent.ShowToast).message.startsWith("string_"))
             }
         }
-
-    @Test
-    fun `clearFormWithUndo restores the manually cleared form`() {
-        fillValidFields()
-        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)
-        vm.onHiddenNetworkChanged(true)
-
-        val token = vm.clearFormWithUndo()
-        assertEquals("", vm.uiState.value.customerName)
-
-        vm.undoClearForm(token)
-
-        assertEquals("Alice", vm.uiState.value.customerName)
-        assertEquals("TestWiFi", vm.uiState.value.ssid)
-        assertEquals(WifiQrGenerator.SecurityType.WPA3_SAE, vm.uiState.value.securityType)
-        assertTrue(vm.uiState.value.isHiddenNetwork)
-    }
-
-    @Test
-    fun `discardClearFormUndo prevents restoring an expired clear`() {
-        fillValidFields()
-
-        val token = vm.clearFormWithUndo()
-        vm.discardClearFormUndo(token)
-        vm.undoClearForm(token)
-
-        assertEquals("", vm.uiState.value.customerName)
-    }
-
-    @Test
-    fun `discardClearFormUndo does not discard a newer snapshot`() {
-        fillValidFields()
-        val firstToken = vm.clearFormWithUndo()
-        vm.onCustomerNameChanged("Bob")
-        vm.onSsidChanged("SecondWiFi")
-        val secondToken = vm.clearFormWithUndo()
-
-        vm.discardClearFormUndo(firstToken)
-        vm.undoClearForm(secondToken)
-
-        assertEquals("Bob", vm.uiState.value.customerName)
-        assertEquals("SecondWiFi", vm.uiState.value.ssid)
-        assertTrue(firstToken != secondToken)
-    }
-
-    @Test
-    fun `undoClearForm ignores a stale token and does not clobber the current snapshot`() {
-        fillValidFields()
-        val firstToken = vm.clearFormWithUndo()
-
-        vm.onCustomerNameChanged("Bob")
-        vm.onSsidChanged("SecondWiFi")
-        val secondToken = vm.clearFormWithUndo()
-
-        // A stale undo (e.g. from a first snackbar still visible when a second clear happened)
-        // must not restore or consume the current snapshot.
-        vm.undoClearForm(firstToken)
-        assertEquals("", vm.uiState.value.customerName)
-
-        // The current token can still restore its own snapshot.
-        vm.undoClearForm(secondToken)
-        assertEquals("Bob", vm.uiState.value.customerName)
-        assertEquals("SecondWiFi", vm.uiState.value.ssid)
-    }
 
     @Test
     fun `customer data preserves the entered name spelling`() {

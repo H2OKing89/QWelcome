@@ -69,29 +69,42 @@ data class CustomerIntakeUiState(
                 accountNumber.isNotBlank()
 
     /**
+     * A space at either end is legal in a network name or password, so it is kept as typed,
+     * but it is almost always a typing slip that stops the customer from connecting.
+     */
+    val ssidHasOuterSpace: Boolean
+        get() = ssid != ssid.trim()
+
+    val passwordHasOuterSpace: Boolean
+        get() = !isOpenNetwork && password != password.trim()
+
+    /**
      * Converts the UI state to a [CustomerData] instance.
      *
      * This mapper function bridges the UI layer (CustomerIntakeUiState) and
      * the data layer (CustomerData), converting all-caps customer names to title
-     * case while preserving explicitly entered mixed-case spelling.
+     * case while preserving explicitly entered mixed-case spelling. Spaces around the
+     * name and account number are dropped; Wi-Fi credentials are passed on exactly as typed.
      *
      * Note: This should only be called after validation has passed, as it does
      * not perform any validation itself.
      *
      * @return A CustomerData instance with the current form values
      */
-    fun toCustomerData(): CustomerData =
-        CustomerData(
+    fun toCustomerData(): CustomerData {
+        val name = customerName.trim()
+        return CustomerData(
             customerName =
-                if (customerName.any(Char::isUpperCase) && customerName.none(Char::isLowerCase)) {
-                    StringUtils.toTitleCase(customerName)
+                if (name.any(Char::isUpperCase) && name.none(Char::isLowerCase)) {
+                    StringUtils.toTitleCase(name)
                 } else {
-                    customerName
+                    name
                 },
             customerPhone = customerPhone,
             ssid = ssid,
             password = password,
-            accountNumber = accountNumber,
+            accountNumber = accountNumber.trim(),
             isOpenNetwork = isOpenNetwork,
         )
+    }
 }

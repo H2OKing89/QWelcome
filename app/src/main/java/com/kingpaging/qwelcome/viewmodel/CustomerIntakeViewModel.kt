@@ -44,9 +44,15 @@ sealed class UiEvent {
 
     /** Emitted when an action fails after button press */
     data object ActionFailed : UiEvent()
-
-    data object RateLimitExceeded : UiEvent()
 }
+
+private enum class MessageAction { SMS, SHARE, COPY }
+
+/** When a message action last succeeded, and the template it used. Holds no customer details. */
+private data class ActionStamp(
+    val atMillis: Long,
+    val templateContent: String,
+)
 
 class CustomerIntakeViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -58,7 +64,7 @@ class CustomerIntakeViewModel(
     companion object {
         private const val AUTO_CLEAR_TIMEOUT_MINUTES = 10
         private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
-        private const val ACTION_COOLDOWN_MS = 2000L // 2 seconds between actions
+        private const val REPEAT_TAP_WINDOW_MS = 2000L
         private const val KEY_LAST_ACTIVITY_TIMESTAMP = "last_activity_timestamp"
 
         // Regex for stripping non-digits from phone numbers - reused to avoid allocation
@@ -150,8 +156,7 @@ class CustomerIntakeViewModel(
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 
-    // Track last action time for rate limiting
-    private var lastActionTime: Long = 0L
+    private val lastActions = mutableMapOf<MessageAction, ActionStamp>()
     private var inactivityJob: Job? = null
     private var clearedFormState: CustomerIntakeUiState? = null
     private var clearedFormToken: Long? = null
@@ -177,8 +182,7 @@ class CustomerIntakeViewModel(
     fun onPause() {
         inactivityJob?.cancel()
         inactivityJob = null
-        clearedFormState = null
-        clearedFormToken = null
+        dropClearedForm()
     }
 
     fun onResume() {
@@ -194,31 +198,39 @@ class CustomerIntakeViewModel(
     }
 
     fun clearForm() {
-        clearedFormState = null
-        clearedFormToken = null
+        dropClearedForm()
         clearForm(emitToast = true)
     }
 
-    fun clearFormWithUndo(): Long {
-        val token = ++nextClearedFormToken
-        clearedFormState = _uiState.value.takeIf { it.hasCustomerData }
-        clearedFormToken = token.takeIf { clearedFormState != null }
+    /**
+     * Clears the form and keeps one copy for [undoClearForm].
+     *
+     * Returns null when there was nothing to clear. An earlier copy then stays available, so a
+     * second tap on New customer cannot throw away the details the first tap cleared.
+     */
+    fun clearFormWithUndo(): Long? {
+        val clearedForm = _uiState.value.takeIf { it.hasCustomerData }
         clearForm(emitToast = false)
+        if (clearedForm == null) return null
+        val token = ++nextClearedFormToken
+        clearedFormState = clearedForm
+        clearedFormToken = token
         return token
     }
 
     fun discardClearFormUndo(token: Long) {
-        if (clearedFormToken == token) {
-            clearedFormState = null
-            clearedFormToken = null
-        }
+        if (clearedFormToken == token) dropClearedForm()
+    }
+
+    private fun dropClearedForm() {
+        clearedFormState = null
+        clearedFormToken = null
     }
 
     fun undoClearForm(token: Long): Boolean {
         val state = clearedFormState
         if (clearedFormToken != token || state == null) return false
-        clearedFormState = null
-        clearedFormToken = null
+        dropClearedForm()
         _uiState.value = state.copy(showQrSheet = false)
         recordUserActivity()
         return true
@@ -228,6 +240,7 @@ class CustomerIntakeViewModel(
         inactivityJob?.cancel()
         inactivityJob = null
         savedStateHandle.remove<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
+        lastActions.clear()
         _uiState.update { CustomerIntakeUiState() }
         if (emitToast) {
             viewModelScope.launch {
@@ -238,21 +251,21 @@ class CustomerIntakeViewModel(
 
     fun onCustomerNameChanged(name: String) {
         _uiState.update { it.copy(customerName = name, customerNameError = null) }
-        recordUserActivity()
+        onFormEdited()
     }
 
     fun onCustomerPhoneChanged(phone: String) {
         // Real-time validation with progressive feedback
         val error = validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
         _uiState.update { it.copy(customerPhone = phone, customerPhoneError = error) }
-        recordUserActivity()
+        onFormEdited()
     }
 
     fun onSsidChanged(ssid: String) {
         // Real-time validation for SSID byte length (WiFi spec: max 32 bytes UTF-8)
         val error = if (ssid.isEmpty()) null else getWifiErrorMessage(WifiQrGenerator.validateSsid(ssid))
         updateState { it.copy(ssid = ssid, ssidError = error) }
-        recordUserActivity()
+        onFormEdited()
     }
 
     fun onPasswordChanged(password: String) {
@@ -268,12 +281,12 @@ class CustomerIntakeViewModel(
                 else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
             }
         updateState { it.copy(password = password, passwordError = error) }
-        recordUserActivity()
+        onFormEdited()
     }
 
     fun onAccountNumberChanged(accountNumber: String) {
         _uiState.update { it.copy(accountNumber = accountNumber, accountNumberError = null) }
-        recordUserActivity()
+        onFormEdited()
     }
 
     /**
@@ -299,16 +312,24 @@ class CustomerIntakeViewModel(
                 passwordError = if (isOpen) null else state.passwordError,
             )
         }
-        recordUserActivity()
+        onFormEdited()
     }
 
     fun onHiddenNetworkChanged(isHidden: Boolean) {
         updateState { it.copy(isHiddenNetwork = isHidden) }
+        onFormEdited()
+    }
+
+    /** An edited form is a new message, so the next tap must act on it instead of counting as a repeat. */
+    private fun onFormEdited() {
+        lastActions.clear()
         recordUserActivity()
     }
 
     fun recordUserActivity() {
         if (!_uiState.value.hasCustomerData) return
+        // Once the next customer has details, Undo must never be able to replace them.
+        dropClearedForm()
         savedStateHandle[KEY_LAST_ACTIVITY_TIMESTAMP] = timeProvider.elapsedRealtime()
         if (enableForegroundInactivityTimer) {
             scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS)
@@ -335,61 +356,67 @@ class CustomerIntakeViewModel(
     }
 
     /**
-     * Check if enough time has passed since last action to prevent accidental spam.
-     * Emits RateLimitExceeded event if rate limited.
+     * True when this button already did the same work moments ago. The first tap has worked, so a
+     * repeat is ignored without a message. Editing the form or switching template starts afresh.
      */
-    private suspend fun checkRateLimit(): Boolean {
+    private fun isRepeatTap(
+        action: MessageAction,
+        template: Template,
+    ): Boolean {
         val now = timeProvider.elapsedRealtime()
-        if (now - lastActionTime < ACTION_COOLDOWN_MS) {
-            _uiEvent.emit(UiEvent.RateLimitExceeded)
-            return false
-        }
-        lastActionTime = now
-        return true
+        val last = lastActions[action]
+        val isRepeat =
+            last != null &&
+                last.templateContent == template.content &&
+                now - last.atMillis < REPEAT_TAP_WINDOW_MS
+        if (!isRepeat) lastActions[action] = ActionStamp(now, template.content)
+        return isRepeat
     }
 
     /** Uses one form snapshot for both the SMS recipient and message. */
     fun onSmsClicked(navigator: Navigator) =
-        launchMessageAction(requirePhone = true) { form, message ->
+        launchMessageAction(MessageAction.SMS, requirePhone = true) { form, message ->
             PhoneUtils.normalize(form.customerPhone)?.let { phone ->
                 navigator.openSms(phone, message)
             }
         }
 
     fun onShareClicked(navigator: Navigator) =
-        launchMessageAction(requirePhone = false) { _, message ->
+        launchMessageAction(MessageAction.SHARE, requirePhone = false) { _, message ->
             navigator.shareText(message)
         }
 
     fun onCopyClicked(navigator: Navigator) =
-        launchMessageAction(requirePhone = false) { _, message ->
+        launchMessageAction(MessageAction.COPY, requirePhone = false) { _, message ->
             if (navigator.copyToClipboard("Customer Message", message)) {
                 _uiEvent.emit(UiEvent.CopySuccess)
-                _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copied_to_clipboard)))
             } else {
+                lastActions.remove(MessageAction.COPY)
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copy_failed)))
             }
         }
 
     private fun launchMessageAction(
+        action: MessageAction,
         requirePhone: Boolean,
-        action: suspend (CustomerIntakeUiState, String) -> Unit,
+        perform: suspend (CustomerIntakeUiState, String) -> Unit,
     ): Job {
         val form = _uiState.value
         recordUserActivity()
         return viewModelScope.launch {
-            if (!checkRateLimit()) return@launch
             try {
                 val template = settingsStore.activeTemplateFlow.first()
                 if (!validateInputs(form, requirePhone, template)) {
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
-                action(form, generateMessage(template, form))
+                if (isRepeatTap(action, template)) return@launch
+                perform(form, generateMessage(template, form))
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: IOException) {
+                lastActions.remove(action)
                 Log.e("CustomerIntakeViewModel", "Failed to prepare customer message", exception)
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.error_message_action_failed)))

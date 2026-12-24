@@ -14,11 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Readable Wi-Fi Password** - The password on the intake form is now shown while you type, with the eye button to hide it. Names start with a capital letter, spaces around the name and account number are dropped, and a network name or password that starts or ends with a space is pointed out.
+- **Fresh Start for Each Customer** - New customer now returns to the top of the form, closes Advanced options, and sits a little further from the Settings button.
+- **Test Builds Beside the Real App** - Debug and smoke builds have their own app ID and name, so they no longer replace the installed app or its templates.
 - **Focused Template Editor** - Reworked the template editor into a dedicated message workspace with placeholder insertion, keyboard-safe controls, tag management, validation feedback, and unsaved-change protection.
 - **Template Recency and Undo** - Persist template last-used timestamps and provide a transaction-safe Undo action after changing the active template.
 
 ### Fixed
 
+- **Undo After New Customer** - The Undo bar closes after 10 seconds or as soon as the next customer is typed, and can no longer replace the new customer with the previous one.
+- **Blank Screen After a Double Tap on Back** - Two quick taps on a back arrow no longer close the main screen as well.
+- **SMS Right After Copy** - SMS, Share and Copy no longer block each other for two seconds, and a repeat tap is ignored without an error message. The extra "copied" pop-up over the SMS button is gone.
+- **Back on Android 11 and Older** - Back on a filled form now hides the app, as on newer versions, instead of discarding the customer's details.
 - **Import Template Restore** - Restore an imported active template without incorrectly recording it as a local template use.
 
 ## [2.7.3] - 2026-04-18
