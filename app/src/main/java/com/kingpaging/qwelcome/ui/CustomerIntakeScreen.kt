@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -125,6 +126,10 @@ internal fun CustomerIntakeScreen(
             advancedWifiOptionsExpanded = false
             securityDropdownExpanded = false
             templateDropdownExpanded = false
+            scrollState.scrollTo(0)
+            // Once more a frame later: the field that had the cursor scrolls itself into view after it
+            // was emptied, and would take the note off the screen.
+            withFrameNanos {}
             scrollState.scrollTo(0)
         }
     }

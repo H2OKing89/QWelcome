@@ -323,7 +323,8 @@ class CustomerIntakeScreenTest {
 
     @Test
     fun privacyNote_showsAtTheTopWithoutAKeyboard() {
-        val uiState = mutableStateOf(CustomerIntakeUiState(customerName = "Jordan Example"))
+        // The field with the cursor is filled: it scrolls itself back into view when it is emptied.
+        val uiState = mutableStateOf(CustomerIntakeUiState(ssid = "HomeNet"))
         setSuppliedScreenContent(uiState = uiState, onKeyboardVisibility = keyboardVisible::set)
         val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
         ssidField.performScrollTo().performClick()
