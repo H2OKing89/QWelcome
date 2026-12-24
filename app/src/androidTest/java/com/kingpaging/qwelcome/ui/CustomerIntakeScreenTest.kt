@@ -45,6 +45,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -290,6 +291,22 @@ class CustomerIntakeScreenTest {
         composeRule.mainClock.advanceTimeBy(UNDO_BAR_LIMIT_MILLIS)
 
         undoButton().assertDoesNotExist()
+    }
+
+    @Test
+    fun undoBar_staysWhenAnUnusableTemplateIsChosen() {
+        val unusable = Template(id = "unusable-template", name = "Old welcome", content = "No placeholders")
+        runBlocking { SettingsStore(appContext).saveTemplate(unusable) }
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+
+        templateSelectionViewModel.selectTemplate(unusable.id)
+        composeRule.waitUntil(timeoutMillis = 5_000L) { soundPlayer.beepCount == 1 }
+
+        undoButton().activate()
+        nameField().assert(hasText("Jordan Example", substring = true))
     }
 
     @Test
