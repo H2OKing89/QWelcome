@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.ui.CustomerIntakeRoute
 import com.kingpaging.qwelcome.ui.export.ExportRoute
@@ -77,7 +79,7 @@ fun AppNavGraph(
             TemplateListRoute(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
-                onOpenEditor = { templateId -> navController.open(Routes.TemplateEditor(templateId)) },
+                onOpenEditor = navController::openEditor,
             )
         }
 
@@ -95,6 +97,19 @@ fun AppNavGraph(
 
 /** Opens [route] once, even when its button is tapped twice. */
 private fun NavHostController.open(route: Any) = navigate(route) { launchSingleTop = true }
+
+/**
+ * Opens the editor once for the same template. An editor that is already open for another one is
+ * not reused, because its ViewModel would keep editing the template it was opened with.
+ */
+private fun NavHostController.openEditor(templateId: String) {
+    val openTemplateId =
+        currentBackStackEntry
+            ?.takeIf { it.destination.hasRoute<Routes.TemplateEditor>() }
+            ?.toRoute<Routes.TemplateEditor>()
+            ?.templateId
+    navigate(Routes.TemplateEditor(templateId)) { launchSingleTop = openTemplateId == templateId }
+}
 
 @Composable
 private inline fun <reified VM : ViewModel> destinationViewModel(appContainer: AppContainer): VM {

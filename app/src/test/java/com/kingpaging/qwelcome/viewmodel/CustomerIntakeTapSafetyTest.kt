@@ -12,10 +12,12 @@ import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,6 +157,25 @@ class CustomerIntakeTapSafetyTest {
             advanceUntilIdle()
 
             assertEquals(listOf("+12125551234", "+13125559876"), navigator.smsCalls.map { it.phoneNumber })
+        }
+
+    @Test
+    fun `a tap that is still waiting for storage cannot swallow the next one after a correction`() =
+        runTest {
+            val navigator = FakeNavigator()
+            val storedTemplate = CompletableDeferred<Template>()
+            every { mockStore.activeTemplateFlow } returns flow { emit(storedTemplate.await()) }
+            fillValidFields()
+
+            vm.onSmsClicked(navigator)
+            runCurrent()
+            vm.onCustomerPhoneChanged("3125559876")
+            storedTemplate.complete(testTemplate)
+            advanceUntilIdle()
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+
+            assertEquals("+13125559876", navigator.smsCalls.last().phoneNumber)
         }
 
     @Test
