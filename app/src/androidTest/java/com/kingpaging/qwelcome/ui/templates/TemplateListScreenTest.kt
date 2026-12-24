@@ -311,7 +311,9 @@ class TemplateListScreenTest {
                 appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
             ).performClick()
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
-            viewModel.uiState.value.activeTemplateId == englishTemplate.id
+            // Both come from storage, and the time of use can arrive just after the new selection.
+            viewModel.uiState.value.activeTemplateId == englishTemplate.id &&
+                englishTemplate.id in viewModel.uiState.value.templateLastUsedAt
         }
         val activeTemplateIdBefore = viewModel.uiState.value.activeTemplateId
         val usageBefore =
@@ -460,6 +462,29 @@ class TemplateListScreenTest {
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
             viewModel.uiState.value.activeTemplateId == englishTemplate.id
         }
+    }
+
+    @Test
+    fun secondSelection_replacesTheFirstUndoBar() {
+        setScreenContent()
+        val bars =
+            listOf(englishTemplate, spanishTemplate).map { template ->
+                composeRule
+                    .onNodeWithContentDescription(
+                        appContext.getString(R.string.content_desc_use_named_template, template.name),
+                    ).performClick()
+                val bar =
+                    composeRule.onAllNodesWithText(
+                        appContext.getString(R.string.toast_template_active, template.name),
+                    )
+                composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
+                    bar.fetchSemanticsNodes().size == 1
+                }
+                bar
+            }
+
+        // An older Undo is refused by the store, so its bar must not come back or stay.
+        bars.first().assertCountEquals(0)
     }
 
     @Test

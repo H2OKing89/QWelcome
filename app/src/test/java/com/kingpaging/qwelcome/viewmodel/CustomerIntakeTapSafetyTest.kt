@@ -13,6 +13,7 @@ import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -24,6 +25,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
+
+private const val BETWEEN_QUICK_TAPS_MILLIS = 300L
 
 /** Guards against mixing up two customers: repeat taps, taps on another button, and Undo. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,6 +68,8 @@ class CustomerIntakeTapSafetyTest {
 
             vm.uiEvent.test {
                 vm.onSmsClicked(navigator)
+                advanceUntilIdle()
+                fakeTimeProvider.advanceBy(BETWEEN_QUICK_TAPS_MILLIS)
                 vm.onSmsClicked(navigator)
                 advanceUntilIdle()
 
@@ -137,43 +143,55 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
-    fun `copying again after a correction never leaves the old text on the clipboard`() =
+    fun `a corrected number is used even when SMS is tapped again at once`() =
         runTest {
             val navigator = FakeNavigator()
             fillValidFields()
 
-            vm.onCopyClicked(navigator)
-            vm.onCustomerNameChanged("Alicia")
-            vm.onCopyClicked(navigator)
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+            vm.onCustomerPhoneChanged("3125559876")
+            vm.onSmsClicked(navigator)
             advanceUntilIdle()
 
-            assertTrue(
-                navigator.copyCalls
-                    .last()
-                    .text
-                    .contains("Alicia"),
-            )
+            assertEquals(listOf("+12125551234", "+13125559876"), navigator.smsCalls.map { it.phoneNumber })
         }
 
     @Test
-    fun `copying again after switching template uses the new template`() =
+    fun `a newly chosen template is used even when SMS is tapped again at once`() =
         runTest {
             val navigator = FakeNavigator()
             fillValidFields()
 
-            vm.onCopyClicked(navigator)
+            vm.onSmsClicked(navigator)
             advanceUntilIdle()
             every { mockStore.activeTemplateFlow } returns
                 flowOf(testTemplate.copy(content = "Repair done, {{ customer_name }} {{ ssid }}"))
-            vm.onCopyClicked(navigator)
+            vm.onSmsClicked(navigator)
             advanceUntilIdle()
 
-            assertTrue(
-                navigator.copyCalls
-                    .last()
-                    .text
-                    .startsWith("Repair done"),
-            )
+            val lastMessage = navigator.smsCalls.last().message
+            assertTrue(lastMessage.startsWith("Repair done"))
+        }
+
+    @Test
+    fun `SMS can be tried again at once after a storage error`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+            every { mockStore.activeTemplateFlow } returns
+                flowOf(testTemplate.copy(content = testTemplate.content + " {{ tech_signature }}"))
+            every { mockStore.techProfileFlow } returnsMany
+                listOf(flow { throw IOException("unavailable") }, flowOf(TechProfile("Tech")))
+
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+            assertTrue(navigator.smsCalls.isEmpty())
+            fakeTimeProvider.advanceBy(BETWEEN_QUICK_TAPS_MILLIS)
+            vm.onSmsClicked(navigator)
+            advanceUntilIdle()
+
+            assertEquals(1, navigator.smsCalls.size)
         }
 
     @Test

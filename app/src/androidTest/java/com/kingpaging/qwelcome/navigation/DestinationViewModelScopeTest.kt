@@ -8,6 +8,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -159,18 +160,43 @@ class DestinationViewModelScopeTest {
         assertCurrentDestination<Routes.Settings>()
     }
 
+    @Test
+    fun twoQuickBackTaps_fromImport_stopAtSettings() {
+        navigateTo(Routes.Settings)
+        navigateTo(Routes.Import)
+
+        tapBackArrowTwice()
+
+        assertCurrentDestination<Routes.Settings>()
+    }
+
+    @Test
+    fun twoQuickTapsOnSettings_openItOnce() {
+        tapTwice(SETTINGS_BUTTON, gapMillis = ONE_FRAME_MILLIS)
+        assertCurrentDestination<Routes.Settings>()
+
+        composeRule.onNodeWithContentDescription(BACK_ARROW).performClick()
+
+        assertCurrentDestination<Routes.Main>()
+    }
+
     /** The leaving screen stays on top while it fades, so both taps land on the same arrow. */
-    private fun tapBackArrowTwice() {
-        val arrow =
+    private fun tapBackArrowTwice() = tapTwice(BACK_ARROW, gapMillis = 100L)
+
+    private fun tapTwice(
+        contentDescription: String,
+        gapMillis: Long,
+    ) {
+        val position =
             composeRule
-                .onNodeWithContentDescription(BACK_ARROW)
+                .onNodeWithContentDescription(contentDescription)
                 .fetchSemanticsNode()
                 .boundsInRoot
                 .center
         composeRule.mainClock.autoAdvance = false
         repeat(2) {
-            composeRule.onRoot().performTouchInput { click(arrow) }
-            composeRule.mainClock.advanceTimeBy(BETWEEN_TAPS_MILLIS)
+            composeRule.onRoot().performTouchInput { click(position) }
+            composeRule.mainClock.advanceTimeBy(gapMillis)
         }
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
@@ -237,7 +263,8 @@ class DestinationViewModelScopeTest {
     }
 }
 
-private const val BETWEEN_TAPS_MILLIS = 100L
+private const val ONE_FRAME_MILLIS = 16L
 
-/** Written out because these tests also run on the shrunk build, which has no R class to read it from. */
+// Written out because these tests also run on the shrunk build, which has no R class to read them from.
 private const val BACK_ARROW = "Back"
+private const val SETTINGS_BUTTON = "Settings"

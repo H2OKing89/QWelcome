@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -69,6 +71,7 @@ class CustomerIntakeScreenTest {
     val composeRule = createComposeRule()
 
     private val settingsOpened = AtomicBoolean(false)
+    private val keyboardVisible = AtomicBoolean(false)
     private lateinit var appContext: Context
     private lateinit var customerIntakeViewModel: CustomerIntakeViewModel
     private lateinit var templateSelectionViewModel: TemplateSelectionViewModel
@@ -78,6 +81,7 @@ class CustomerIntakeScreenTest {
     @Before
     fun setup() {
         settingsOpened.set(false)
+        keyboardVisible.set(false)
 
         appContext = ApplicationProvider.getApplicationContext()
         val settingsStore = SettingsStore(appContext)
@@ -294,23 +298,40 @@ class CustomerIntakeScreenTest {
         tapNewCustomer()
 
         nameField().assertIsDisplayed()
+        // The name field can still be in view on a tall phone when the form is not at the top.
+        composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
         composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(hidePassword).assertExists()
     }
 
     @Test
-    fun networkNameEndingInASpace_isPointedOutAfterAPauseWhileStillTyping() {
+    fun networkNameEndingInASpace_isPointedOutWhileTyping() {
+        assertOuterSpaceIsPointedOut(R.string.label_wifi_ssid, typed = "Cafe ", next = "Guest")
+    }
+
+    @Test
+    fun passwordEndingInASpace_isPointedOutWhileTyping() {
+        assertOuterSpaceIsPointedOut(R.string.label_wifi_password, typed = "password123 ", next = "4")
+    }
+
+    private fun assertOuterSpaceIsPointedOut(
+        @StringRes label: Int,
+        typed: String,
+        next: String,
+    ) {
         setScreenContent()
         val hint =
             composeRule.onNodeWithText(
                 appContext.getString(R.string.intake_outer_space_hint),
                 useUnmergedTree = true,
             )
-        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
-        ssidField.performScrollTo().performClick()
-        // Waiting for the keyboard would move the clock past the pause, so it is moved by hand.
+        val field = composeRule.onNode(editableFieldWithLabel(appContext.getString(label)))
+        field.performScrollTo().performClick()
+        // The keyboard covers the lower half, where the hint has to be scrolled into view.
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+
         composeRule.mainClock.autoAdvance = false
-        ssidField.performTextInput("Cafe ")
+        field.performTextInput(typed)
         composeRule.mainClock.advanceTimeBy(BETWEEN_WORDS_MILLIS)
         hint.assertDoesNotExist()
 
@@ -318,7 +339,7 @@ class CustomerIntakeScreenTest {
         hint.assertIsDisplayed()
 
         composeRule.mainClock.autoAdvance = true
-        ssidField.performTextInput("Guest")
+        field.performTextInput(next)
         hint.assertDoesNotExist()
     }
 
@@ -333,6 +354,11 @@ class CustomerIntakeScreenTest {
 
         assertTrue(settingsOpened.get())
     }
+
+    private val isScrolledToTop =
+        SemanticsMatcher("is scrolled to the top") { node ->
+            node.config[SemanticsProperties.VerticalScrollAxisRange].value() == 0f
+        }
 
     private fun nameField() =
         composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_customer_name)))
@@ -386,6 +412,8 @@ class CustomerIntakeScreenTest {
 
     private fun setScreenContent() {
         composeRule.setContent {
+            val isKeyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            SideEffect { keyboardVisible.set(isKeyboardVisible) }
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
