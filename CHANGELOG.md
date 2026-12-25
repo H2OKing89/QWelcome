@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cleared Form Explained** - The form is still cleared after 10 minutes of inactivity, and choosing a template now counts as activity. A note at the top says that the form was cleared, the keyboard closes and the form starts at the top.
 - **Cleared Details Stay Cleared** - Ctrl+Z on an attached keyboard no longer brings back the previous customer's text. Details past the 10 minutes no longer flash up when the phone was turned in the background, and they are also cleared while another app is used in split screen on Android 8 and 9.
 - **QR Code Stays Open While Scanning** - An open QR code no longer closes after 10 minutes. The form is kept for up to 30 minutes while the code is open, and closing it starts the normal 10 minutes again.
+- **Crash Reports Arrive** - Earlier versions were built without a working connection, so their crash reports never reached anyone. Crash reporting is off until you switch it on in Settings.
 - **Undo After New Customer** - The Undo bar closes after 10 seconds or as soon as the next customer is typed, and can no longer replace the new customer with the previous one.
 - **Blank Screen After a Double Tap on Back** - Two quick taps on a back arrow no longer close the main screen as well.
 - **SMS Right After Copy** - SMS, Share and Copy no longer block each other for two seconds, and a repeat tap is ignored without an error message. The extra "copied" pop-up over the SMS button is gone.

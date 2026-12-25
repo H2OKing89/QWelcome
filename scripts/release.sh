@@ -16,8 +16,11 @@ readonly GITHUB_API="${GITHUB_API:-https://api.github.com}/repos/$GITHUB_REPOSIT
 readonly PACKAGE_ID="com.kingpaging.qwelcome"
 # The certificate of every version released so far. Phones refuse an update signed with another one.
 readonly SIGNING_CERTIFICATE="12498f69595dc4360f43e07eab2d568f7d7f90fb11fa3cfbe4335e230e60f460"
+# The app registered in the Firebase console, as Google's crash service knows it. The ID ending in
+# 351b802ecee6a11d434a00 in the history no longer exists there. No release was ever built with it: all
+# versions up to 2.7.3 contain a made-up configuration.
 readonly FIREBASE_PROJECT_ID="qwelcome-7de54187"
-readonly FIREBASE_APP_ID="1:485478923777:android:351b802ecee6a11d434a00"
+readonly FIREBASE_APP_ID="1:485478923777:android:7af7b58405091281434a00"
 readonly MIRROR_ATTEMPTS="${MIRROR_ATTEMPTS:-30}"
 readonly MIRROR_PAUSE_SECONDS="${MIRROR_PAUSE_SECONDS:-10}"
 
