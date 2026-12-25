@@ -20,5 +20,10 @@ object UserPreferencesSerializer : Serializer<UserPreferences> {
     override suspend fun writeTo(
         t: UserPreferences,
         output: OutputStream,
-    ) = t.writeTo(output)
+    ) {
+        t.writeTo(output)
+        // DataStore 1.3.0 syncs the file before it empties its own buffer into it, so a power cut right after
+        // saving could leave only zeros of all settings (https://issuetracker.google.com/issues/346197747).
+        output.flush()
+    }
 }
