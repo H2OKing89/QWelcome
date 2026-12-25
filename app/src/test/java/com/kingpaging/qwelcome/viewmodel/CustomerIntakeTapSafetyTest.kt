@@ -260,6 +260,17 @@ class CustomerIntakeTapSafetyTest {
     }
 
     @Test
+    fun `leaving the app drops the details behind undo`() {
+        fillValidFields()
+        val token = checkNotNull(vm.clearFormWithUndo())
+
+        vm.onPause()
+
+        assertFalse(vm.undoClearForm(token))
+        assertEquals("", vm.uiState.value.customerName)
+    }
+
+    @Test
     fun `the next customer starts with a readable password and undo brings back a hidden one`() {
         fillValidFields()
         vm.onPasswordVisibilityToggled()
