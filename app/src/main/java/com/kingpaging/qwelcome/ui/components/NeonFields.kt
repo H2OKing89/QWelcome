@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -37,6 +38,7 @@ fun NeonOutlinedField(
     label: @Composable (() -> Unit),
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     enabled: Boolean = true,
     singleLine: Boolean = true,
     isError: Boolean = false,
@@ -55,7 +57,7 @@ fun NeonOutlinedField(
         enabled = enabled,
         singleLine = singleLine,
         isError = isError,
-        textStyle = MaterialTheme.typography.bodyLarge,
+        textStyle = textStyle,
         shape = RoundedCornerShape(12.dp),
         supportingText =
             if (supportingText != null) {

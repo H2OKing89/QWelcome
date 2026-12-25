@@ -54,6 +54,7 @@ import com.kingpaging.qwelcome.ui.components.NeonDropdownMenuBox
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
+import com.kingpaging.qwelcome.ui.theme.WifiDetailStyle
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.delay
 
@@ -200,6 +201,7 @@ private fun WifiCredentialFields(
     NeonOutlinedField(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
+        textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
                 autoCorrectEnabled = false,
@@ -250,6 +252,7 @@ private fun WifiPasswordField(
     NeonOutlinedField(
         value = if (uiState.isOpenNetwork) "" else uiState.password,
         onValueChange = onPasswordChanged,
+        textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = KeyboardType.Password,
