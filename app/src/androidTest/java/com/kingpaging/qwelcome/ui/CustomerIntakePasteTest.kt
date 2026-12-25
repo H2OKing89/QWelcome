@@ -122,6 +122,17 @@ class CustomerIntakePasteTest {
     }
 
     @Test
+    fun oneEmoji_keepsTheCursor() {
+        // The second one is four characters long: a hand and its colour.
+        listOf("\uD83D\uDE00", "\uD83D\uDC4D\uD83C\uDFFD").forEach { emoji ->
+            field(R.string.label_wifi_ssid).performScrollTo().performClick()
+            keyboard { commitText(emoji, 1) }
+            field(R.string.label_wifi_ssid).assertIsFocused()
+            keyboard { deleteSurroundingText(emoji.length, 0) }
+        }
+    }
+
+    @Test
     fun errorsAndCorrections_keepTheCursor() {
         field(R.string.label_customer_phone).performScrollTo().performClick()
         keyboard { commitText("555-0123", 1) }

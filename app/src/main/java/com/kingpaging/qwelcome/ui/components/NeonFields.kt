@@ -72,7 +72,7 @@ fun NeonOutlinedField(
             lastText = newValue.text
             if (newValue.text != oldText) {
                 onValueChange(newValue.text)
-                if (oldText.isEmpty() && newValue.composition == null && newValue.text.length > 1) onPasted()
+                if (oldText.isEmpty() && newValue.composition == null && newValue.text.isMoreThanOneKey()) onPasted()
             }
         },
         label = label,
@@ -108,6 +108,9 @@ fun NeonOutlinedField(
         colors = neonFieldColors(accentColor),
     )
 }
+
+/** One emoji can be several characters long, but it is still one tap on the keyboard. */
+private fun String.isMoreThanOneKey(): Boolean = length > 1 && any(Char::isLetterOrDigit)
 
 @Composable
 private fun neonFieldColors(accentColor: Color): TextFieldColors {
