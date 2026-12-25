@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,10 +17,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,10 +38,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val ARTWORK_PREVIEW_WIDTH = 1280
+
+// Time enough to aim a camera. After that, a phone left on a table must be able to lock itself.
+private const val SCREEN_ON_MILLIS = 5 * 60 * 1000L
 
 @Composable
 fun QrCodeBottomSheet(
@@ -88,6 +95,7 @@ fun QrCodeBottomSheet(
             }
         }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val keepScreenOn = keepScreenOnWhileScanning()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -125,8 +133,24 @@ fun QrCodeBottomSheet(
                     onPrint = { actionController.print(request) },
                     onShare = { actionController.share(request) },
                 ),
+            modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
         )
     }
+}
+
+/**
+ * True for [SCREEN_ON_MILLIS] after the code was opened. Turning the phone does not start the time again.
+ * The end is retained, not saved: if Android closed the app meanwhile, the next sheet would still get
+ * the old end.
+ */
+@Composable
+private fun keepScreenOnWhileScanning(): Boolean {
+    val endsAt = retain { SystemClock.elapsedRealtime() + SCREEN_ON_MILLIS }
+    val keepScreenOn by produceState(initialValue = SystemClock.elapsedRealtime() < endsAt) {
+        delay(endsAt - SystemClock.elapsedRealtime())
+        value = false
+    }
+    return keepScreenOn
 }
 
 /**
