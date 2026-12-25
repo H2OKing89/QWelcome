@@ -319,7 +319,7 @@ Set these in GitLab under **Settings → CI/CD → Variables**, each with the en
 | `KEYSTORE_PASSWORD` | Password of the keystore |
 | `KEY_PASSWORD` | Password of the key `qwelcome` in it |
 | `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
-| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Its end date is in [GitLab CI](GITLAB_CI.md#expires) |
+| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Write its end date into [GitLab CI](GITLAB_CI.md#expires) |
 
 Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
 
