@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,14 +36,12 @@ class OpenTemplateFileActivity : ComponentActivity() {
             CyberpunkTheme {
                 StartupGate(application.startupCoordinator) {
                     // The same setting as in the app. Pictures stay blocked until it has been read.
-                    LaunchedEffect(Unit) {
-                        application.appContainer.settingsStore.privacySettingsFlow.collect { settings ->
-                            if (settings.screenCaptureProtectionEnabled) {
-                                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            } else {
-                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            }
-                        }
+                    val settings by application.appContainer.settingsStore.privacySettingsFlow
+                        .collectAsStateWithLifecycle(initialValue = null)
+                    val allowsPictures = settings?.screenCaptureProtectionEnabled == false
+                    SideEffect {
+                        val flag = WindowManager.LayoutParams.FLAG_SECURE
+                        window.setFlags(if (allowsPictures) 0 else flag, flag)
                     }
                     val viewModel: AddTemplatesViewModel =
                         viewModel(factory = AppViewModelProvider(application.appContainer))

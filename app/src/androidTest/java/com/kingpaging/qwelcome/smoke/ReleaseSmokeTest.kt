@@ -5,6 +5,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -57,6 +61,7 @@ class ReleaseSmokeTest {
     private lateinit var appContainer: AppContainer
     private lateinit var originalPreferences: UserPreferences
     private lateinit var navController: NavHostController
+    private val navigator = FakeNavigator()
 
     @Before
     fun setUp() =
@@ -132,6 +137,33 @@ class ReleaseSmokeTest {
             assertEquals(template.id, store.getActiveTemplateId())
         }
 
+    /** By the words on the screen, because the shrunk build has no resource names for tests. */
+    @Test
+    fun aTemplateIsSharedAsAFileThatHelloReadsAgain() {
+        val template = Template.create("Smoke welcome", "Hello {{ customer_name }}, network {{ ssid }}")
+        runBlocking { appContainer.settingsStore.saveTemplate(template) }
+        setNavigationContent()
+        navigateTo(Routes.TemplateList)
+
+        composeRule.waitUntil(
+            WAIT_MILLIS,
+        ) { composeRule.onAllNodesWithText(template.name).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithContentDescription("Actions for ${template.name}").performClick()
+        composeRule.onNodeWithText("Share…").performClick()
+        composeRule.onNodeWithText("Share as a file").performClick()
+        composeRule.waitUntil(WAIT_MILLIS) { navigator.fileCalls.isNotEmpty() }
+
+        val file = navigator.fileCalls.single()
+        val text = application.contentResolver.openInputStream(file.uri)!!.use { it.reader().readText() }
+        val read = runBlocking { appContainer.importExportRepository.validateImport(text) }
+        val shared = (read as ImportValidationResult.SharedTemplates).read.templates.single()
+        assertEquals(
+            listOf(template.id, template.name, template.content),
+            listOf(shared.id, shared.name, shared.content),
+        )
+        assertEquals("Hello-by-QKing-template_Smoke-welcome.json", file.fileName)
+    }
+
     private fun setNavigationContent() {
         composeRule.setContent {
             val factory = remember(appContainer) { AppViewModelProvider(appContainer) }
@@ -146,7 +178,7 @@ class ReleaseSmokeTest {
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
                     LocalSettingsViewModel provides settingsViewModel,
                     LocalTemplateSelectionViewModel provides templateSelectionViewModel,
-                    LocalNavigator provides FakeNavigator(),
+                    LocalNavigator provides navigator,
                     LocalSoundPlayer provides FakeSoundPlayer(),
                 ) {
                     AppNavGraph(navController = controller, appContainer = appContainer)
@@ -164,5 +196,9 @@ class ReleaseSmokeTest {
     private fun popDestination() {
         composeRule.runOnIdle { assertTrue(navController.popBackStack()) }
         composeRule.waitForIdle()
+    }
+
+    private companion object {
+        const val WAIT_MILLIS = 5_000L
     }
 }
