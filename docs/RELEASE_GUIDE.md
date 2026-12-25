@@ -214,6 +214,8 @@ git diff master..HEAD --name-only
 - [ ] `./gradlew lintDebug` passes
 - [ ] All device tests pass, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests) (phone, Android version, result)
 - [ ] The device tests of the shrunk build pass, same section (phone, Android version, result)
+- [ ] Fill the form with made-up details and open the app switcher: the card shows none of them (Android 13 or newer, screen capture protection switched off)
+- [ ] Only if the start or stop code in `MainActivity.kt` changed: open the QR code of a filled form, tap **Share** there and leave Android's share page open. Go to the home screen and come back through the app switcher after 31 minutes: no old details show behind the share page
 - [ ] Verified dark mode
 - [ ] Verified light mode
 
@@ -265,8 +267,10 @@ git push origin vX.Y.Z
 > - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
 > - Keeps it as an artifact of the job, together with `mapping-vX.Y.Z.txt.gz`. Nobody has it yet
 
-**Try it on one phone.** Download the APK from the `release` job and install it over the version the crew has now, with
-`adb install -r Hello-by-QKing-vX.Y.Z.apk`. Check that the profile and the templates are still there.
+Write the result of both checks below into the release merge request: phone, Android version, what happened.
+
+- [ ] **Before publishing, by cable:** download the APK from the `release` job and install it over the previous version, with
+  `adb -s <serial> install -r Hello-by-QKing-vX.Y.Z.apk`. The profile and the templates are still there.
 
 **Then publish it** with the play button of the `publish` job, which:
 
@@ -278,14 +282,21 @@ Installed apps look for updates on GitHub, so the release has to be there and no
 again: it replaces any draft for the same tag, so do not keep notes in one. It never replaces a published version, and it
 refuses a version older than the latest one.
 
-### Phase 7 — Tell the crew
+- [ ] **After publishing, through the app:** take another phone, one that still has the previous version, and update it under
+  **Settings → About & updates**. The first phone cannot show this, it already has the new version. If
+  `GitHubAppUpdater.kt` changed, also try it on Android 10, and once with flight mode switched on during the download.
 
-The app does not look for updates by itself. Each technician opens **Settings → About & updates** in the
-app, taps **Check for Updates** and follows the steps. In 2.7.3 the button is at the bottom of Settings. The first time, Android asks once to allow installing from this app. For a version it has not seen before,
+If the update through the app fails, tap **View on GitHub** there, open **Releases**, download the APK and install it by
+hand. If the version itself is bad, see [Hotfix Process](#hotfix-process-emergency-only).
+
 **Reading a crash report.** The release build shortens the names in the code. `mapping-vX.Y.Z.txt.gz` from the `release` job
 turns them back: unpack it with `gunzip`, then run `retrace mapping-vX.Y.Z.txt crash.txt`. `retrace` is in
 `cmdline-tools/latest/bin` of the Android SDK. The file is not published on GitHub.
 
+### Phase 7 — Tell the crew
+
+The app does not look for updates by itself. Each technician opens **Settings → About & updates** in the
+app, taps **Check for Updates** and follows the steps. In 2.7.3 the button is at the bottom of Settings. The first time, Android asks once to allow installing from this app. For a version it has not seen before,
 Google Play Protect asks to scan the app: tap **Scan app**, wait for "This app looks safe", then **Install**.
 
 ### Phase 8 — Verify
@@ -329,7 +340,7 @@ Follow [Semantic Versioning 2.0.0](https://semver.org/).
 ## Quick-Reference: AI Agent Command Sequence
 
 For an AI agent performing a release, here is the exact sequence of operations.
-**The agent handles everything — no manual steps required.**
+**Steps 20 to 22 belong to the owner:** try the app on a phone, press publish, update a phone through the app.
 
 ```text
 # ── Phase 0: Land all fix/feature PRs into master first ──────────────────────
@@ -367,15 +378,23 @@ For an AI agent performing a release, here is the exact sequence of operations.
 17. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
 18. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
 19. git push origin vX.Y.Z                                 # push tag → builds the signed app
-20. Try the APK from the `release` job on one phone, over the version in use
+20. Install the APK from the `release` job on one phone by cable, over the previous version
 21. Start the `publish` job in GitLab and verify the GitHub Release page
+22. Update another phone from the previous version through the app
 ```
 
 ---
 
 ## Hotfix Process (Emergency Only)
 
-For critical bugs on the current release:
+If the bad version is already published, stop more phones from taking it first:
+
+1. On GitHub open the release, click the pencil (**Edit**), tick **Set as a pre-release** and click **Update release**. Phones then see the version before it as the latest one. To check, open <https://github.com/H2OKing89/QWelcome/releases/latest>: it has to show that version.
+2. A phone that has already downloaded the bad version keeps offering it. Do not tap **Install Update** there; wait for the correction.
+3. A phone that has it installed gets the correction as a normal update. Only if it cannot wait: export a **Full Backup** to a new file, uninstall the app, install the older APK from GitHub, import the file and set the switches under **Settings → Privacy & protection** again, because the backup does not contain them. Uninstalling is needed because Android does not install an older version over a newer one.
+4. Never delete the tag, the release or its APK. The correction gets a new version number.
+
+Then make the correction:
 
 ```text
 1. git checkout master && git pull
@@ -389,7 +408,7 @@ For critical bugs on the current release:
    git tag -d vX.Y.Z 2>$null                             # retag on master HEAD (idempotent)
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z                                # push tag → builds the signed app
-8. Try the APK on one phone, then start the `publish` job in GitLab (see Phase 6)
+8. Do both phone checks of Phase 6, before and after starting the `publish` job
 ```
 
 ---
