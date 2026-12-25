@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_privacy_intro">Choose how the app handles diagnostics and screen visibility.</string>
     <string name="settings_crash_reporting_summary">Share crash diagnostics to help improve the app.</string>
-    <string name="settings_capture_protection_summary">Hide this app in screenshots, screen recordings, and Recents.</string>
+    <string name="settings_capture_protection_summary">Hide this app in screenshots, screen recordings, and Recents. On Android 12 and older, a filled-in form cannot be photographed, recorded, or cast, even when this is off.</string>
     <string name="settings_status_on">On</string>
     <string name="settings_status_off">Off</string>
     <string name="settings_status_loading">Loading settings…</string>

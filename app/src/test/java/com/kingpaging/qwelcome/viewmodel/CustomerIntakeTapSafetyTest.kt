@@ -114,6 +114,48 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `New customer takes the copied message off the clipboard, also from an empty form`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            val label = navigator.copyCalls.single().label
+
+            assertNotNull(vm.onNewCustomerClicked(navigator))
+            assertEquals(listOf(label), navigator.clearedLabels)
+
+            // The privacy limit may have emptied the form before, and it cannot reach the clipboard.
+            assertNull(vm.onNewCustomerClicked(navigator))
+            assertEquals(listOf(label, label), navigator.clearedLabels)
+        }
+
+    @Test
+    fun `a copy that is still waiting for storage cannot follow New customer`() =
+        runTest {
+            val navigator = FakeNavigator()
+            val storedTemplate = CompletableDeferred<Template>()
+            every { mockStore.activeTemplateFlow } returns flow { emit(storedTemplate.await()) }
+            fillValidFields()
+
+            vm.uiEvent.test {
+                repeat(2) { vm.onCopyClicked(navigator) }
+                runCurrent()
+                vm.onNewCustomerClicked(navigator)
+                storedTemplate.complete(testTemplate)
+                advanceUntilIdle()
+
+                assertEquals(emptyList<FakeNavigator.CopyCall>(), navigator.copyCalls)
+                expectNoEvents()
+            }
+
+            fillValidFields()
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            assertEquals(1, navigator.copyCalls.size)
+        }
+
+    @Test
     fun `SMS works right after Copy`() =
         runTest {
             val navigator = FakeNavigator()
@@ -240,6 +282,17 @@ class CustomerIntakeTapSafetyTest {
 
         assertFalse(vm.undoClearForm(token))
         assertEquals("Bob", vm.uiState.value.customerName)
+    }
+
+    @Test
+    fun `leaving the app drops the details behind undo`() {
+        fillValidFields()
+        val token = checkNotNull(vm.clearFormWithUndo())
+
+        vm.onPause()
+
+        assertFalse(vm.undoClearForm(token))
+        assertEquals("", vm.uiState.value.customerName)
     }
 
     @Test

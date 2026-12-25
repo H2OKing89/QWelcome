@@ -44,7 +44,7 @@ object WifiQrGenerator {
      * - At least 8 characters long
      * - No more than 63 characters (for passphrase mode)
      * - Can be purely numeric (e.g., "12345678")
-     * - Can contain any printable ASCII characters
+     * - Can contain any printable ASCII characters, so no line break or tab
      *
      * @param password The password to validate
      * @return A [ValidationResult] indicating success or failure with string resource ID
@@ -52,6 +52,7 @@ object WifiQrGenerator {
     fun validatePassword(password: String): ValidationResult =
         when {
             password.isBlank() -> ValidationResult.Error(R.string.error_password_empty)
+            password.hasLineBreak() -> ValidationResult.Error(R.string.error_wifi_more_than_one_line)
             WifiValidationRules.isPasswordTooShort(
                 password,
             ) -> ValidationResult.Error(R.string.error_password_too_short)
@@ -64,7 +65,7 @@ object WifiQrGenerator {
      *
      * Per IEEE 802.11, SSIDs are limited to 32 bytes. This validation checks
      * the UTF-8 encoded byte length, not character count, to properly handle
-     * multi-byte characters (e.g., emoji, CJK characters).
+     * multi-byte characters (e.g., emoji, CJK characters). A line break or tab comes from pasted text.
      *
      * @param ssid The SSID to validate
      * @return A [ValidationResult] indicating success or failure with string resource ID
@@ -72,6 +73,7 @@ object WifiQrGenerator {
     fun validateSsid(ssid: String): ValidationResult =
         when {
             ssid.isBlank() -> ValidationResult.Error(R.string.error_ssid_empty)
+            ssid.hasLineBreak() -> ValidationResult.Error(R.string.error_wifi_more_than_one_line)
             WifiValidationRules.isSsidTooLong(ssid) ->
                 ValidationResult.Error(R.string.error_ssid_too_long)
             else -> ValidationResult.Success

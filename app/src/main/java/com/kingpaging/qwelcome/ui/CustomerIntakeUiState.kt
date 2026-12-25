@@ -3,6 +3,7 @@ package com.kingpaging.qwelcome.ui
 import com.kingpaging.qwelcome.data.CustomerData
 import com.kingpaging.qwelcome.util.StringUtils
 import com.kingpaging.qwelcome.util.WifiQrGenerator
+import com.kingpaging.qwelcome.util.hasHiddenCharacter
 
 /**
  * UI state for the Customer Intake form.
@@ -81,6 +82,13 @@ data class CustomerIntakeUiState(
 
     val passwordHasOuterSpace: Boolean
         get() = !isOpenNetwork && password != password.trim()
+
+    /** Kept as well, but the message and the QR code then hold something other than what the field shows. */
+    val ssidHasHiddenCharacter: Boolean
+        get() = ssid.hasHiddenCharacter()
+
+    val passwordHasHiddenCharacter: Boolean
+        get() = !isOpenNetwork && password.hasHiddenCharacter()
 
     /**
      * Converts the UI state to a [CustomerData] instance.

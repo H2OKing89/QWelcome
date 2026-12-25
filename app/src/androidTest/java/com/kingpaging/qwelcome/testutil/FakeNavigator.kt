@@ -31,6 +31,7 @@ class FakeNavigator : Navigator {
     val smsCalls = mutableListOf<SmsCall>()
     val shareCalls = mutableListOf<ShareCall>()
     val copyCalls = mutableListOf<CopyCall>()
+    val clearedLabels = mutableListOf<String>()
 
     var clipboardSucceeds: Boolean = true
 
@@ -71,5 +72,9 @@ class FakeNavigator : Navigator {
     ): Boolean {
         copyCalls.add(CopyCall(label, text))
         return clipboardSucceeds
+    }
+
+    override fun clearFromClipboard(label: String) {
+        clearedLabels.add(label)
     }
 }
