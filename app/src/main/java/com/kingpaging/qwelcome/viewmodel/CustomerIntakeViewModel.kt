@@ -69,8 +69,9 @@ class CustomerIntakeViewModel(
         private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
         private const val REPEAT_TAP_WINDOW_MS = 2000L
 
-        // Longer than any value the form accepts, so the messages about length still appear. Android
-        // gets the saved form in one message, and an endless paste would close the app.
+        // Longer than any valid phone number, network name or password, so their messages about length
+        // still appear. A name or account number is just cut. Android gets the saved form in one
+        // message, and an endless paste would close the app.
         private const val MAX_FIELD_LENGTH = 256
 
         // Regex for stripping non-digits from phone numbers - reused to avoid allocation
@@ -349,19 +350,18 @@ class CustomerIntakeViewModel(
         recordUserActivity()
     }
 
-    /** Saves the form as it is now, and starts the 10 minutes again when it holds customer details. */
+    /** Saves the form as it is now, and starts the 10 minutes again. */
     fun recordUserActivity() {
-        val form = _uiState.value
-        if (!form.hasCustomerData) {
-            // Also true right after New customer, so the copy behind Undo has to stay.
-            savedForm.write(form, lastActivityAt = null)
-            return
+        val hasDetails = _uiState.value.hasCustomerData
+        if (hasDetails) {
+            // Once the next customer has details, Undo must never be able to replace them. An empty
+            // form keeps the copy, because it is also empty right after New customer.
+            dropClearedForm()
+            _uiState.update { it.copy(clearedForPrivacy = false) }
         }
-        // Once the next customer has details, Undo must never be able to replace them.
-        dropClearedForm()
-        _uiState.update { it.copy(clearedForPrivacy = false) }
+        // An empty form gets the time too, or its Wi-Fi options would wait for the next customer.
         savedForm.write(_uiState.value, lastActivityAt = timeProvider.elapsedRealtime())
-        scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS)
+        if (hasDetails) scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS) else inactivityJob?.cancel()
     }
 
     private fun scheduleInactivityClear(delayMillis: Long) {
@@ -374,14 +374,19 @@ class CustomerIntakeViewModel(
             }
     }
 
-    /** Empties the form when the 10 minutes are over, and otherwise waits for the rest of them. */
+    /**
+     * Empties the form when the 10 minutes are over, and otherwise waits for the rest of them. Without
+     * customer details nothing waits: options alone must not change back while someone looks at them.
+     */
     internal fun checkInactivityTimeout() {
         val lastActivityAt = savedForm.lastActivityAt ?: return
+        val form = _uiState.value
         val elapsed = timeProvider.elapsedRealtime() - lastActivityAt
         if (elapsed < 0L || elapsed >= AUTO_CLEAR_TIMEOUT_MS) {
             dropClearedForm()
-            startEmptyForm(clearedForPrivacy = true)
-        } else {
+            // The note is only for details that were taken away.
+            startEmptyForm(clearedForPrivacy = form.hasCustomerData || form.clearedForPrivacy)
+        } else if (form.hasCustomerData) {
             scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS - elapsed)
         }
     }

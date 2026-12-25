@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -93,6 +94,15 @@ class CustomerIntakeSavedFormTest {
     }
 
     @Test
+    fun `a security type chosen last is saved too`() {
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)
+
+        reopenAfterAndroidClosedTheApp()
+
+        assertEquals(WifiQrGenerator.SecurityType.WPA3_SAE, vm.uiState.value.securityType)
+    }
+
+    @Test
     fun `coming back does not start the ten minutes again`() {
         fillForm()
         clock.advanceBy(6 * ONE_MINUTE_MILLIS)
@@ -108,10 +118,7 @@ class CustomerIntakeSavedFormTest {
     @Test
     fun `restored details leave by themselves when the rest of the ten minutes is over`() =
         runTest {
-            val testClock =
-                object : TimeProvider {
-                    override fun elapsedRealtime(): Long = testScheduler.currentTime
-                }
+            val testClock = virtualClock()
             vm = startApp(testClock, withTimer = true)
             fillForm()
             advanceTimeBy(PRIVACY_LIMIT_MILLIS - ONE_MINUTE_MILLIS)
@@ -122,6 +129,89 @@ class CustomerIntakeSavedFormTest {
 
             advanceTimeBy(2)
             assertFormIsEmptyAndSaysWhy()
+        }
+
+    @Test
+    fun `typed details leave by themselves while the app stays in front`() =
+        runTest {
+            vm = startApp(virtualClock(), withTimer = true)
+            fillForm()
+
+            advanceTimeBy(PRIVACY_LIMIT_MILLIS - 1)
+            assertEquals("HomeNet", vm.uiState.value.ssid)
+
+            advanceTimeBy(2)
+            assertFormIsEmptyAndSaysWhy()
+        }
+
+    @Test
+    fun `opening the QR code and sending start the ten minutes again`() {
+        val uses =
+            listOf<CustomerIntakeViewModel.() -> Unit>(
+                { setShowQrSheet(true) },
+                { onSmsClicked(FakeNavigator()) },
+            )
+        uses.forEachIndexed { index, use ->
+            fillForm()
+            clock.advanceBy(9 * ONE_MINUTE_MILLIS)
+            vm.use()
+            clock.advanceBy(9 * ONE_MINUTE_MILLIS)
+
+            vm.checkInactivityTimeout()
+
+            assertEquals("use $index", "HomeNet", vm.uiState.value.ssid)
+        }
+    }
+
+    @Test
+    fun `every detail falls under the limit on its own`() {
+        val details =
+            mapOf<String, CustomerIntakeViewModel.() -> Unit>(
+                "name" to { onCustomerNameChanged("Jordan Example") },
+                "phone" to { onCustomerPhoneChanged("3125550142") },
+                "account number" to { onAccountNumberChanged("A-1042") },
+                "network name" to { onSsidChanged("HomeNet") },
+                "password" to { onPasswordChanged("sunny-lake-42") },
+            )
+        details.forEach { (label, type) ->
+            vm.clearFormWithUndo()
+            vm.type()
+            clock.advanceBy(PRIVACY_LIMIT_MILLIS)
+
+            reopenAfterAndroidClosedTheApp()
+
+            assertEquals(label, CustomerIntakeUiState(clearedForPrivacy = true), vm.uiState.value)
+        }
+    }
+
+    @Test
+    fun `Wi-Fi options of a form emptied by hand do not reach the next customer`() {
+        vm.onSsidChanged("HomeNet")
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)
+        vm.onHiddenNetworkChanged(true)
+        vm.onPasswordVisibilityToggled()
+        vm.onSsidChanged("")
+        clock.advanceBy(PRIVACY_LIMIT_MILLIS)
+
+        reopenAfterAndroidClosedTheApp()
+
+        // No customer details were taken away, so there is no note either.
+        assertEquals(CustomerIntakeUiState(), vm.uiState.value)
+    }
+
+    @Test
+    fun `options chosen first do not change back while the form is open`() =
+        runTest {
+            vm = startApp(virtualClock(), withTimer = true)
+            vm.onHiddenNetworkChanged(true)
+            advanceTimeBy(2 * PRIVACY_LIMIT_MILLIS)
+            assertTrue("app never left", vm.uiState.value.isHiddenNetwork)
+
+            vm.onHiddenNetworkChanged(true)
+            vm.onPause()
+            vm.onResume()
+            advanceTimeBy(2 * PRIVACY_LIMIT_MILLIS)
+            assertTrue("back from another app", vm.uiState.value.isHiddenNetwork)
         }
 
     @Test
@@ -194,11 +284,26 @@ class CustomerIntakeSavedFormTest {
 
             vm.onCustomerNameChanged("C")
             assertFalse(vm.uiState.value.clearedForPrivacy)
+
+            reopenAfterAndroidClosedTheApp()
+            assertEquals("C", vm.uiState.value.customerName)
+            assertFalse(vm.uiState.value.clearedForPrivacy)
         }
 
     @Test
     fun `the note is still there when Android closes the app before anything is typed`() {
         clearFormByTimeLimit()
+
+        reopenAfterAndroidClosedTheApp()
+
+        assertFormIsEmptyAndSaysWhy()
+    }
+
+    @Test
+    fun `the note is still there when the limit passes again after an option was chosen`() {
+        clearFormByTimeLimit()
+        vm.onHiddenNetworkChanged(true)
+        clock.advanceBy(PRIVACY_LIMIT_MILLIS)
 
         reopenAfterAndroidClosedTheApp()
 
@@ -242,6 +347,12 @@ class CustomerIntakeSavedFormTest {
         timeProvider = timeProvider,
         enableForegroundInactivityTimer = withTimer,
     )
+
+    /** Runs on the same virtual time as the timer in the ViewModel. */
+    private fun TestScope.virtualClock() =
+        object : TimeProvider {
+            override fun elapsedRealtime(): Long = testScheduler.currentTime
+        }
 
     /** The new process gets a copy of what was saved when the app was left. */
     private fun reopenAfterAndroidClosedTheApp(

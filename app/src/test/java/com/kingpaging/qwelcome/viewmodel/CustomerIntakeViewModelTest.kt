@@ -449,7 +449,7 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
-    fun `auto-clear clears form after foreground inactivity timeout`() {
+    fun `the limit check empties the form after ten minutes`() {
         fillValidFields()
 
         fakeTimeProvider.advanceBy(10 * 60 * 1000L)

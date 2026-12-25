@@ -155,7 +155,7 @@ fun CustomerIntakeRoute(
                     }
                 },
                 onTemplateSelected = {
-                    // The 10 minutes count from the last change, and the template is one.
+                    // Choosing a template is part of filling in the form, here and in the library.
                     customerIntakeViewModel.recordUserActivity()
                     templateSelectionViewModel.selectTemplate(it)
                 },

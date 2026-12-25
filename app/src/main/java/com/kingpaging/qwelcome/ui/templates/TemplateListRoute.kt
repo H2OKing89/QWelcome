@@ -30,6 +30,7 @@ fun TemplateListRoute(
     viewModel: TemplateListViewModel,
     onBack: () -> Unit,
     onOpenEditor: (String) -> Unit,
+    onTemplateChosen: () -> Unit,
 ) {
     val soundPlayer = LocalSoundPlayer.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,7 +55,10 @@ fun TemplateListRoute(
         onRenameTemplate = viewModel::renameTemplate,
         onUpdateSearchQuery = viewModel::updateSearchQuery,
         onDismissTemplateLimitWarning = viewModel::dismissTemplateLimitWarning,
-        onSetActiveTemplate = viewModel::setActiveTemplate,
+        onSetActiveTemplate = {
+            onTemplateChosen()
+            viewModel.setActiveTemplate(it)
+        },
         onDuplicateAndEdit = viewModel::duplicateAndEdit,
         onDuplicateTemplate = viewModel::duplicateTemplate,
         onShowDeleteConfirmation = viewModel::showDeleteConfirmation,

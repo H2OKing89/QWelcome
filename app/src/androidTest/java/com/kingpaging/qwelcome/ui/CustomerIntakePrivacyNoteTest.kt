@@ -43,8 +43,9 @@ class CustomerIntakePrivacyNoteTest(
 
     @Test
     fun closing_leavesTheFormWhereItIs() {
-        // Scrolled far enough for the note to be out of sight, as it is while a lower field is typed in.
-        val scrollState = ScrollState(initial = 1_000)
+        // Scrolled far enough for the note to be out of sight, as it is while a lower field is typed in,
+        // and not to the end, where the shorter form would hide a missing correction.
+        val scrollState = ScrollState(initial = with(composeRule.density) { 400.dp.roundToPx() })
         var noteVisible by mutableStateOf(true)
         composeRule.setContent {
             CyberpunkTheme {

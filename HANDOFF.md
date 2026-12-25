@@ -8,13 +8,13 @@ This file is for whoever continues the work. Delete it before the branch is merg
 | --- | --- | --- |
 | `fix/customer-safety` | !15 into `master` | Ready to merge, GitLab green |
 | `rebrand/hello-by-qking` | !16, on top of !15 | Ready to merge, GitLab green. Contains the chosen logo (option D, an h inside a Q) |
-| `fix/keep-half-filled-form` | none yet, on top of !16 | Finished and pushed. This handoff is about this branch |
+| `fix/keep-half-filled-form` | none yet, on top of !16 | Finished and reviewed. The last commit, with the fixes from the review, is not pushed yet. This handoff is about this branch |
 
 Merge in this order, each with a normal merge commit and without squash. After !15 is merged, check that !16 points at `master`.
 
 ## What this branch does
 
-- When Android closes the app in the background, the half-filled form comes back for up to 10 minutes after the last change. It is kept in Android's saved state, never in the app's files.
+- When Android closes the app in the background, the half-filled form comes back for up to 10 minutes after the last activity. It is kept in Android's saved state, never in the app's files.
 - When the 10-minute privacy limit empties the form, a note at the top says so: "Details cleared to protect privacy. After 10 minutes without changes." It leaves with the first detail typed for the next customer, or with New customer.
 - A hidden password stays hidden, the keyboard closes, and the form starts at the top.
 
@@ -22,18 +22,20 @@ Start reading at `viewmodel/SavedIntakeForm.kt`, then `CustomerIntakeViewModel.k
 
 ## What was checked
 
-- 376 unit tests, ktlint and Detekt pass. GitLab is green on the last code commit, `8d39221`.
-- 55 device tests passed twice on a Galaxy A14 (Android 15), and 19 on the optimized build.
+- 383 unit tests, ktlint, Detekt, lint and the shrunk smoke build pass on the computer with the fixes from the review. GitLab is green on `8d39221`, the commit before them.
+- 55 of the 171 device tests passed twice on a Galaxy A14 (Android 15), and 19 on the optimized build. That was before the fixes from the review, and which 55 was not written down.
 - By hand on that phone, with the limit shortened in a throwaway build: the form comes back after Android closed the app; the limit passes with the app open, in the background and closed; New customer after a theme change, then Android closes the app; a hidden password; a panel in front of the form while the phone sleeps past the limit; the limit runs out while the cursor is in a filled field.
-- The real 10 minutes, once with the app left in the background and once with the app closed by Android. This ran on `b45b2be`. The two later commits only change how the note is shown.
+- The real 10 minutes, once with the app left in the background and once with the app closed by Android. This ran on `b45b2be`, before the fixes from the review.
 - Twelve rules were broken on purpose, and for each of them a test failed.
 - Three reviewers checked the plan before the code was written.
+- The finished state handling, tests and documents were reviewed, and every finding was checked by a second reviewer. No customer details were mixed up or kept too long while the app was in front. Fixed: Wi-Fi options of a form emptied by hand reached the next customer; another app could fill the form through the launch intent; choosing a template in the library did not count as activity; tests that did not notice broken code.
 
 ## What was not checked
 
-- **The review of the finished code was stopped early** to close this step. It led to the last two fixes on the screen. Nobody has reported on the state handling (`CustomerIntakeViewModel`, `SavedIntakeForm`) or on the tests and documents yet.
-- One open lead from that review: at 320 dp and 200 percent text, the field being typed in may move when the note closes. On the phone it stayed in place at that size, so this is unconfirmed.
+- **The fixes from the review on a phone.** The changed device tests (`CustomerIntakeSavedStateTest`, `CustomerIntakePrivacyNoteTest`, and `wholeCardTap_activatesInactiveTemplate` in `TemplateListScreenTest`) passed in a simulated Android on the computer, not on a device.
+- One open lead: at 320 dp and 200 percent text, the field being typed in may move when the note closes. On the phone it stayed in place at that size, so this is unconfirmed.
 - The `ON_START` check in `MainActivity` has no automated test. It was only checked by hand.
+- That `AppNavGraph` passes a choice in the template library on to the intake form has no lasting test. A throwaway test showed that it works.
 - Anything on Android 12 or older.
 - TalkBack was not listened to. The note is one merged element with a polite live region.
 - A real update from 2.7.3 to the renamed app.
@@ -41,9 +43,13 @@ Start reading at `viewmodel/SavedIntakeForm.kt`, then `CustomerIntakeViewModel.k
 ## Next steps
 
 1. Open a merge request for this branch. Target `rebrand/hello-by-qking` while !16 is open, `master` after that. The owner has not asked for it yet. The review bot only looks at merge requests into `master`.
-2. Have the state handling reviewed, see above.
+2. Run the device tests on a phone again. The Galaxy A14 is shared, so ask the owner first.
 3. After the merges, prepare the release. See "Waiting for the owner".
-4. The rest of the review list, in order: https://claude.ai/artifact/TNPADyCw6zXA4Pqb6R41FQ (private to the owner).
+4. Three small older points from the review, for a separate change:
+   - Ctrl+Z on an attached keyboard can bring back the previous customer's text after New customer or the limit, because the text field keeps its own history. Giving the fields a new `key` each time the form is emptied fixes it.
+   - When the phone rotates or changes theme in the background, details past the limit show for one frame on return. Checking the limit in `MainActivity` before the form is drawn fixes it.
+   - On Android 8 and 9 no timer runs while the app is visible but not active in split screen. `onPause` cancels it.
+5. The rest of the review list, in order: https://claude.ai/artifact/TNPADyCw6zXA4Pqb6R41FQ (private to the owner).
 
 ## Waiting for the owner
 

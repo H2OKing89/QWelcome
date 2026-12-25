@@ -26,7 +26,7 @@ private const val KEY_CLEARED_FOR_PRIVACY = "intakeClearedForPrivacy"
 internal class SavedIntakeForm(
     private val handle: SavedStateHandle,
 ) {
-    /** When the form was last used, or null when it holds no customer details. */
+    /** When the form was last used, or null when nothing happened since it was emptied. */
     val lastActivityAt: Long?
         get() = handle[KEY_LAST_ACTIVITY]
 
@@ -49,7 +49,7 @@ internal class SavedIntakeForm(
         )
     }
 
-    /** Saves the whole form. Details always come with the time that decides how long they may stay. */
+    /** Saves the whole form. Whatever was entered comes with the time that decides how long it may stay. */
     fun write(
         form: CustomerIntakeUiState,
         lastActivityAt: Long?,

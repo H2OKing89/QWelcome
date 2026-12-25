@@ -30,6 +30,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
@@ -42,6 +43,7 @@ class TemplateListScreenTest {
     val composeRule = createComposeRule()
 
     private val openedTemplateId = AtomicReference<String?>(null)
+    private val templatesChosen = AtomicInteger()
     private lateinit var appContext: Context
     private lateinit var viewModel: TemplateListViewModel
     private lateinit var soundPlayer: FakeSoundPlayer
@@ -159,6 +161,7 @@ class TemplateListScreenTest {
             .onNodeWithContentDescription(
                 appContext.getString(R.string.content_desc_use_named_template, "Default"),
             ).assertIsSelected()
+        assertEquals("the intake form was not told", 1, templatesChosen.get())
     }
 
     @Test
@@ -633,6 +636,7 @@ class TemplateListScreenTest {
                         viewModel = viewModel,
                         onBack = {},
                         onOpenEditor = { openedTemplateId.set(it) },
+                        onTemplateChosen = { templatesChosen.incrementAndGet() },
                     )
                 }
             }
