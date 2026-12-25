@@ -274,7 +274,13 @@ Installed apps look for updates on GitHub, so the release has to be there and no
 again: it replaces any draft for the same tag, so do not keep notes in one. It never replaces a published version, and it
 refuses a version older than the latest one.
 
-### Phase 7 — Verify
+### Phase 7 — Tell the crew
+
+The app does not look for updates by itself. Each technician opens **Settings → About & updates** in the
+app, taps **Check for Updates** and follows the steps. In 2.7.3 the button is at the bottom of Settings. The first time, Android asks once to allow installing from this app. For a version it has not seen before,
+Google Play Protect asks to scan the app: tap **Scan app**, wait for "This app looks safe", then **Install**.
+
+### Phase 8 — Verify
 
 - [ ] GitHub Release page exists at `https://github.com/H2OKing89/QWelcome/releases/tag/vX.Y.Z`
 - [ ] APK is attached and downloadable
@@ -402,7 +408,7 @@ For critical bugs on the current release:
 | `No content under [Unreleased]` | Bump script validation failed | Add changelog entries before running the bump script, or use `-Force` (not recommended). |
 | GitHub Release has no changelog | Tag pushed before changelog was written | Always write changelog → bump → merge PR → then push tag. |
 | Tag already exists | Re-running bump for same version | Delete the local tag (`git tag -d vX.Y.Z`) and let the script recreate it. |
-| Tag accidentally pushed to remote | The tag was pushed too early, or the `release` job failed because of the tagged commit | If the version is already published on GitHub, leave both tags alone and release the correction as a new version. Otherwise, in this order: make sure no `publish` job of this tag is running, and do not start one. If the commit was the cause, fix it on `master` first. Delete the tag in GitLab under **Code → Tags** (a protected tag cannot be deleted with `git push`). Delete it on GitHub too if it is there. Then `git tag -d vX.Y.Z`, retag on `master` and push. GitLab never moves or deletes a tag on GitHub by itself. |
+| Tag accidentally pushed to remote | The tag was pushed too early, or the `release` job failed because of the tagged commit | In this order: stop a running `publish` job of this tag, and do not start one. Then look on GitHub: if the version is already published, leave both tags alone and release the correction as a new version. If the commit was the cause, fix it on `master` first. Delete the tag in GitLab under **Code → Tags** (a protected tag cannot be deleted with `git push`). Delete it on GitHub too if it is there. Then `git tag -d vX.Y.Z`, retag on `master` and push. GitLab never moves or deletes a tag on GitHub by itself. |
 | The `release` job says CI/CD variables are missing | A variable is not set, or the tag is not protected | See [Release Secrets](#release-secrets). |
 | Tag points to wrong commit after amend | Amended the release commit after tagging | Delete tag (`git tag -d vX.Y.Z`), amend, re-tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). |
 | Tag points to wrong commit after squash/rebase merge | Tag was created on the release branch; squash/rebase creates new commits on `master` | Always retag on `master` after merge: `git tag -d vX.Y.Z && git tag -a vX.Y.Z -m "Release vX.Y.Z"` then push. |
