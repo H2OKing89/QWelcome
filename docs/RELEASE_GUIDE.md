@@ -263,7 +263,7 @@ git push origin vX.Y.Z
 >
 > - Checks that the tag is on `master`, matches `VERSION_NAME`, and has a changelog entry
 > - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
-> - Keeps it as an artifact of the job. Nobody has it yet
+> - Keeps it as an artifact of the job, together with `mapping-vX.Y.Z.txt.gz`. Nobody has it yet
 
 **Try it on one phone.** Download the APK from the `release` job and install it over the version the crew has now, with
 `adb install -r Hello-by-QKing-vX.Y.Z.apk`. Check that the profile and the templates are still there.
@@ -282,6 +282,10 @@ refuses a version older than the latest one.
 
 The app does not look for updates by itself. Each technician opens **Settings → About & updates** in the
 app, taps **Check for Updates** and follows the steps. In 2.7.3 the button is at the bottom of Settings. The first time, Android asks once to allow installing from this app. For a version it has not seen before,
+**Reading a crash report.** The release build shortens the names in the code. `mapping-vX.Y.Z.txt.gz` from the `release` job
+turns them back: unpack it with `gunzip`, then run `retrace mapping-vX.Y.Z.txt crash.txt`. `retrace` is in
+`cmdline-tools/latest/bin` of the Android SDK. The file is not published on GitHub.
+
 Google Play Protect asks to scan the app: tap **Scan app**, wait for "This app looks safe", then **Install**.
 
 ### Phase 8 — Verify
