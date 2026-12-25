@@ -452,8 +452,11 @@ class CustomerIntakeViewModel(
             navigator.shareText(message)
         }
 
-    fun onCopyClicked(navigator: Navigator) =
-        launchMessageAction(handoff = null, requirePhone = false) { _, message ->
+    fun onCopyClicked(navigator: Navigator): Job {
+        val tappedFormNumber = _formNumber.value
+        return launchMessageAction(handoff = null, requirePhone = false) { _, message ->
+            // New customer has cleared the clipboard since the tap, so the last message must not follow.
+            if (_formNumber.value != tappedFormNumber) return@launchMessageAction
             if (navigator.copyToClipboard(MESSAGE_CLIP_LABEL, message)) {
                 _uiEvent.emit(UiEvent.CopySuccess)
             } else {
@@ -461,6 +464,7 @@ class CustomerIntakeViewModel(
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copy_failed)))
             }
         }
+    }
 
     private fun launchMessageAction(
         handoff: Handoff?,

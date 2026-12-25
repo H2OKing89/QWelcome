@@ -131,6 +131,31 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `a copy that is still waiting for storage cannot follow New customer`() =
+        runTest {
+            val navigator = FakeNavigator()
+            val storedTemplate = CompletableDeferred<Template>()
+            every { mockStore.activeTemplateFlow } returns flow { emit(storedTemplate.await()) }
+            fillValidFields()
+
+            vm.uiEvent.test {
+                repeat(2) { vm.onCopyClicked(navigator) }
+                runCurrent()
+                vm.onNewCustomerClicked(navigator)
+                storedTemplate.complete(testTemplate)
+                advanceUntilIdle()
+
+                assertEquals(emptyList<FakeNavigator.CopyCall>(), navigator.copyCalls)
+                expectNoEvents()
+            }
+
+            fillValidFields()
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            assertEquals(1, navigator.copyCalls.size)
+        }
+
+    @Test
     fun `SMS works right after Copy`() =
         runTest {
             val navigator = FakeNavigator()
