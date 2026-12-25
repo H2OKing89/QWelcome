@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adding. "Template" and "Paste a template" stand in messages that were already sent: never rename them. -->
+    <string name="action_add_short">Add</string>
+    <string name="content_desc_add_template">Add a template</string>
+    <string name="action_write_template">Write a new template</string>
+    <string name="action_paste_template">Paste a template</string>
+    <string name="action_open_template_file">Open a template file</string>
+    <string name="shared_template_name">Shared template</string>
+    <plurals name="add_template_title">
+        <item quantity="one">Add a template</item>
+        <item quantity="other">Add templates</item>
+    </plurals>
+    <string name="add_reading">Reading the template…</string>
+    <plurals name="add_intro_count_file">
+        <item quantity="one">%1$d template in this file.</item>
+        <item quantity="other">%1$d templates in this file.</item>
+    </plurals>
+    <plurals name="add_intro_count_text">
+        <item quantity="one">%1$d template in this text.</item>
+        <item quantity="other">%1$d templates in this text.</item>
+    </plurals>
+    <string name="add_intro">Nothing of yours is deleted or changed.</string>
+    <string name="add_intro_choice">Nothing of yours is deleted, unless you choose Replace.</string>
+    <string name="add_backup_note">This is a full backup. Only its templates can be added here. Your own backup is restored in Settings.</string>
+    <string name="add_newer_note">A newer Hello made this file. Something may be missing here.</string>
+    <string name="status_new">New</string>
+    <string name="status_changed">Changed</string>
+    <string name="status_have">You have it</string>
+    <string name="add_changed">You have another version of this template.</string>
+    <string name="add_named">Yours is called “%1$s”.</string>
+    <string name="add_in_use">Your customers get your version now.</string>
+    <string name="add_have">You already have this template, word for word.</string>
+    <string name="add_name_taken">It will be called “%1$s”, because you have that name already.</string>
+    <string name="add_no_title">The first line is missing, so all of the text became the message. Check where it begins and ends.</string>
+    <string name="add_cut_off">The end is missing. Compare it with the chat, or ask for it again.</string>
+    <string name="add_fix_first">%1$s. You can add this template, but fix it before you use it.</string>
+    <string name="add_show_mine">Show mine</string>
+    <string name="add_hide_mine">Hide mine</string>
+    <string name="add_mine_heading">Your text: %1$s</string>
+    <string name="add_show_text">Show the text</string>
+    <string name="add_hide_text">Hide the text</string>
+    <string name="add_keep_both">Keep both</string>
+    <string name="add_keep_both_hint">The new one is called “%1$s”.</string>
+    <string name="add_replace">Replace “%1$s”</string>
+    <string name="add_replace_hint">The text of your template is deleted.</string>
+    <string name="add_replace_hint_in_use">The text of your template is deleted. Your next customer gets the new one.</string>
+    <plurals name="add_read_it">
+        <item quantity="one">Customers get this text from your number. Read it to the end.</item>
+        <item quantity="other">Customers get these texts from your number. Read them to the end.</item>
+    </plurals>
+    <plurals name="add_confirm">
+        <item quantity="one">Add template</item>
+        <item quantity="other">Add %1$d templates</item>
+    </plurals>
+    <plurals name="replace_confirm">
+        <item quantity="one">Replace template</item>
+        <item quantity="other">Replace %1$d templates</item>
+    </plurals>
+    <string name="add_and_replace_confirm">Add %1$d, replace %2$d</string>
+    <plurals name="added_title">
+        <item quantity="one">%1$d template added</item>
+        <item quantity="other">%1$d templates added</item>
+    </plurals>
+    <plurals name="replaced_title">
+        <item quantity="one">%1$d template replaced</item>
+        <item quantity="other">%1$d templates replaced</item>
+    </plurals>
+    <string name="added_and_replaced_title">%1$d added, %2$d replaced</string>
+    <string name="added_still_using">Customers still get “%1$s”. To use a new one, choose it on the form under Template.</string>
+    <string name="added_in_use_changed">Customers get the new text of “%1$s” from now on.</string>
+
+    <!-- When nothing can be added -->
+    <string name="add_not_found_text">No template found in what you copied</string>
+    <string name="add_not_found_text_help">Hold the message in the chat, tap Copy, and come back. The whole message is needed, from “Hello by QKing template” to “End of template”.</string>
+    <string name="add_not_found_file">No template found in this file</string>
+    <string name="add_damaged_text">This text is damaged or incomplete</string>
+    <string name="add_damaged_file">This file is damaged or incomplete</string>
+    <string name="add_ask_again">Ask for it again.</string>
+    <string name="add_newer">This needs a newer Hello</string>
+    <string name="add_newer_help">Update the app first, then open it again.</string>
+    <string name="add_too_big">This is too big for shared templates</string>
+    <string name="add_too_big_help">Ask for fewer at once.</string>
+    <string name="add_unreadable">Hello could not read this</string>
+    <string name="add_unreadable_file_help">Save the file to your phone, then use Templates, Add, Open a template file.</string>
+    <string name="add_unreadable_text_help">Copy the message once more, and come back.</string>
+    <string name="open_template_label">Add template to Hello</string>
+    <string name="add_failed">The template was not added. Try again.</string>
+    <string name="add_nothing_changed">Nothing was changed.</string>
+    <string name="action_paste_again">Paste again</string>
+    <string name="action_choose_other_file">Choose another file</string>
+
+    <!-- Sharing -->
+    <string name="action_text_to_colleague">Text to a colleague</string>
+    <string name="action_share_more">Share…</string>
+    <string name="share_templates_title">Share templates</string>
+    <string name="share_templates_hint">Everything you typed into a template goes with it.</string>
+    <string name="share_needs_fixing">Needs fixing before you can share it</string>
+    <string name="share_blocked">Fix “%1$s” before you share it. %2$s</string>
+    <plurals name="share_as_file">
+        <item quantity="one">Share as a file</item>
+        <item quantity="other">Share %1$d as a file</item>
+    </plurals>
+    <string name="share_as_file_hint">For Quick Share, e-mail, Drive. Not for Messages.</string>
+    <string name="share_as_text">Share as text</string>
+    <string name="share_as_text_hint">For any chat, one template at a time.</string>
+    <string name="share_as_text_one">Text takes one template. Untick the others.</string>
+    <string name="share_subject_one">Hello template: %1$s</string>
+    <string name="share_subject_many">Hello templates (%1$d)</string>
+    <string name="share_failed">The template was not shared. Try again.</string>
+</resources>

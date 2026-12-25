@@ -12,6 +12,7 @@ import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
+import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
@@ -67,7 +68,12 @@ class AppViewModelProvider(
                 TemplateListViewModel(
                     container.settingsStore,
                     container.resourceProvider,
+                    container.importExportRepository,
+                    container.sharedFiles,
                 ) as T
+            }
+            modelClass.isAssignableFrom(AddTemplatesViewModel::class.java) -> {
+                AddTemplatesViewModel(container.importExportRepository) as T
             }
             modelClass.isAssignableFrom(TemplateSelectionViewModel::class.java) -> {
                 TemplateSelectionViewModel(

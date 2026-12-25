@@ -144,35 +144,35 @@ class TemplateTest {
     @Test
     fun `normalizeContent converts no-space placeholders to canonical form`() {
         val content = "Hi {{customer_name}}, {{ssid}}"
-        val normalized = Template.normalizeContent(content)
+        val normalized = MessageTemplate.normalize(content)
         assertEquals("Hi {{ customer_name }}, {{ ssid }}", normalized)
     }
 
     @Test
     fun `normalizeContent converts extra-space placeholders to canonical form`() {
         val content = "Hi {{  customer_name  }}, {{   ssid   }}"
-        val normalized = Template.normalizeContent(content)
+        val normalized = MessageTemplate.normalize(content)
         assertEquals("Hi {{ customer_name }}, {{ ssid }}", normalized)
     }
 
     @Test
     fun `normalizeContent preserves already-canonical placeholders`() {
         val content = "Hi {{ customer_name }}, {{ ssid }}"
-        val normalized = Template.normalizeContent(content)
+        val normalized = MessageTemplate.normalize(content)
         assertEquals(content, normalized)
     }
 
     @Test
     fun `normalizeContent handles mixed whitespace styles`() {
         val content = "{{customer_name}} {{ ssid }} {{  password  }}"
-        val normalized = Template.normalizeContent(content)
+        val normalized = MessageTemplate.normalize(content)
         assertEquals("{{ customer_name }} {{ ssid }} {{ password }}", normalized)
     }
 
     @Test
     fun `normalizeContent preserves non-placeholder text`() {
         val content = "Hello {{customer_name}}! Your network {{ ssid }} is ready."
-        val normalized = Template.normalizeContent(content)
+        val normalized = MessageTemplate.normalize(content)
         assertEquals("Hello {{ customer_name }}! Your network {{ ssid }} is ready.", normalized)
     }
 

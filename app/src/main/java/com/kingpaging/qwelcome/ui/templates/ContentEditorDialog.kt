@@ -169,11 +169,7 @@ private fun MessageValidationStrip(contentError: String?) {
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Text(
-            text =
-                stringResource(
-                    R.string.error_template_missing_placeholders,
-                    contentError,
-                ),
+            text = contentError,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )

@@ -6,6 +6,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.ImportApplyResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.ImportValidationResult
+import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,6 +23,11 @@ sealed class ImportStep {
 
     data class Validated(
         val validationResult: ImportValidationResult,
+    ) : ImportStep()
+
+    /** Templates without a backup around them. */
+    data class Shared(
+        val read: SharedRead.Templates,
     ) : ImportStep()
 
     data class Complete(
@@ -79,9 +85,9 @@ class ImportViewModel(
             viewModelScope.launch {
                 try {
                     when (val result = repository.validateImport(json)) {
-                        is ImportValidationResult.ValidTemplatePack,
-                        is ImportValidationResult.ValidFullBackup,
-                        -> {
+                        is ImportValidationResult.SharedTemplates ->
+                            _uiState.update { it.copy(isImporting = false, step = ImportStep.Shared(result.read)) }
+                        is ImportValidationResult.ValidFullBackup -> {
                             _uiState.update {
                                 it.copy(
                                     isImporting = false,
@@ -125,20 +131,17 @@ class ImportViewModel(
                     // Apply the import based on the validation result type
                     val applyResult =
                         when (val validationResult = currentStep.validationResult) {
-                            is ImportValidationResult.ValidTemplatePack -> {
-                                // For now, replace all conflicts by default (no resolution UI yet)
-                                repository.applyTemplatePack(validationResult.pack, emptyMap())
-                            }
                             is ImportValidationResult.ValidFullBackup -> {
                                 // For now, replace all conflicts and import everything by default
                                 repository.applyFullBackup(
                                     backup = validationResult.backup,
                                     importTechProfile = true,
                                     importDefaultTemplate = true,
-                                    resolutions = emptyMap(),
                                 )
                             }
-                            is ImportValidationResult.Invalid -> {
+                            is ImportValidationResult.SharedTemplates,
+                            is ImportValidationResult.Invalid,
+                            -> {
                                 // This shouldn't happen as we check before calling this function
                                 _uiState.update { it.copy(isImporting = false) }
                                 return@launch

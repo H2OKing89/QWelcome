@@ -47,10 +47,6 @@
     <string name="toast_import_too_large">Import is too large (max %1$s)</string>
     <string name="error_import_empty_input">Empty input</string>
     <string name="error_import_too_large">Import too large (max %1$s)</string>
-    <string name="error_import_invalid_json_format">Invalid JSON format: %1$s</string>
-    <string name="error_import_unknown_export_kind">Unknown export kind: \'%1$s\'</string>
-    <string name="error_import_invalid_template_pack_format">Invalid template pack format: %1$s</string>
-    <string name="error_import_template_pack_empty">Template pack contains no templates</string>
     <string name="error_import_invalid_backup_format">Invalid backup format: %1$s</string>
 
     <!-- Export screen -->
@@ -58,7 +54,10 @@
     <string name="toast_type_copied">%1$s copied to clipboard</string>
     <string name="toast_type_saved">%1$s saved to file</string>
     <string name="chooser_share_type">Share %1$s</string>
-    <string name="export_type_template_pack">Template Pack</string>
+    <string name="error_import_nothing_found">No backup and no template found. Nothing was changed.</string>
+    <string name="error_import_damaged">This backup is damaged or incomplete. Nothing was changed.</string>
+    <string name="error_import_newer">This needs a newer Hello. Update the app first. Nothing was changed.</string>
+    <string name="error_import_too_big">This is too big for shared templates. Nothing was changed.</string>
     <string name="export_type_full_backup">Full Backup</string>
     <string name="error_no_templates_to_export">No templates to export</string>
     <string name="error_export_default_template_not_supported">Built-in default template cannot be exported. Select at least one custom template.</string>
@@ -113,7 +112,6 @@
     <string name="action_add_tag">Add tag</string>
     <string name="action_clear_filters">Clear filters</string>
     <string name="action_edit_message">Edit message</string>
-    <string name="action_new_template">New template</string>
     <string name="action_use_template">Use template</string>
     <string name="action_preview_template">Preview</string>
     <string name="action_rename_template">Rename</string>
@@ -131,10 +129,13 @@
     <string name="content_desc_duplicate_template">Duplicate template</string>
     <string name="content_desc_delete_template">Delete template</string>
     <string name="error_template_missing_placeholders">Missing: %1$s</string>
-    <string name="error_template_cannot_use">Can’t use %1$s. Missing: %2$s</string>
+    <string name="error_template_broken_details">Fix or remove %1$s</string>
+    <string name="error_template_detail_in_link">A web link would send customer details to a website: %1$s</string>
+    <string name="error_template_has_title">Delete the title and hint of the shared template from the text</string>
+    <string name="error_template_cannot_use">Can’t use %1$s. %2$s</string>
+    <string name="error_template_cannot_send">Can’t send %1$s. %2$s. You can choose another template.</string>
     <string name="error_template_not_found">Template not found</string>
     <string name="error_template_cannot_rename">This template can’t be renamed</string>
-    <string name="error_template_required_placeholders_missing">Required placeholders missing: %1$s</string>
     <string name="error_template_select_failed">Couldn’t select the template</string>
     <string name="error_template_undo_failed">Couldn’t undo the template change</string>
     <string name="error_template_rename_failed">Couldn’t rename the template</string>
@@ -171,12 +172,10 @@
     <string name="action_paste_from_clipboard">Paste from Clipboard</string>
     <string name="content_desc_error">Error</string>
     <string name="title_ready_to_import">Ready to Import</string>
-    <string name="text_import_review_template_pack">The templates in this file are added. A template you already have is replaced by the version in this file. Nothing else is deleted.</string>
     <string name="text_import_review_full_backup">The templates in this file are added. A template you already have is replaced by the version in this file. Your profile and the message in use are replaced too. Nothing else is deleted.</string>
     <string name="label_backup_type">Backup Type</string>
     <string name="label_template_count">Template Count</string>
     <string name="label_tech_profile">Tech Profile</string>
-    <string name="label_not_included">Not Included</string>
     <string name="label_included">Included</string>
     <string name="label_conflicts">Conflicts</string>
     <string name="error_invalid_import_data">Invalid import data</string>
@@ -191,17 +190,12 @@
 
     <!-- Export screen -->
     <string name="title_export">Export</string>
-    <string name="text_export_description">Share your templates with teammates or create a personal backup.</string>
-    <string name="header_export_options">Export Options</string>
-    <string name="text_export_template_pack_description">Share templates with your team. Does NOT include your personal signature info.</string>
+    <string name="text_export_description">A backup holds all your templates and your profile. To share single templates, open Templates, tap the three dots, then Share.</string>
     <string name="text_export_full_backup_description">Your templates, your profile and the message in use. Privacy settings stay on each phone.</string>
     <string name="status_export_ready">%1$s Ready (%2$s)</string>
     <string name="content_desc_save_to_file">Save to file</string>
     <string name="action_save_to_file">Save to File</string>
     <string name="label_preview">Preview</string>
-    <string name="title_select_templates">Select Templates</string>
-    <string name="action_select_all">Select All</string>
-    <string name="action_export_count">Export %1$s</string>
     <string name="subject_qwelcome_export">%1$s from Hello by QKing</string>
     <string name="label_recent_shares">Recent Shares</string>
     <string name="content_desc_share_to_app">Share to %1$s</string>

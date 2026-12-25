@@ -21,8 +21,13 @@ import com.kingpaging.qwelcome.data.MAX_IMPORT_SIZE_BYTES
 import com.kingpaging.qwelcome.data.formatBytesAsMb
 import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.ui.EventEmission
+import com.kingpaging.qwelcome.ui.templates.AddTemplatesScreen
+import com.kingpaging.qwelcome.ui.templates.TEMPLATE_FILE_TYPES
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportEvent
+import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportStep
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
+import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
+import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -34,6 +39,7 @@ import java.io.IOException
 @Composable
 fun ImportRoute(
     viewModel: ImportViewModel,
+    addTemplatesViewModel: AddTemplatesViewModel,
     onBack: () -> Unit,
     onImportComplete: () -> Unit,
 ) {
@@ -50,7 +56,7 @@ fun ImportRoute(
 
     val filePickerLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.GetContent(),
+            contract = ActivityResultContracts.OpenDocument(),
         ) { uri ->
             if (uri != null) {
                 scope.launch {
@@ -111,11 +117,26 @@ fun ImportRoute(
                     soundPlayer.playBeep()
                     showToast(context, event.message)
                 }
-                is ImportEvent.RequestFileOpen -> filePickerLauncher.launch("application/json")
+                is ImportEvent.RequestFileOpen -> filePickerLauncher.launch(TEMPLATE_FILE_TYPES)
             }
         } finally {
             viewModel.clearReplayedEvent()
         }
+    }
+
+    val shared = uiState.step as? ImportStep.Shared
+    LaunchedEffect(shared) { shared?.let { addTemplatesViewModel.show(it.read) } }
+    if (shared != null) {
+        val addUiState by addTemplatesViewModel.uiState.collectAsStateWithLifecycle()
+        AddTemplatesScreen(
+            uiState = addUiState,
+            isFile = true,
+            onRetry = null,
+            onChooseReplace = addTemplatesViewModel::chooseReplace,
+            onConfirm = addTemplatesViewModel::confirm,
+            onClose = { if (addUiState is AddTemplatesUiState.Added) onImportComplete() else viewModel.reset() },
+        )
+        return
     }
 
     ImportScreen(

@@ -64,7 +64,7 @@ fun ImportScreen(
                         stringResource(
                             when (step) {
                                 is ImportStep.Idle -> R.string.ux_import_step_source
-                                is ImportStep.Validated -> R.string.ux_import_step_review
+                                is ImportStep.Validated, is ImportStep.Shared -> R.string.ux_import_step_review
                                 is ImportStep.Complete -> R.string.ux_import_step_complete
                             },
                         ),
@@ -88,6 +88,7 @@ fun ImportScreen(
                                 onCancel = onCancel,
                             )
                         }
+                        is ImportStep.Shared -> Unit // The route shows the page for shared templates.
                         is ImportStep.Complete -> {
                             ImportCompleteStep(profileImported = step.profileImported, onDone = onImportComplete)
                         }

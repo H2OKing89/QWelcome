@@ -7,6 +7,7 @@ import com.kingpaging.qwelcome.data.AppUpdater
 import com.kingpaging.qwelcome.data.GitHubAppUpdater
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.SharedFiles
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.util.ResourceProvider
 
@@ -29,6 +30,10 @@ class AppContainer(
 
     val importExportRepository: ImportExportRepository by lazy {
         ImportExportRepository(settingsStore, resourceProvider)
+    }
+
+    val sharedFiles: SharedFiles by lazy {
+        SharedFiles(applicationContext)
     }
 
     val packageManager: PackageManager

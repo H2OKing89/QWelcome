@@ -57,6 +57,23 @@
         </activity>
 
         <!-- FileProvider for sharing QR code images -->
+        <!-- A tap on a shared template file. In a task of its own, so that no request can touch the form. -->
+        <activity
+            android:name=".OpenTemplateFileActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="true"
+            android:label="@string/open_template_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.QWelcome">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:mimeType="application/json"
+                    android:scheme="content" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

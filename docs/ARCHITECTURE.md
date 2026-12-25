@@ -44,6 +44,7 @@ flowchart TD
 
 - `TemplateEditorViewModel` receives the navigation back-stack entry's `SavedStateHandle` to restore the selected template or `NEW_TEMPLATE_ID` creation sentinel.
 - `TemplateListViewModel` keeps library state while the editor is above its back-stack entry. After the library is popped or the process is recreated, persisted templates reload from `SettingsStore` while transient search and tag filters start fresh.
+- `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
 - `ImportViewModel` and `ExportViewModel` intentionally start fresh when their routes are reopened or recreated after process loss, so staged import data, export results, selections, and pending file actions do not outlive their destination.
 - Import and Export picker effects replay only until their route handles them. The route clears each replayed effect in `finally`, preventing lifecycle STOP/START transitions from launching the same external picker twice.
 
@@ -82,9 +83,17 @@ Template rules are enforced at the data boundary:
 - The built-in template has the stable ID `default` and cannot be edited or deleted as a user template.
 - New-template navigation uses the UI-only sentinel `__new__`.
 - `TemplateStructureValidation` rejects blank and reserved IDs, duplicate IDs within a batch, and blank names/content before import or persistence.
-- Required placeholders are validated before a template can become active.
+- `TemplateProblems.of(content)` is the one check for missing details, slips such as `{{ pasword }}`, customer details inside a web link, and the title of a shared template inside a message. It runs in the editor, on the cards, when a template is chosen or shared, on import, and before SMS, Share and Copy. Undo and a restored backup keep a template with a slip in use, so the check before sending must stay.
 
-`ImportExportRepository` coordinates JSON export, validation, conflict resolution, and persistence through focused services on an injectable computation dispatcher. Full backups may contain zero custom templates, and import confirmation displays compatibility and content warnings. Full-backup imports resolve template ID conflicts before calling `SettingsStore.restoreFullBackup()`, which writes selected templates, technician profile, and active-template selection in one `DataStore.updateData` transaction.
+`ImportExportRepository` coordinates JSON export, validation, conflict resolution, and persistence through focused services on an injectable computation dispatcher. Full backups may contain zero custom templates, and import confirmation displays compatibility and content warnings. Full-backup imports call `SettingsStore.restoreFullBackup()`, which writes templates, technician profile, and active-template selection in one `DataStore.updateData` transaction.
+
+### Shared templates
+
+A template leaves as text (`TemplateText`) or as a template pack file. **The text format is a promise:** such messages stay in chats for years, so never change its first or last line, and keep an entry "Paste a template" in something called "Template" on the form.
+
+Everything that comes in goes through `SharedTemplateReader` (cleans the text, makes new IDs for foreign ones, refuses more than 1 MB, 200 templates or 10,000 characters in one) and `planSharedTemplates` (new, changed or already there). The review page and `SettingsStore.addSharedTemplates()` use the same plan, so the page shows what is written. Nothing is replaced unless it was chosen, and only templates come in: never a profile or the message in use.
+
+There are four ways in, all with `AddTemplatesScreen`: Paste a template and Open a template file (`AddTemplatesRoute`), Import in Settings, and a tap on a `.json` file in another app (`OpenTemplateFileActivity`). That activity is exported, so it uses nothing of the request but a `content:` address and has its own task, which keeps the form untouched. The clipboard is read once, after a tap. Shared files lie in `cache/shared_files` for 24 hours.
 
 `CustomerMessageValidator` separates message-required fields from live WiFi credential errors. Each message action captures one form snapshot for validation, generation, and the SMS recipient. QR eligibility always evaluates the shared WiFi validators rather than trusting displayed errors.
 

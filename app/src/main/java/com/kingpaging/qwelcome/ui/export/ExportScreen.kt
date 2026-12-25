@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,23 +58,6 @@ fun ExportScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                // Export Options
-                Text(
-                    stringResource(R.string.header_export_options),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                // Template Pack Card
-                ExportOptionCard(
-                    title = stringResource(R.string.export_type_template_pack),
-                    description = stringResource(R.string.text_export_template_pack_description),
-                    icon = Icons.Default.Description,
-                    iconTint = MaterialTheme.colorScheme.secondary,
-                    isLoading = uiState.isExporting && uiState.currentlyExportingType == ExportType.TEMPLATE_PACK,
-                    onClick = actions.onTemplatePackRequested,
-                )
-
                 // Full Backup Card
                 ExportOptionCard(
                     title = stringResource(R.string.export_type_full_backup),
@@ -97,18 +79,6 @@ fun ExportScreen(
                     onSaveToFileRequested = actions.onSaveToFileRequested,
                 )
             }
-        }
-
-        // Template Selection Dialog
-        if (uiState.showTemplateSelectionDialog) {
-            ExportTemplateSelectionDialog(
-                templates = uiState.availableTemplates,
-                selectedIds = uiState.selectedTemplateIds,
-                onToggleTemplate = actions.onToggleTemplateSelection,
-                onToggleSelectAll = actions.onToggleSelectAll,
-                onDismiss = actions.onDismissTemplateSelection,
-                onExport = actions.onExportSelectedTemplates,
-            )
         }
     }
 }

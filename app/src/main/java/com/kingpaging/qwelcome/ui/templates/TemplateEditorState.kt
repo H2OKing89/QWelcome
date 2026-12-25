@@ -39,12 +39,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.util.rememberHapticFeedback
-import com.kingpaging.qwelcome.viewmodel.templates.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -121,7 +122,7 @@ private class TemplateEditorState(
         }
 
         val content = contentFieldState.text.toString()
-        if (!Template.hasRequiredPlaceholders(content)) return
+        if (!TemplateProblems.of(content).isEmpty) return
 
         val tags = mergeDraftTag(editorUiState.tags, editorUiState.newTagInput)
 

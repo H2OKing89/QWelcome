@@ -1,7 +1,13 @@
 package com.kingpaging.qwelcome.data
 
 object MessageTemplate {
-    private val PLACEHOLDER = Regex("""\{\{\s*(\w+)\s*\}\}""")
+    /** Every space a text can bring along. A list, because Android and the computer read \s and \w differently. */
+    internal const val SPACES =
+        " \t\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000"
+    private const val GAP = "[$SPACES\r\n]*"
+    private const val MAX_BROKEN_LENGTH = 40
+    private const val MAX_BROKEN_SHOWN = 3
+    private val PLACEHOLDER = Regex("""\{\{$GAP([A-Za-z0-9_]+)$GAP\}\}""")
     private const val OPEN_NETWORK_PASSWORD = "No password - open network"
 
     /** Placeholder keys - single source of truth */
@@ -21,6 +27,18 @@ object MessageTemplate {
             KEY_TECH_SIGNATURE to "Tech signature (name, title, dept)",
         )
 
+    private val KNOWN_NAMES = PLACEHOLDERS.map { (key, _) -> rawKey(key) }
+
+    /** What is left of a mistyped variable: double braces on either side, or a known name in single ones. */
+    private val BROKEN =
+        Regex(
+            """\{\{[^\{\}\r\n]{0,$MAX_BROKEN_LENGTH}\}{0,2}""" +
+                """|\{[^\{\}\r\n]{0,$MAX_BROKEN_LENGTH}\}\}""" +
+                """|[^\{\}\r\n$SPACES]{0,$MAX_BROKEN_LENGTH}[$SPACES]{0,3}\}\}""" +
+                """|\{$GAP(${KNOWN_NAMES.joinToString("|") { it.replace("_", "[${SPACES}_-]?") }})$GAP\}""",
+            RegexOption.IGNORE_CASE,
+        )
+
     /**
      * Generate message by applying placeholders to the template.
      *
@@ -38,8 +56,23 @@ object MessageTemplate {
         template: String,
         placeholder: String,
     ): Boolean {
-        val key = Regex.escape(rawKey(placeholder))
-        return Regex("""\{\{\s*$key\s*\}\}""").containsMatchIn(template)
+        val key = rawKey(placeholder)
+        return PLACEHOLDER.findAll(template).any { it.groupValues[1] == key }
+    }
+
+    /** Spells every variable `{{ name }}`, as the rest of the app expects it. */
+    fun normalize(template: String): String = template.replace(PLACEHOLDER) { "{{ ${it.groupValues[1]} }}" }
+
+    /** The first few pieces that look like a variable but are none, as they stand in the text. */
+    fun findBrokenPlaceholders(template: String): List<String> {
+        val withoutKnown =
+            template.replace(PLACEHOLDER) { if (it.groupValues[1] in KNOWN_NAMES) " " else it.value }
+        return BROKEN
+            .findAll(withoutKnown)
+            .map { match -> match.value.trim { it in SPACES || it == '\r' || it == '\n' } }
+            .distinct()
+            .take(MAX_BROKEN_SHOWN)
+            .toList()
     }
 
     private fun applyPlaceholders(

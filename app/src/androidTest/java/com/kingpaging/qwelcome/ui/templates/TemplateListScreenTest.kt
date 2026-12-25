@@ -5,26 +5,37 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
+import com.kingpaging.qwelcome.data.ImportExportRepository
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.SharedFiles
+import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
+import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalSoundPlayer
+import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
-import com.kingpaging.qwelcome.viewmodel.templates.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -63,6 +74,9 @@ class TemplateListScreenTest {
             tags = listOf("Spanish", "Repair"),
         )
 
+    private val navigator = FakeNavigator()
+    private val openedAddPages = mutableListOf<Boolean>()
+
     @Before
     fun setup() {
         openedTemplateId.set(null)
@@ -80,16 +94,71 @@ class TemplateListScreenTest {
         }
 
     @Test
-    fun newTemplate_isTopBarActionAndOpensEditor() {
+    fun addMenu_opensEditorClipboardAndFile() {
         setScreenContent()
 
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_new_template))
-            .assertIsDisplayed()
-            .performClick()
+        fun choose(labelResId: Int) {
+            composeRule
+                .onNodeWithContentDescription(appContext.getString(R.string.content_desc_add_template))
+                .assertIsDisplayed()
+                .performClick()
+            composeRule.onNodeWithText(appContext.getString(labelResId)).performClick()
+            composeRule.waitForIdle()
+        }
+        choose(R.string.action_paste_template)
+        choose(R.string.action_open_template_file)
+        assertEquals(listOf(true, false), openedAddPages)
+        choose(R.string.action_write_template)
 
         composeRule.waitUntil { openedTemplateId.get() != null }
         assertEquals(NEW_TEMPLATE_ID, openedTemplateId.get())
+    }
+
+    private fun chooseInCardMenu(
+        template: Template,
+        labelResId: Int,
+    ) {
+        composeRule
+            .onNodeWithContentDescription(
+                appContext.getString(R.string.content_desc_template_actions_named, template.name),
+            ).performClick()
+        composeRule.onNodeWithText(appContext.getString(labelResId)).performClick()
+        composeRule.waitForIdle()
+    }
+
+    @Test
+    fun textToColleague_opensMessagesWithoutANumber() {
+        setScreenContent()
+
+        chooseInCardMenu(spanishTemplate, R.string.action_text_to_colleague)
+
+        composeRule.waitUntil { navigator.smsCalls.isNotEmpty() }
+        val call = navigator.smsCalls.single()
+        assertEquals("", call.phoneNumber)
+        assertEquals(spanishTemplate.content, TemplateText.read(call.message).single().content)
+    }
+
+    @Test
+    fun shareWindow_sendsTheTickedTemplatesAsOneFileThatCanBeReadBack() {
+        setScreenContent()
+        chooseInCardMenu(spanishTemplate, R.string.action_share_more)
+        val asText = composeRule.onNodeWithText(appContext.getString(R.string.share_as_text))
+        asText.assertIsEnabled()
+
+        composeRule.onNode(hasText(englishTemplate.name) and isToggleable()).performClick()
+        asText.assertIsNotEnabled()
+        composeRule
+            .onNodeWithText(appContext.resources.getQuantityString(R.plurals.share_as_file, 2, 2))
+            .performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { navigator.fileCalls.isNotEmpty() }
+        val file = navigator.fileCalls.single()
+        val text = appContext.contentResolver.openInputStream(file.uri)!!.use { it.reader().readText() }
+        val repository = ImportExportRepository(SettingsStore(appContext), AndroidResourceProvider(appContext))
+        val read = runBlocking { repository.readShared(text) } as SharedRead.Templates
+        assertEquals(setOf(englishTemplate.name, spanishTemplate.name), read.templates.map { it.name }.toSet())
+        assertFalse(spanishTemplate.tags.any { it in text.replace(spanishTemplate.name, "") })
+        assertTrue(file.fileName.endsWith(".json"))
     }
 
     @Test
@@ -106,6 +175,7 @@ class TemplateListScreenTest {
                     snackbarHostState = SnackbarHostState(),
                     onBack = {},
                     onOpenEditor = {},
+                    onAddTemplates = {},
                     onDeleteTemplate = {},
                     onDismissDeleteConfirmation = {},
                     onUpdateTagFilter = {},
@@ -116,6 +186,9 @@ class TemplateListScreenTest {
                     onSetActiveTemplate = {},
                     onDuplicateAndEdit = {},
                     onDuplicateTemplate = {},
+                    onTextToColleague = {},
+                    onShareAsText = {},
+                    onShareAsFile = {},
                     onShowDeleteConfirmation = {},
                 )
             }
@@ -625,17 +698,21 @@ class TemplateListScreenTest {
             TemplateListViewModel(
                 store,
                 AndroidResourceProvider(appContext),
+                ImportExportRepository(store, AndroidResourceProvider(appContext)),
+                SharedFiles(appContext),
             )
 
         composeRule.setContent {
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalSoundPlayer provides soundPlayer,
+                    LocalNavigator provides navigator,
                 ) {
                     TemplateListRoute(
                         viewModel = viewModel,
                         onBack = {},
                         onOpenEditor = { openedTemplateId.set(it) },
+                        onAddTemplates = { openedAddPages += it },
                         onTemplateChosen = { templatesChosen.incrementAndGet() },
                     )
                 }

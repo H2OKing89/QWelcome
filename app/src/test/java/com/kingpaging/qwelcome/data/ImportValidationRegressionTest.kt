@@ -65,11 +65,8 @@ class ImportValidationRegressionTest {
                 )
 
             invalidLists.forEach { templates ->
-                val pack = TemplatePack(templates = templates)
                 val backup = FullBackup.create(TechProfile(), templates)
-                assertTrue(repository.validateImport(json.encodeToString(pack)) is ImportValidationResult.Invalid)
                 assertTrue(repository.validateImport(json.encodeToString(backup)) is ImportValidationResult.Invalid)
-                assertTrue(repository.applyTemplatePack(pack) is ImportApplyResult.Error)
                 assertTrue(repository.applyFullBackup(backup) is ImportApplyResult.Error)
             }
 
@@ -83,11 +80,11 @@ class ImportValidationRegressionTest {
             val repository =
                 ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
             listOf(template().copy(name = "  "), template().copy(content = "  ")).forEach { invalid ->
-                val pack = TemplatePack(templates = listOf(invalid))
-                assertTrue(repository.validateImport(json.encodeToString(pack)) is ImportValidationResult.Invalid)
-                assertTrue(repository.applyTemplatePack(pack) is ImportApplyResult.Error)
+                val backup = FullBackup.create(TechProfile(), listOf(invalid))
+                assertTrue(repository.validateImport(json.encodeToString(backup)) is ImportValidationResult.Invalid)
+                assertTrue(repository.applyFullBackup(backup) is ImportApplyResult.Error)
             }
-            coVerify(exactly = 0) { store.saveTemplates(any()) }
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any()) }
         }
 
     @Test
@@ -100,48 +97,19 @@ class ImportValidationRegressionTest {
         }
 
     @Test
-    fun `import count reflects conflict resolutions`() =
-        runTest {
-            val repository =
-                ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
-            val pack = TemplatePack(templates = listOf(template("keep"), template("copy"), template("replace")))
-            val result =
-                repository.applyTemplatePack(
-                    pack,
-                    mapOf(
-                        "keep" to ConflictResolution.KEEP_EXISTING,
-                        "copy" to ConflictResolution.SAVE_AS_COPY,
-                        "replace" to ConflictResolution.REPLACE,
-                    ),
-                )
-
-            assertEquals(ImportApplyResult.Success(2), result)
-            coVerify {
-                store.saveTemplates(
-                    match { saved ->
-                        saved.size == 2 &&
-                            saved.any { it.id == "replace" } &&
-                            saved.none { it.id == "keep" || it.id == "copy" }
-                    },
-                )
-            }
-        }
-
-    @Test
     fun `non structural import warnings survive validation`() =
         runTest {
             val repository =
                 ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
-            val pack =
-                TemplatePack(
-                    schemaVersion = EXPORT_SCHEMA_VERSION + 1,
-                    templates = listOf(template().copy(content = "Message without placeholders")),
-                )
+            val backup =
+                FullBackup
+                    .create(TechProfile(), listOf(template().copy(content = "Message without placeholders")))
+                    .copy(schemaVersion = EXPORT_SCHEMA_VERSION + 1)
             val result =
-                repository.validateImport(json.encodeToString(pack)) as ImportValidationResult.ValidTemplatePack
+                repository.validateImport(json.encodeToString(backup)) as ImportValidationResult.ValidFullBackup
 
             assertTrue(result.warnings.any { it is ImportWarning.NewerVersion })
-            assertTrue(result.warnings.any { it is ImportWarning.MissingPlaceholders })
+            assertTrue(result.warnings.any { it is ImportWarning.NeedsFixing })
         }
 
     @Test
@@ -159,7 +127,36 @@ class ImportValidationRegressionTest {
             }
 
             val pack = TemplatePack(templates = listOf(template()))
-            assertTrue(repository.validateImport(json.encodeToString(pack)) is ImportValidationResult.ValidTemplatePack)
+            assertTrue(repository.validateImport(json.encodeToString(pack)) is ImportValidationResult.SharedTemplates)
             assertTrue(repository.exportTemplatePack() is ExportResult.Success)
+        }
+
+    @Test
+    fun `a template pack and a chat text lead to the page for shared templates`() =
+        runTest {
+            val repository =
+                ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
+            val pack = json.encodeToString(TemplatePack(templates = listOf(template())))
+
+            for (text in listOf(pack, "Pat Sample: $pack", TemplateText.write(template()))) {
+                val result = repository.validateImport(text) as ImportValidationResult.SharedTemplates
+                assertEquals(listOf("Welcome"), result.read.templates.map { it.name })
+            }
+        }
+
+    /** 2.8.0 could write a longer message than shared templates may have. */
+    @Test
+    fun `a full backup with words around it and a very long message can be restored`() =
+        runTest {
+            val repository =
+                ImportExportRepository(store, FakeResourceProvider(), StandardTestDispatcher(testScheduler))
+            val long = template().copy(content = template().content + "x".repeat(12_000))
+            val backup = json.encodeToString(FullBackup.create(TechProfile(), listOf(long)))
+
+            val result = repository.validateImport("Pat Sample: $backup") as ImportValidationResult.ValidFullBackup
+
+            assertEquals(listOf(long), result.backup.templates)
+            val damaged = repository.validateImport(backup.take(backup.length / 2))
+            assertTrue(damaged is ImportValidationResult.Invalid)
         }
 }

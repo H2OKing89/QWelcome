@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Share a Template** - Tap the three dots on a template. "Text to a colleague" opens Messages with the template as readable text. "Share…" sends one or several as a file, for Quick Share, e-mail or Drive, or one as text to any other chat. Only the name and the text go out, never your profile or a customer.
+- **Add a Template Somebody Sent You** - Copy the message, then tap Template on the form and Paste a template. Or tap the received file, or use Add in the template library. You see the whole text before anything is stored. If you have another version of it, both are kept unless you choose Replace.
+- **Mistyped Details Are Caught** - A slip such as {{ pasword }} is named while you write a message. SMS, Share and Copy stop as well, so a customer never gets a gap or program code. The same goes for a web link that would send customer details to a website.
 - **Screen Stays On While Scanning** - The phone no longer goes dark for the first five minutes while the QR code is open.
 - **Hint About Invisible Characters** - If a pasted network name or password contains a special space or a character you cannot see, the app points it out. It never changes the value by itself.
 - **Start Again After a Damaged File** - If the saved settings are ever damaged, you can start with default settings and import a backup, instead of being locked out. Screenshots are blocked after such a start until you allow them in Settings.
@@ -21,7 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Easier to Read Wi-Fi Details** - Network name and password use a fixed-width font, so I, l and 1 look different. A field with an error has a red outline instead of a red block.
 - **Save the Sign With One Tap** - The question before saving is gone. A line above the buttons says that the sign shows the password and that pictures may be copied to your photo backup.
 - **New Customer Clears the Copied Message** - If the last thing you copied is a message from Hello, New customer removes it from the clipboard. Whatever you copied in other apps stays.
-- **Clear Words About Import and Backup** - Importing templates says that they are added, that one you already have is replaced, and that nothing else is deleted. The Backup page reminds you to save a backup before you change phones.
+- **Import Never Replaces a Template Unasked** - Settings, Import now shows shared templates on the same page as above. Only a full backup replaces templates you already have, and it says so before you confirm.
+- **Export Is for Your Backup** - "Template Pack" is gone from Export. Share templates from the template library instead.
+- **Copies Get Their Own Name** - A second copy of a template is called "(Copy 2)".
+- **Clear Words About Import and Backup** - Importing a backup says what is added and what is replaced, and that nothing else is deleted. The Backup page reminds you to save a backup before you change phones.
 - **Before You Install an Update** - The page names the version and says that installing clears the customer on the form. The download notification goes away when the file is there; come back to About & updates to install.
 - **Release Notes and Download** - The button in About & updates opens the latest release.
 - **Smaller Download** - The app is about 0.3 MB smaller.

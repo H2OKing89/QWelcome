@@ -5,9 +5,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
+import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -94,7 +97,7 @@ class TemplateEditorViewModel(
                     tags = savedStateHandle.get<List<String>>(KEY_TAGS) ?: template?.tags.orEmpty(),
                     newTagInput = savedStateHandle[KEY_NEW_TAG_INPUT] ?: "",
                     contentText = initialContent,
-                    contentError = missingPlaceholdersError(Template.findMissingPlaceholders(initialContent)),
+                    contentError = problemsIn(initialContent),
                     showDiscardDialog = savedStateHandle[KEY_SHOW_DISCARD_DIALOG] ?: false,
                     isSaveCompleted = savedStateHandle[KEY_SAVE_COMPLETED] ?: false,
                 )
@@ -124,7 +127,7 @@ class TemplateEditorViewModel(
         _uiState.update {
             it.copy(
                 contentText = content,
-                contentError = missingPlaceholdersError(Template.findMissingPlaceholders(content)),
+                contentError = problemsIn(content),
             )
         }
     }
@@ -184,7 +187,7 @@ class TemplateEditorViewModel(
                 val updated =
                     existing.copy(
                         name = name.trim().take(MAX_TEMPLATE_NAME_LENGTH),
-                        content = Template.normalizeContent(content),
+                        content = MessageTemplate.normalize(content),
                         tags = sanitizeTags(tags),
                         modifiedAt = Instant.now().toString(),
                     )
@@ -222,23 +225,14 @@ class TemplateEditorViewModel(
     }
 
     private fun validateContent(content: String): Boolean {
-        val missingPlaceholders = Template.findMissingPlaceholders(content)
-        if (missingPlaceholders.isEmpty()) return true
-
-        val message =
-            resourceProvider.getString(
-                R.string.error_template_required_placeholders_missing,
-                missingPlaceholders.joinToString(", "),
-            )
-        _uiState.update { it.copy(contentError = missingPlaceholdersError(missingPlaceholders)) }
+        val message = problemsIn(content) ?: return true
+        _uiState.update { it.copy(contentError = message) }
         viewModelScope.launch { _events.emit(TemplateEditorEvent.Error(message)) }
         return false
     }
 
-    private fun missingPlaceholdersError(missingPlaceholders: List<String>): String? =
-        missingPlaceholders.takeIf { it.isNotEmpty() }?.joinToString(", ") {
-            it.removePrefix("{{ ").removeSuffix(" }}")
-        }
+    private fun problemsIn(content: String): String? =
+        TemplateProblems.of(content).takeUnless { it.isEmpty }?.describe(resourceProvider)
 
     private fun markSaveCompleted() {
         savedStateHandle[KEY_SAVE_COMPLETED] = true

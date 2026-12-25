@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
+import com.kingpaging.qwelcome.util.AndroidResourceProvider
 
 @Composable
 internal fun ImportConfirmStep(
@@ -51,9 +53,10 @@ internal fun ImportConfirmStep(
 @Composable
 private fun ImportValidationDetails(validationResult: ImportValidationResult) {
     when (validationResult) {
-        is ImportValidationResult.ValidTemplatePack -> ImportTemplatePackDetails(validationResult)
         is ImportValidationResult.ValidFullBackup -> ImportFullBackupDetails(validationResult)
-        is ImportValidationResult.Invalid ->
+        is ImportValidationResult.SharedTemplates,
+        is ImportValidationResult.Invalid,
+        ->
             Text(
                 stringResource(R.string.error_invalid_import_data),
                 color = MaterialTheme.colorScheme.error,
@@ -72,20 +75,6 @@ private fun ImportReviewText(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-}
-
-@Composable
-private fun ImportTemplatePackDetails(result: ImportValidationResult.ValidTemplatePack) {
-    ImportReviewText(R.string.text_import_review_template_pack)
-    InfoRow(stringResource(R.string.label_backup_type), stringResource(R.string.export_type_template_pack))
-    InfoRow(
-        stringResource(R.string.label_template_count),
-        result.pack.templates.size
-            .toString(),
-    )
-    InfoRow(stringResource(R.string.label_tech_profile), stringResource(R.string.label_not_included))
-    ImportConflictInfo(result.hasConflicts, result.conflicts.size)
-    ImportWarnings(result.warnings)
 }
 
 @Composable
@@ -124,11 +113,11 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
                     stringResource(R.string.import_warning_missing_field, warning.templateIdentifier, warning.fieldName)
                 is ImportWarning.LongContent ->
                     stringResource(R.string.import_warning_long_content, warning.templateName, warning.length)
-                is ImportWarning.MissingPlaceholders ->
+                is ImportWarning.NeedsFixing ->
                     stringResource(
-                        R.string.import_warning_missing_placeholders,
+                        R.string.import_warning_needs_fixing,
                         warning.templateName,
-                        warning.placeholders.joinToString(", "),
+                        warning.problems.describe(AndroidResourceProvider(LocalContext.current)),
                     )
             }
         Text(

@@ -11,7 +11,7 @@ import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
-import com.kingpaging.qwelcome.data.TemplatePack
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,23 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ImportConfirmStepTest {
     @get:Rule
     val composeRule = createComposeRule()
-
-    @Test
-    fun templatePackReview_saysThatNothingElseIsDeleted() {
-        setReview(
-            ImportValidationResult.ValidTemplatePack(
-                pack = TemplatePack(templates = emptyList()),
-                conflicts = emptyList(),
-                warnings = emptyList(),
-            ),
-        )
-
-        composeRule
-            .onNodeWithText(
-                "The templates in this file are added. A template you already have is replaced by the version in " +
-                    "this file. Nothing else is deleted.",
-            ).assertIsDisplayed()
-    }
 
     @Test
     fun fullBackupReview_saysThatProfileAndMessageInUseAreReplaced() {
@@ -65,13 +48,13 @@ class ImportConfirmStepTest {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
-                        ImportValidationResult.ValidTemplatePack(
-                            pack = TemplatePack(templates = emptyList()),
+                        ImportValidationResult.ValidFullBackup(
+                            backup = FullBackup(techProfile = ExportedTechProfile(), templates = emptyList()),
                             conflicts = emptyList(),
                             warnings =
                                 listOf(
                                     ImportWarning.NewerVersion(importVersion = 2, supportedVersion = 1),
-                                    ImportWarning.MissingPlaceholders("Welcome", listOf("{{ ssid }}")),
+                                    ImportWarning.NeedsFixing("Welcome", TemplateProblems.of("{{ customer_name }}")),
                                 ),
                         ),
                     onConfirm = {},
@@ -83,12 +66,12 @@ class ImportConfirmStepTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule.onNodeWithText(context.getString(R.string.import_warning_newer_version, 2, 1)).assertIsDisplayed()
         composeRule
-            .onNodeWithText(context.getString(R.string.import_warning_missing_placeholders, "Welcome", "{{ ssid }}"))
+            .onNodeWithText(context.getString(R.string.import_warning_needs_fixing, "Welcome", "Missing: ssid"))
             .assertIsDisplayed()
     }
 
     @Test
-    fun confirmAction_invokesCallbackForTemplatePack() {
+    fun confirmAction_invokesCallback() {
         val confirmInvoked = AtomicBoolean(false)
 
         composeRule.setContent {
@@ -96,8 +79,8 @@ class ImportConfirmStepTest {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
-                        ImportValidationResult.ValidTemplatePack(
-                            pack = TemplatePack(templates = emptyList()),
+                        ImportValidationResult.ValidFullBackup(
+                            backup = FullBackup(techProfile = ExportedTechProfile(), templates = emptyList()),
                             conflicts = emptyList(),
                             warnings = emptyList(),
                         ),

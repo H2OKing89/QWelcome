@@ -75,6 +75,7 @@ class QWelcomeApplication : Application() {
             } catch (exception: SecurityException) {
                 Log.w(TAG, "Failed to prune expired QR shares", exception)
             }
+            appContainer.sharedFiles.pruneExpired()
         }
 
         // Keep collection disabled until the persisted preference is available.

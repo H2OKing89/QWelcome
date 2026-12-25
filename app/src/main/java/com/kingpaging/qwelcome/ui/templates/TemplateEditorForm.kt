@@ -373,11 +373,7 @@ internal fun MessageContentLauncher(
 
             if (contentError != null) {
                 Text(
-                    text =
-                        stringResource(
-                            R.string.error_template_missing_placeholders,
-                            contentError,
-                        ),
+                    text = contentError,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

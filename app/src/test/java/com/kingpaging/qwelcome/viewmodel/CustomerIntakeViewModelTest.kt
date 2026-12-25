@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
@@ -346,6 +347,30 @@ class CustomerIntakeViewModelTest {
             assertTrue(message.contains("TestWiFi"))
             assertTrue(message.contains("password123"))
             assertTrue(message.contains("ACC-001"))
+        }
+
+    @Test
+    fun `a message with a broken or a missing detail never leaves the app`() =
+        runTest {
+            val broken = testTemplate.copy(content = "Hello {{ customer_name }}, {{ ssid }}, {{ pasword }}")
+            val incomplete = testTemplate.copy(content = "Hello {{ customer_name }}")
+            for (template in listOf(broken, incomplete)) {
+                every { mockStore.activeTemplateFlow } returns flowOf(template)
+                val navigator = FakeNavigator()
+                fillValidFields()
+                val blocked = UiEvent.TemplateBlocked(template, TemplateProblems.of(template.content))
+
+                vm.uiEvent.test {
+                    vm.onSmsClicked(navigator)
+                    assertEquals(blocked, awaitItem())
+                    vm.onShareClicked(navigator)
+                    assertEquals(blocked, awaitItem())
+                    vm.onCopyClicked(navigator)
+                    assertEquals(blocked, awaitItem())
+                    expectNoEvents()
+                }
+                assertEquals(0, navigator.smsCalls.size + navigator.shareCalls.size + navigator.copyCalls.size)
+            }
         }
 
     @Test

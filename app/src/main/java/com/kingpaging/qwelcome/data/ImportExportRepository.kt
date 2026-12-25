@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.data
 
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +28,8 @@ internal const val MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024
  * - Template conflict detection
  */
 class ImportExportRepository(
-    settingsStore: SettingsStore,
-    resourceProvider: ResourceProvider,
+    private val settingsStore: SettingsStore,
+    private val resourceProvider: ResourceProvider,
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     @OptIn(ExperimentalSerializationApi::class)
@@ -59,6 +60,34 @@ class ImportExportRepository(
             resourceProvider = resourceProvider,
         )
 
+    /** Finds the templates in a pasted text or a file. Stores nothing. */
+    suspend fun readShared(text: String): SharedRead =
+        withContext(computationDispatcher) {
+            SharedTemplateReader(json, resourceProvider.getString(R.string.shared_template_name)).read(text)
+        }
+
+    /** What [addShared] would do now, for the review page. */
+    suspend fun planShared(
+        templates: List<Template>,
+        replace: Map<String, Template> = emptyMap(),
+    ): List<SharedOutcome> =
+        withContext(computationDispatcher) {
+            planSharedTemplates(
+                templates,
+                settingsStore.getAllTemplates(),
+                settingsStore.getActiveTemplateId(),
+                replace,
+            )
+        }
+
+    suspend fun addShared(
+        templates: List<Template>,
+        replace: Map<String, Template> = emptyMap(),
+    ): List<SharedOutcome> = withContext(computationDispatcher) { settingsStore.addSharedTemplates(templates, replace) }
+
+    /** The template that customers get now. */
+    suspend fun templateInUse(): Template = settingsStore.getActiveTemplate()
+
     suspend fun exportTemplatePack(templateIds: List<String> = emptyList()): ExportResult =
         withContext(computationDispatcher) { exportService.exportTemplatePack(templateIds) }
 
@@ -68,24 +97,16 @@ class ImportExportRepository(
     suspend fun validateImport(jsonString: String): ImportValidationResult =
         withContext(computationDispatcher) { importValidationService.validateImport(jsonString) }
 
-    suspend fun applyTemplatePack(
-        pack: TemplatePack,
-        resolutions: Map<String, ConflictResolution> = emptyMap(),
-    ): ImportApplyResult =
-        withContext(computationDispatcher) { importApplyService.applyTemplatePack(pack, resolutions) }
-
     suspend fun applyFullBackup(
         backup: FullBackup,
         importTechProfile: Boolean = false,
         importDefaultTemplate: Boolean = true,
-        resolutions: Map<String, ConflictResolution> = emptyMap(),
     ): ImportApplyResult =
         withContext(computationDispatcher) {
             importApplyService.applyFullBackup(
                 backup = backup,
                 importTechProfile = importTechProfile,
                 importDefaultTemplate = importDefaultTemplate,
-                resolutions = resolutions,
             )
         }
 }
@@ -110,14 +131,10 @@ sealed class ExportResult {
  * Result of validating an import.
  */
 sealed class ImportValidationResult {
-    data class ValidTemplatePack(
-        val pack: TemplatePack,
-        val conflicts: List<TemplateConflict>,
-        val warnings: List<ImportWarning>,
-    ) : ImportValidationResult() {
-        val hasConflicts: Boolean get() = conflicts.isNotEmpty()
-        val hasWarnings: Boolean get() = warnings.isNotEmpty()
-    }
+    /** Not a backup. Shown on the page for shared templates, where nothing is replaced unasked. */
+    data class SharedTemplates(
+        val read: SharedRead.Templates,
+    ) : ImportValidationResult()
 
     data class ValidFullBackup(
         val backup: FullBackup,
@@ -160,20 +177,6 @@ data class TemplateConflict(
 }
 
 /**
- * How to resolve a template conflict.
- */
-enum class ConflictResolution {
-    /** Replace the existing template with the imported one */
-    REPLACE,
-
-    /** Keep the existing template, skip the imported one */
-    KEEP_EXISTING,
-
-    /** Save the imported template as a new copy with a new ID */
-    SAVE_AS_COPY,
-}
-
-/**
  * Warnings generated during import validation.
  * These don't block import but inform the user of potential issues.
  */
@@ -210,12 +213,12 @@ sealed class ImportWarning {
     }
 
     /**
-     * A template is missing common placeholders.
+     * A template cannot be used before it is fixed.
      */
-    data class MissingPlaceholders(
+    data class NeedsFixing(
         val templateName: String,
-        val placeholders: List<String>,
+        val problems: TemplateProblems,
     ) : ImportWarning() {
-        override fun toString() = "Template '$templateName' is missing placeholders: ${placeholders.joinToString(", ")}"
+        override fun toString() = "Template '$templateName' needs fixing"
     }
 }

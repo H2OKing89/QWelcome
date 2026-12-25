@@ -36,7 +36,7 @@ sealed interface TemplateSelectionResult {
 
     data class Blocked(
         val template: Template,
-        val missingPlaceholders: List<String>,
+        val problems: TemplateProblems,
     ) : TemplateSelectionResult
 
     data class NotFound(
@@ -213,18 +213,14 @@ class SettingsStore(
         var selectionResult: TemplateSelectionResult? = null
         dataStore.updateData { preferences ->
             val template = preferences.findTemplate(templateId)
-            val missingPlaceholders =
-                template
-                    ?.let {
-                        Template.findMissingPlaceholders(it.content)
-                    }.orEmpty()
+            val problems = template?.let { TemplateProblems.of(it.content) } ?: TemplateProblems()
             selectionResult =
                 when {
                     template == null -> TemplateSelectionResult.NotFound(templateId)
-                    missingPlaceholders.isNotEmpty() -> {
+                    !problems.isEmpty -> {
                         TemplateSelectionResult.Blocked(
                             template = template,
-                            missingPlaceholders = missingPlaceholders,
+                            problems = problems,
                         )
                     }
                     preferences.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID } == templateId -> {
@@ -337,6 +333,31 @@ class SettingsStore(
     }
 
     /**
+     * Adds templates that somebody shared, already cleaned, in one transaction. Only templates change: the
+     * message in use, the profile and every template that is not in [replace] stay as they are.
+     */
+    internal suspend fun addSharedTemplates(
+        incoming: List<Template>,
+        replace: Map<String, Template>,
+    ): List<SharedOutcome> {
+        var outcomes = emptyList<SharedOutcome>()
+        dataStore.updateData { preferences ->
+            val mine = listOf(builtInDefaultTemplate) + preferences.templatesList.map { Template.fromProto(it) }
+            val inUseId = preferences.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID }
+            outcomes = planSharedTemplates(incoming, mine, inUseId, replace)
+            val toStore = outcomes.mapNotNull { it.toStore }
+            TemplateStructureValidation.requireValidUserTemplates(toStore)
+            if (toStore.isEmpty()) return@updateData preferences
+            preferences
+                .toBuilder()
+                .clearTemplates()
+                .addAllTemplates(mergeTemplates(preferences.templatesList, toStore))
+                .build()
+        }
+        return outcomes
+    }
+
+    /**
      * Applies all selected full-backup values in one DataStore transaction.
      * A null profile or active template ID leaves the corresponding stored value unchanged.
      */
@@ -419,6 +440,7 @@ class SettingsStore(
             else -> templatesList.firstOrNull { it.id == templateId }?.let { Template.fromProto(it) }
         }
 
+    /** For Undo and backups. Broken details do not count here: sending checks them, and the message in use stays. */
     private fun UserPreferences.resolveValidTemplateId(templateId: String): String =
         findTemplate(templateId)
             ?.takeIf { Template.hasRequiredPlaceholders(it.content) }

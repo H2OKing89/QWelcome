@@ -64,7 +64,7 @@ val viewModel = LocalCustomerIntakeViewModel.current
 val navigator = LocalNavigator.current
 ```
 
-`TemplateListViewModel`, `TemplateEditorViewModel`, `ImportViewModel`, and `ExportViewModel` are destination-scoped in `AppNavGraph.kt` and passed directly to their routes. Template List keeps its state while the Editor is above it; after the library is removed or the process is recreated, persisted templates reload but transient filters start fresh. Import and Export intentionally start fresh when their destination is reopened or recreated after process loss. The intake form is emptied 10 minutes after the last activity (30 while the QR code is open). Within the 10 minutes it also comes back when Android closed the app; add every new form field to `SavedIntakeForm`. All shared providers are defined in `di/CompositionLocals.kt`.
+`TemplateListViewModel`, `TemplateEditorViewModel`, `ImportViewModel`, `ExportViewModel`, and `AddTemplatesViewModel` are destination-scoped in `AppNavGraph.kt` and passed directly to their routes. Template List keeps its state while the Editor is above it; after the library is removed or the process is recreated, persisted templates reload but transient filters start fresh. Import and Export intentionally start fresh when their destination is reopened or recreated after process loss. The intake form is emptied 10 minutes after the last activity (30 while the QR code is open). Within the 10 minutes it also comes back when Android closed the app; add every new form field to `SavedIntakeForm`. All shared providers are defined in `di/CompositionLocals.kt`.
 
 ### Data Flow
 
@@ -90,6 +90,8 @@ val navigator = LocalNavigator.current
 - New templates use `UUID.randomUUID().toString()`
 - UI sentinel for creation: `id = "__new__"`
 - Required placeholders: `{{ customer_name }}`, `{{ ssid }}`
+- `TemplateProblems.of(content)` is the only check whether a template may be used, shared or sent
+- Never change the first or last line in `TemplateText`: such messages stay in chats for years
 
 ### Proto DataStore
 
@@ -129,7 +131,7 @@ Routes are serializable types in `navigation/Routes.kt`, wired in `AppNavGraph.k
 ### Import/Export
 
 Two formats with versioned schema (`EXPORT_SCHEMA_VERSION`):
-- **TemplatePack** — Templates only (shareable)
+- **TemplatePack** — Templates only, name, text and ID (shared from the library, never replaces unasked)
 - **FullBackup** — Templates, tech profile and the active template. Privacy settings stay on the phone
 
 Files from every earlier version must still import.

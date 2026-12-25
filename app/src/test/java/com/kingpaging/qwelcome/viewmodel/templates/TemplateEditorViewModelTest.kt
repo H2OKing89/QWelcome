@@ -203,8 +203,8 @@ class TemplateEditorViewModelTest {
             advanceUntilIdle()
             val expectedMessage =
                 resourceProvider.getString(
-                    R.string.error_template_required_placeholders_missing,
-                    "{{ customer_name }}, {{ ssid }}",
+                    R.string.error_template_missing_placeholders,
+                    "customer_name, ssid",
                 )
 
             viewModel.events.test {
@@ -212,7 +212,7 @@ class TemplateEditorViewModelTest {
                 advanceUntilIdle()
 
                 assertEquals(expectedMessage, (awaitItem() as TemplateEditorEvent.Error).message)
-                assertEquals("customer_name, ssid", viewModel.uiState.value.contentError)
+                assertEquals(expectedMessage, viewModel.uiState.value.contentError)
                 coVerify(exactly = 0) { settingsStore.saveTemplate(any()) }
             }
         }

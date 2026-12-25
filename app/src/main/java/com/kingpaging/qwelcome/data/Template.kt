@@ -31,49 +31,19 @@ data class Template(
          * Required placeholders that must be present in every template.
          * These are essential for the app's core functionality.
          */
-        val REQUIRED_PLACEHOLDERS = setOf("{{ customer_name }}", "{{ ssid }}")
-
-        // Regex patterns for flexible placeholder matching (tolerates whitespace)
-        private val PATTERN_CUSTOMER_NAME = Regex("""\{\{\s*customer_name\s*\}\}""")
-        private val PATTERN_SSID = Regex("""\{\{\s*ssid\s*\}\}""")
+        val REQUIRED_PLACEHOLDERS = setOf(MessageTemplate.KEY_CUSTOMER_NAME, MessageTemplate.KEY_SSID)
 
         /**
-         * Validates template content and returns a list of missing required placeholders.
-         * Uses regex to tolerate whitespace variations like {{customer_name}} or {{ customer_name }}.
-         *
-         * @return List of canonical placeholder strings that are missing (empty if all present)
+         * Returns the required placeholders that [content] does not use, in canonical form.
+         * Whitespace inside the braces does not matter.
          */
-        fun findMissingPlaceholders(content: String): List<String> {
-            val missing = mutableListOf<String>()
-            if (!PATTERN_CUSTOMER_NAME.containsMatchIn(content)) {
-                missing += "{{ customer_name }}"
-            }
-            if (!PATTERN_SSID.containsMatchIn(content)) {
-                missing += "{{ ssid }}"
-            }
-            return missing
-        }
+        fun findMissingPlaceholders(content: String): List<String> =
+            REQUIRED_PLACEHOLDERS.filterNot { MessageTemplate.usesPlaceholder(content, it) }
 
         /**
          * Checks if template content has all required placeholders.
          */
         fun hasRequiredPlaceholders(content: String): Boolean = findMissingPlaceholders(content).isEmpty()
-
-        /**
-         * Regex pattern to match any placeholder with flexible whitespace.
-         * Captures the placeholder name (e.g., "customer_name", "ssid").
-         */
-        private val PLACEHOLDER_PATTERN = Regex("""\{\{\s*(\w+)\s*\}\}""")
-
-        /**
-         * Normalizes placeholder whitespace to canonical form: {{ name }}
-         * This ensures templates saved with {{name}} or {{  name  }} are
-         * stored as {{ name }} so applyPlaceholders() replacement works.
-         */
-        fun normalizeContent(content: String): String =
-            PLACEHOLDER_PATTERN.replace(content) { match ->
-                "{{ ${match.groupValues[1]} }}"
-            }
 
         /**
          * Create a template from just name and content (common use case).
@@ -88,7 +58,7 @@ data class Template(
             return Template(
                 id = UUID.randomUUID().toString(),
                 name = name,
-                content = normalizeContent(content),
+                content = MessageTemplate.normalize(content),
                 createdAt = now,
                 modifiedAt = now,
                 slug = generateSlug(name),

@@ -92,6 +92,7 @@ class UiDraftRestorationTest {
                     snackbarHostState = SnackbarHostState(),
                     onBack = {},
                     onOpenEditor = {},
+                    onAddTemplates = {},
                     onDeleteTemplate = {},
                     onDismissDeleteConfirmation = {},
                     onUpdateTagFilter = {},
@@ -102,6 +103,9 @@ class UiDraftRestorationTest {
                     onSetActiveTemplate = {},
                     onDuplicateAndEdit = {},
                     onDuplicateTemplate = {},
+                    onTextToColleague = {},
+                    onShareAsText = {},
+                    onShareAsFile = {},
                     onShowDeleteConfirmation = {},
                 )
             }
