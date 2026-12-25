@@ -126,6 +126,7 @@ fun CustomerIntakeRoute(
 
     CustomerIntakeScreen(
         uiState = uiState,
+        formNumber = formNumber,
         templateUiState = templateUiState,
         snackbarHostState = snackbarHostState,
         formFocusTargets = formFocusTargets,
@@ -175,7 +176,6 @@ fun CustomerIntakeRoute(
             ),
         onOpenSettings = onOpenSettings,
         onOpenTemplates = onOpenTemplates,
-        formNumber = formNumber,
     )
 }
 
