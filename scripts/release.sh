@@ -63,7 +63,6 @@ check() {
     # Phones only look at the latest release, so an older version must not take its place.
     latest=$(github GET "$GITHUB_API/releases/latest" | jq -er .tag_name) ||
         fail "GitHub did not answer as expected. Check that GITHUB_RELEASE_TOKEN is right and has not expired."
-    [ "$latest" != "$TAG" ] || fail "$TAG is already published on GitHub"
     [ "$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -1)" = "$TAG" ] ||
         fail "$latest is already out. Publishing $TAG now would hide it from phones."
     echo "Ready to release $VERSION (code $(property VERSION_CODE))."
@@ -98,7 +97,8 @@ build() {
     grep -Fq "package: name='$PACKAGE_ID' versionCode='$(property VERSION_CODE)' versionName='$VERSION'" <<<"$badging" ||
         fail "the app has another package ID or version than expected"
     resources=$("$tools/aapt2" dump resources "$APK")
-    grep -A1 'string/google_app_id$' <<<"$resources" | grep -F "\"$FIREBASE_APP_ID\"" >/dev/null ||
+    # The value is on the next line in build-tools 36, and on the same one in some other versions.
+    grep -A1 -E 'string/google_app_id( |$)' <<<"$resources" | grep -F "\"$FIREBASE_APP_ID\"" >/dev/null ||
         fail "the app was built with another Firebase configuration"
     sha256sum "$APK"
 }
@@ -125,18 +125,23 @@ publish() {
 
     # GitLab copies the tag to GitHub by itself, but never moves one that is already there.
     for ((attempt = 1; ; attempt++)); do
-        [ "$(github GET "$GITHUB_API/commits/$TAG" 2>/dev/null | jq -r .sha)" = "$commit" ] && break
+        [ "$(github GET "$GITHUB_API/commits/refs/tags/$TAG" 2>/dev/null | jq -r .sha)" = "$commit" ] && break
         [ "$attempt" -lt "$MIRROR_ATTEMPTS" ] ||
             fail "$TAG is missing on GitHub or points at another commit. See Common Pitfalls in docs/RELEASE_GUIDE.md."
         sleep "$MIRROR_PAUSE_SECONDS"
     done
 
-    # A draft is what an interrupted run leaves behind. A published version is never replaced.
+    # A draft is what an interrupted run leaves behind. A published version is never replaced, but it is
+    # fine if it is this one: then only GitHub's last answer was lost.
     releases=$(github GET "$GITHUB_API/releases?per_page=100" |
-        jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | "\(.id) \(.draft)"')
-    while read -r id draft; do
+        jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | "\(.id) \(.draft) \(.assets[0].digest)"')
+    while read -r id draft asset; do
         [ -n "$id" ] || continue
-        [ "$draft" = true ] || fail "$TAG is already published on GitHub"
+        if [ "$draft" != true ]; then
+            [ "$asset" = "$digest" ] || fail "$TAG is already published on GitHub with another APK"
+            echo "$TAG is already published with this APK."
+            return
+        fi
         github DELETE "$GITHUB_API/releases/$id" >/dev/null
     done <<<"$releases"
 
