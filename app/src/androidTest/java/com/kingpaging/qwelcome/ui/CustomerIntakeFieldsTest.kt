@@ -10,6 +10,7 @@ import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -19,7 +20,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -119,6 +122,23 @@ class CustomerIntakeFieldsTest {
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
             password and (InputType.TYPE_MASK_CLASS or InputType.TYPE_MASK_VARIATION),
         )
+    }
+
+    /** The keyboard's clipboard list hands over copied text as it is, with the end of its line. */
+    @Test
+    fun copiedLines_areShownAsTheyGoOut() {
+        mapOf(
+            R.string.label_customer_name to ("Jordan\r\nExample\r\n" to "Jordan Example "),
+            R.string.label_wifi_ssid to ("\tExample-Home-5G\r\n" to "Example-Home-5G"),
+            R.string.label_wifi_password to ("\nfiber-demo-2026\n" to "fiber-demo-2026"),
+        ).forEach { (label, texts) ->
+            val (copied, shown) = texts
+            field(label).performScrollTo().performTextInput(copied)
+
+            field(label)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(shown)))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(shown.length)))
+        }
     }
 
     /** What Android tells the keyboard about this field. */

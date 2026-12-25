@@ -17,6 +17,7 @@
     <string name="error_password_too_short">Password must be at least 8 characters</string>
     <string name="error_password_partial">Password must be at least 8 characters (%1$d/8)</string>
     <string name="error_password_too_long">Password cannot exceed 63 characters</string>
+    <string name="error_wifi_more_than_one_line">Pasted text has more than one line or column</string>
     <string name="error_account_empty">Account number is required</string>
 
     <!-- Toast messages -->
