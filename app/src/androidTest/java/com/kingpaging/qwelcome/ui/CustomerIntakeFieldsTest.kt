@@ -1,6 +1,8 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,7 +43,7 @@ import org.junit.runner.RunWith
 
 private const val EASILY_CONFUSED = "Il1 fi"
 
-/** What the fields of the form tell the password manager and the eye. */
+/** What the fields of the form tell the password manager, the keyboard and the eye. */
 @RunWith(AndroidJUnit4::class)
 class CustomerIntakeFieldsTest {
     @get:Rule
@@ -99,6 +101,37 @@ class CustomerIntakeFieldsTest {
             // In the normal font "fi" is one sign, and I and l are the same stroke.
             val widths = EASILY_CONFUSED.indices.map { layouts.single().getBoundingBox(it).width }
             widths.forEach { assertEquals("$widths", widths.first(), it, 0.1f) }
+        }
+    }
+
+    @Test
+    fun keyboard_leavesNamesAloneAndDoesNotLearnThePassword() {
+        val name = inputTypeOf(R.string.label_customer_name)
+        assertEquals("correction", 0, name and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        assertEquals(
+            "capital for each word",
+            InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+            name and InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+        )
+
+        val password = inputTypeOf(R.string.label_wifi_password)
+        assertEquals(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            password and (InputType.TYPE_MASK_CLASS or InputType.TYPE_MASK_VARIATION),
+        )
+    }
+
+    /** What Android tells the keyboard about this field. */
+    private fun inputTypeOf(
+        @StringRes label: Int,
+    ): Int {
+        field(label).performScrollTo().performClick()
+        return composeRule.runOnIdle {
+            val editorInfo = EditorInfo()
+            composeRule.activity.window.decorView
+                .findFocus()
+                .onCreateInputConnection(editorInfo)
+            editorInfo.inputType
         }
     }
 

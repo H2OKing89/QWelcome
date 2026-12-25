@@ -92,7 +92,7 @@ private fun SettingsTechProfileFields(
             value = name,
             onValueChange = onNameChange,
             label = { Text(stringResource(R.string.label_tech_name)) },
-            keyboardOptions = nextOptions,
+            keyboardOptions = nextOptions.copy(autoCorrectEnabled = false),
             keyboardActions = nextField,
         )
         NeonOutlinedField(

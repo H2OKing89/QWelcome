@@ -156,6 +156,8 @@ private fun CustomerContactFields(
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
+                // A keyboard may replace a rare name with a common word.
+                autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
             ),
         keyboardActions = KeyboardActions(onNext = { focusTargets.customerPhone.focusRequester.requestFocus() }),
