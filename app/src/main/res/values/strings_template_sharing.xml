@@ -88,4 +88,23 @@
     <string name="add_nothing_changed">Nothing was changed.</string>
     <string name="action_paste_again">Paste again</string>
     <string name="action_choose_other_file">Choose another file</string>
+
+    <!-- Sharing -->
+    <string name="action_text_to_colleague">Text to a colleague</string>
+    <string name="action_share_more">Share…</string>
+    <string name="share_templates_title">Share templates</string>
+    <string name="share_templates_hint">Everything you typed into a template goes with it.</string>
+    <string name="share_needs_fixing">Needs fixing before you can share it</string>
+    <string name="share_blocked">Fix “%1$s” before you share it. %2$s</string>
+    <plurals name="share_as_file">
+        <item quantity="one">Share as a file</item>
+        <item quantity="other">Share %1$d as a file</item>
+    </plurals>
+    <string name="share_as_file_hint">For Quick Share, e-mail, Drive. Not for Messages.</string>
+    <string name="share_as_text">Share as text</string>
+    <string name="share_as_text_hint">For any chat, one template at a time.</string>
+    <string name="share_as_text_one">Text takes one template. Untick the others.</string>
+    <string name="share_subject_one">Hello template: %1$s</string>
+    <string name="share_subject_many">Hello templates (%1$d)</string>
+    <string name="share_failed">The template was not shared. Try again.</string>
 </resources>

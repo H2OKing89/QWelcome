@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.testutil
 
+import android.net.Uri
 import com.kingpaging.qwelcome.navigation.Navigator
 
 class FakeNavigator : Navigator {
@@ -60,6 +61,23 @@ class FakeNavigator : Navigator {
                 subject = subject,
             ),
         )
+    }
+
+    data class FileCall(
+        val uri: Uri,
+        val fileName: String,
+        val subject: String,
+    )
+
+    val fileCalls = mutableListOf<FileCall>()
+
+    override fun shareFile(
+        uri: Uri,
+        mimeType: String,
+        fileName: String,
+        subject: String,
+    ) {
+        fileCalls.add(FileCall(uri, fileName, subject))
     }
 
     override fun copyToClipboard(

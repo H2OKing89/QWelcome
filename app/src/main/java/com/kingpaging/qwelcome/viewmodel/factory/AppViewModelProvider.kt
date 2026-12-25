@@ -68,6 +68,8 @@ class AppViewModelProvider(
                 TemplateListViewModel(
                     container.settingsStore,
                     container.resourceProvider,
+                    container.importExportRepository,
+                    container.sharedFiles,
                 ) as T
             }
             modelClass.isAssignableFrom(AddTemplatesViewModel::class.java) -> {

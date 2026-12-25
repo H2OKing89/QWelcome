@@ -59,6 +59,14 @@ interface Navigator {
         chooserTitle: String = "Share via...",
     )
 
+    /** Opens the system share sheet for a file. Only the chosen app may read it. */
+    fun shareFile(
+        uri: Uri,
+        mimeType: String,
+        fileName: String,
+        subject: String,
+    )
+
     /**
      * Copies text to the system clipboard.
      * @param label A user-visible label for the clipboard data
@@ -213,6 +221,29 @@ class AndroidNavigator(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to share to package=$packageName: ${e::class.java.simpleName}", e)
             shareText(message, chooserTitle, subject)
+        }
+    }
+
+    override fun shareFile(
+        uri: Uri,
+        mimeType: String,
+        fileName: String,
+        subject: String,
+    ) {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                // Shows the file name in the share sheet, and carries the permission to read the file.
+                clipData = ClipData.newRawUri(fileName, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        try {
+            context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Log.e(TAG, "No share target available for a file", e)
+            Toast.makeText(context, R.string.toast_no_share_app, Toast.LENGTH_SHORT).show()
         }
     }
 

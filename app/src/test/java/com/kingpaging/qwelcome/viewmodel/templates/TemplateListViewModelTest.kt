@@ -1,24 +1,31 @@
 package com.kingpaging.qwelcome.viewmodel.templates
 
+import android.net.Uri
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
+import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.SharedFiles
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionChange
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
+import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,8 +55,20 @@ class TemplateListViewModelTest {
             content = "Hi {{ customer_name }}, your SSID is {{ ssid }}",
         )
 
+    private val sharedFiles = mockk<SharedFiles>()
+
+    private fun newViewModel() =
+        TemplateListViewModel(
+            mockStore,
+            resourceProvider,
+            ImportExportRepository(mockStore, resourceProvider, UnconfinedTestDispatcher()),
+            sharedFiles,
+        )
+
     @Before
     fun setup() {
+        coEvery { mockStore.getAllTemplates() } returns listOf(defaultTemplate, userTemplate)
+        coEvery { mockStore.getUserTemplates() } returns listOf(userTemplate)
         every { mockStore.allTemplatesFlow } returns flowOf(listOf(defaultTemplate, userTemplate))
         every { mockStore.activeTemplateIdFlow } returns flowOf(DEFAULT_TEMPLATE_ID)
         every { mockStore.templateLastUsedFlow } returns flowOf(emptyMap())
@@ -70,7 +89,7 @@ class TemplateListViewModelTest {
                     ),
             )
         }
-        vm = TemplateListViewModel(mockStore, resourceProvider)
+        vm = newViewModel()
     }
 
     @Test
@@ -91,7 +110,7 @@ class TemplateListViewModelTest {
             vm.updateSearchQuery("Custom")
             vm.updateTagFilter("Install")
 
-            val restoredViewModel = TemplateListViewModel(mockStore, resourceProvider)
+            val restoredViewModel = newViewModel()
             advanceUntilIdle()
 
             val state = restoredViewModel.uiState.value
@@ -105,7 +124,7 @@ class TemplateListViewModelTest {
         runTest {
             val recency = mapOf(userTemplate.id to 123L)
             every { mockStore.templateLastUsedFlow } returns flowOf(recency)
-            vm = TemplateListViewModel(mockStore, resourceProvider)
+            vm = newViewModel()
 
             advanceUntilIdle()
 
@@ -279,6 +298,55 @@ class TemplateListViewModelTest {
 
         assertEquals(listOf(defaultTemplate, newer, older, neverUsed), result)
     }
+
+    @Test
+    fun `a template is shared as text that can be read back`() =
+        runTest {
+            vm.events.test {
+                vm.textToColleague(userTemplate.id)
+                val forColleague = awaitItem() as TemplateListEvent.TextReady
+                vm.shareAsText(userTemplate.id)
+                val forOtherApps = awaitItem() as TemplateListEvent.TextReady
+
+                assertTrue(forColleague.forMessages && !forOtherApps.forMessages)
+                val read = TemplateText.read(forColleague.text).single()
+                assertEquals(listOf(userTemplate.name, userTemplate.content), listOf(read.name, read.content))
+            }
+        }
+
+    @Test
+    fun `a file has a clean name and holds no more than the template`() =
+        runTest {
+            val content = slot<String>()
+            val uri = mockk<Uri>()
+            val name = "Hello-by-QKing-template_Custom-Template.json"
+            coEvery { sharedFiles.write(name, capture(content)) } returns uri
+            val withTag = userTemplate.copy(tags = listOf("Residential"), slug = "old_name")
+            coEvery { mockStore.getUserTemplates() } returns listOf(withTag)
+            coEvery { mockStore.getAllTemplates() } returns listOf(defaultTemplate, withTag)
+
+            vm.events.test {
+                vm.shareAsFile(listOf(withTag.id))
+                val event = awaitItem() as TemplateListEvent.FileReady
+                assertEquals(uri to name, event.uri to event.fileName)
+            }
+            assertTrue(userTemplate.content in content.captured)
+            assertFalse("Residential" in content.captured || "old_name" in content.captured)
+        }
+
+    @Test
+    fun `a template that needs fixing is not shared`() =
+        runTest {
+            val broken = userTemplate.copy(content = userTemplate.content + " {{ pasword }}")
+            coEvery { mockStore.getUserTemplates() } returns listOf(broken)
+
+            vm.events.test {
+                vm.shareAsFile(listOf(broken.id))
+                assertEquals(broken, (awaitItem() as TemplateListEvent.ShareBlocked).template)
+                vm.textToColleague(broken.id)
+                assertEquals(broken, (awaitItem() as TemplateListEvent.ShareBlocked).template)
+            }
+        }
 
     @Test
     fun `setActiveTemplate emits blocked event for invalid template`() =

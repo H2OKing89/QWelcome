@@ -14,5 +14,11 @@ internal fun TemplateListEvent.toTemplateErrorMessage(context: Context): String?
                 template.name,
                 problems.describe(AndroidResourceProvider(context)),
             )
+        is TemplateListEvent.ShareBlocked ->
+            context.getString(
+                R.string.share_blocked,
+                template.name,
+                problems.describe(AndroidResourceProvider(context)),
+            )
         else -> null
     }

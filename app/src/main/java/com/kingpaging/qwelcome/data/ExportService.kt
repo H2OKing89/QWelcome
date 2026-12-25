@@ -61,7 +61,7 @@ internal class ExportService(
 
             val pack =
                 TemplatePack.create(
-                    templates = templatesToExport,
+                    templates = templatesToExport.map { it.forSharing() },
                     appVersion = getAppVersion(),
                 )
 

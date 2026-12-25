@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -80,6 +82,8 @@ internal fun TemplateCard(
     onEdit: () -> Unit,
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
+    onTextToColleague: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -150,6 +154,8 @@ internal fun TemplateCard(
                 onEdit = onEdit,
                 onRename = onRename,
                 onDuplicate = onDuplicate,
+                onTextToColleague = onTextToColleague,
+                onShare = onShare,
                 onDelete = onDelete,
             )
 
@@ -201,6 +207,8 @@ private fun TemplateCardHeader(
     onEdit: () -> Unit,
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
+    onTextToColleague: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Row(
@@ -264,6 +272,8 @@ private fun TemplateCardHeader(
             onEdit = onEdit,
             onRename = onRename,
             onDuplicate = onDuplicate,
+            onTextToColleague = onTextToColleague,
+            onShare = onShare,
             onDelete = onDelete,
         )
     }
@@ -279,6 +289,8 @@ private fun TemplateActionsMenu(
     onEdit: () -> Unit,
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
+    onTextToColleague: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val haptic = rememberHapticFeedback()
@@ -319,6 +331,8 @@ private fun TemplateActionsMenu(
                     onRename = { dismissAndRun(onRename) },
                     onPreview = { dismissAndRun(onPreview) },
                     onDuplicate = { dismissAndRun(onDuplicate) },
+                    onTextToColleague = { dismissAndRun(onTextToColleague) },
+                    onShare = { dismissAndRun(onShare) },
                     onDelete = { dismissAndRun(onDelete) },
                 )
             }
@@ -352,6 +366,8 @@ private fun UserTemplateMenuItems(
     onRename: () -> Unit,
     onPreview: () -> Unit,
     onDuplicate: () -> Unit,
+    onTextToColleague: () -> Unit,
+    onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
     TemplateActionMenuItem(
@@ -362,6 +378,9 @@ private fun UserTemplateMenuItems(
     TemplateActionMenuItem(R.string.action_rename_template, Icons.Default.Edit, onRename)
     TemplateActionMenuItem(R.string.action_preview_template, Icons.Default.Visibility, onPreview)
     TemplateActionMenuItem(R.string.action_duplicate_template, Icons.Default.ContentCopy, onDuplicate)
+    HorizontalDivider()
+    TemplateActionMenuItem(R.string.action_text_to_colleague, Icons.AutoMirrored.Filled.Chat, onTextToColleague)
+    TemplateActionMenuItem(R.string.action_share_more, Icons.Default.Share, onShare)
     HorizontalDivider()
     TemplateActionMenuItem(
         labelRes = R.string.action_delete_template,

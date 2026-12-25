@@ -101,12 +101,16 @@ fun TemplateListScreen(
     onSetActiveTemplate: (String) -> Unit,
     onDuplicateAndEdit: (Template) -> Unit,
     onDuplicateTemplate: (Template) -> Unit,
+    onTextToColleague: (String) -> Unit,
+    onShareAsText: (String) -> Unit,
+    onShareAsFile: (List<String>) -> Unit,
     onShowDeleteConfirmation: (Template) -> Unit,
 ) {
     val haptic = rememberHapticFeedback()
     val templateListState = rememberLazyListState()
     var showTagFilters by remember { mutableStateOf(false) }
     var previewTemplate by remember { mutableStateOf<Template?>(null) }
+    var sharedTemplateId by rememberSaveable { mutableStateOf<String?>(null) }
     var renameTemplate by remember { mutableStateOf<Template?>(null) }
 
     ScrollToNewActiveTemplate(uiState, templateListState)
@@ -155,6 +159,14 @@ fun TemplateListScreen(
             onDismiss = { renameTemplate = null },
         )
     }
+
+    ShareWindow(
+        uiState = uiState,
+        openedForId = sharedTemplateId,
+        onClose = { sharedTemplateId = null },
+        onShareAsFile = onShareAsFile,
+        onShareAsText = onShareAsText,
+    )
 
     CyberpunkBackdrop {
         Scaffold(
@@ -301,6 +313,14 @@ fun TemplateListScreen(
                                     haptic()
                                     onDuplicateTemplate(template)
                                 },
+                                onTextToColleague = {
+                                    haptic()
+                                    onTextToColleague(template.id)
+                                },
+                                onShare = {
+                                    haptic()
+                                    sharedTemplateId = template.id
+                                },
                                 onDelete = {
                                     haptic()
                                     onShowDeleteConfirmation(template)
@@ -368,6 +388,30 @@ fun TemplateListScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ShareWindow(
+    uiState: TemplateListUiState,
+    openedForId: String?,
+    onClose: () -> Unit,
+    onShareAsFile: (List<String>) -> Unit,
+    onShareAsText: (String) -> Unit,
+) {
+    if (openedForId == null) return
+    ShareTemplatesDialog(
+        templates = uiState.templates.filter { it.id != DEFAULT_TEMPLATE_ID },
+        openedForId = openedForId,
+        onShareAsFile = {
+            onClose()
+            onShareAsFile(it)
+        },
+        onShareAsText = {
+            onClose()
+            onShareAsText(it)
+        },
+        onDismiss = onClose,
+    )
 }
 
 @Composable

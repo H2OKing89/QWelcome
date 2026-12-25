@@ -3,6 +3,9 @@
     <cache-path
         name="qr_codes"
         path="qr_codes/" />
+    <cache-path
+        name="shared_files"
+        path="shared_files/" />
     <external-files-path
         name="updates"
         path="Download/updates/" />
