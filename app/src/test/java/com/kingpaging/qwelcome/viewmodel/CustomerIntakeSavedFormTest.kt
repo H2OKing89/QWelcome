@@ -201,19 +201,20 @@ class CustomerIntakeSavedFormTest {
     }
 
     @Test
-    fun `closing the QR code starts the normal ten minutes`() {
-        fillForm()
-        vm.setShowQrSheet(true)
-        clock.advanceBy(2 * PRIVACY_LIMIT_MILLIS)
-        vm.setShowQrSheet(false)
-        clock.advanceBy(PRIVACY_LIMIT_MILLIS - 1)
-        vm.checkInactivityTimeout()
-        assertEquals("HomeNet", vm.uiState.value.ssid)
+    fun `closing the QR code starts the normal ten minutes`() =
+        runTest {
+            vm = startApp(virtualClock(), withTimer = true)
+            fillForm()
+            vm.setShowQrSheet(true)
+            advanceTimeBy(2 * PRIVACY_LIMIT_MILLIS)
+            vm.setShowQrSheet(false)
 
-        clock.advanceBy(1)
-        vm.checkInactivityTimeout()
-        assertFormIsEmptyAndSaysWhy()
-    }
+            advanceTimeBy(PRIVACY_LIMIT_MILLIS - 1)
+            assertEquals("HomeNet", vm.uiState.value.ssid)
+
+            advanceTimeBy(2)
+            assertFormIsEmptyAndSaysWhy()
+        }
 
     @Test
     fun `every detail falls under the limit on its own`() {
