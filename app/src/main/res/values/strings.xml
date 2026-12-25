@@ -172,7 +172,8 @@
     <string name="action_paste_from_clipboard">Paste from Clipboard</string>
     <string name="content_desc_error">Error</string>
     <string name="title_ready_to_import">Ready to Import</string>
-    <string name="text_import_overwrite_warning">The backup contains the following data. This will overwrite any existing data with the same name.</string>
+    <string name="text_import_review_template_pack">The templates in this file are added. A template you already have is replaced by the version in this file. Nothing else is deleted.</string>
+    <string name="text_import_review_full_backup">The templates in this file are added. A template you already have is replaced by the version in this file. Your profile and the message in use are replaced too. Nothing else is deleted.</string>
     <string name="label_backup_type">Backup Type</string>
     <string name="label_template_count">Template Count</string>
     <string name="label_tech_profile">Tech Profile</string>
@@ -186,7 +187,8 @@
     <string name="content_desc_confirm_import">Confirm import</string>
     <string name="content_desc_success">Success</string>
     <string name="title_import_complete">Import Complete!</string>
-    <string name="text_import_complete_description">Your data has been successfully restored.</string>
+    <string name="text_import_complete_template_pack">Your templates are ready to use.</string>
+    <string name="text_import_complete_full_backup">Your data has been successfully restored.</string>
 
     <!-- Export screen -->
     <string name="title_export">Export</string>
@@ -356,11 +358,14 @@
         <item quantity="one">Successfully imported %1$d template</item>
         <item quantity="other">Successfully imported %1$d templates</item>
     </plurals>
+    <plurals name="import_success_with_profile">
+        <item quantity="one">%1$d template and your profile were imported</item>
+        <item quantity="other">%1$d templates and your profile were imported</item>
+    </plurals>
     <plurals name="import_conflicts">
         <item quantity="one">%1$d template will be replaced</item>
         <item quantity="other">%1$d templates will be replaced</item>
     </plurals>
-    <string name="import_success_with_profile"> and tech profile</string>
 
     <!-- Open Network / QR labels -->
     <string name="label_open_no_password">Open (No Password)</string>

@@ -28,7 +28,10 @@ import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 
 @Composable
-internal fun ImportCompleteStep(onDone: () -> Unit) {
+internal fun ImportCompleteStep(
+    profileImported: Boolean,
+    onDone: () -> Unit,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -54,7 +57,13 @@ internal fun ImportCompleteStep(onDone: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.title_import_complete), style = MaterialTheme.typography.headlineSmall)
         Text(
-            stringResource(R.string.text_import_complete_description),
+            stringResource(
+                if (profileImported) {
+                    R.string.text_import_complete_full_backup
+                } else {
+                    R.string.text_import_complete_template_pack
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),

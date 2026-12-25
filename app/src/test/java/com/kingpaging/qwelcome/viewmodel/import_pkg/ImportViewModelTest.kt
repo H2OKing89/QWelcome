@@ -1,6 +1,8 @@
 package com.kingpaging.qwelcome.viewmodel.import_pkg
 
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.ExportedTechProfile
+import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportApplyResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.ImportValidationResult
@@ -114,13 +116,33 @@ class ImportViewModelTest {
                 vm.onImportConfirmed()
                 advanceUntilIdle()
 
-                assertEquals(ImportStep.Complete, vm.uiState.value.step)
+                assertEquals(ImportStep.Complete(profileImported = false), vm.uiState.value.step)
 
                 val event = awaitItem()
                 assertTrue(event is ImportEvent.ImportSuccess)
                 assertEquals(1, (event as ImportEvent.ImportSuccess).templatesImported)
                 assertEquals(false, event.techProfileImported)
             }
+        }
+
+    @Test
+    fun `confirmed full backup finishes as an import with a profile`() =
+        runTest {
+            coEvery { mockRepo.validateImport(any()) } returns
+                ImportValidationResult.ValidFullBackup(
+                    backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
+                    conflicts = emptyList(),
+                    warnings = emptyList(),
+                )
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
+                ImportApplyResult.Success(templatesImported = 0, techProfileImported = true)
+
+            vm.onJsonContentReceived("{}")
+            advanceUntilIdle()
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+
+            assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
         }
 
     @Test
