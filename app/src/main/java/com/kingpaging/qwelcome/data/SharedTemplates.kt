@@ -80,28 +80,43 @@ internal fun planSharedTemplates(
     val byText = mine.associateBy { TemplateText.comparable(it.content) }.toMutableMap()
     val takenNames = mine.mapTo(mutableSetOf()) { TemplateText.nameKey(it.name) }
     val finder = OwnVersionFinder(incoming, mine, inUseId)
-    return incoming
-        .map { it to TemplateText.comparable(it.content) }
-        .distinctBy { (_, text) -> text }
-        .map { (template, text) ->
-            byText[text]?.let { return@map SharedOutcome.AlreadyThere(template, it) }
-            val match = finder.find(template)
-            val canReplace =
-                match != null && finder.claim(match, template) && TemplateProblems.of(template.content).isEmpty
-            if (match != null && canReplace && replace[template.id] == match) {
-                byText -= TemplateText.comparable(match.content)
-                val stored = match.copy(content = template.content, modifiedAt = template.modifiedAt)
-                return@map SharedOutcome.Changed(template, match, stored, replacesMine = true, canReplace = true)
+    val outcomes =
+        incoming
+            .map { it to TemplateText.comparable(it.content) }
+            .distinctBy { (_, text) -> text }
+            .map { (template, text) ->
+                byText[text]?.let { return@map SharedOutcome.AlreadyThere(template, it) }
+                val match = finder.find(template)
+                val canReplace =
+                    match != null && finder.claim(match, template) && TemplateProblems.of(template.content).isEmpty
+                if (match != null && canReplace && replace[template.id] == match) {
+                    byText -= TemplateText.comparable(match.content)
+                    val stored = match.copy(content = template.content, modifiedAt = template.modifiedAt)
+                    return@map SharedOutcome.Changed(template, match, stored, replacesMine = true, canReplace = true)
+                }
+                val name = freeTemplateName(template.name, takenNames) { " ($it)" }
+                takenNames += TemplateText.nameKey(name)
+                if (match == null) {
+                    SharedOutcome.Added(template, template.copy(name = name))
+                } else {
+                    val stored = template.copy(id = UUID.randomUUID().toString(), name = name)
+                    SharedOutcome.Changed(template, match, stored, replacesMine = false, canReplace)
+                }
             }
-            val name = freeTemplateName(template.name, takenNames) { " ($it)" }
-            takenNames += TemplateText.nameKey(name)
-            if (match == null) {
-                SharedOutcome.Added(template, template.copy(name = name))
-            } else {
-                val stored = template.copy(id = UUID.randomUUID().toString(), name = name)
-                SharedOutcome.Changed(template, match, stored, replacesMine = false, canReplace)
-            }
-        }
+    // A text that seemed to be there is gone when another one replaces the only template that had it.
+    val replacedIds =
+        outcomes
+            .filter {
+                it is SharedOutcome.Changed && it.replacesMine
+            }.mapNotNull { it.toStore?.id }
+            .toSet()
+    return outcomes.map { outcome ->
+        if (outcome !is SharedOutcome.AlreadyThere || outcome.mine.id !in replacedIds) return@map outcome
+        val name = freeTemplateName(outcome.incoming.name, takenNames) { " ($it)" }
+        takenNames += TemplateText.nameKey(name)
+        val stored = outcome.incoming.copy(id = UUID.randomUUID().toString(), name = name)
+        SharedOutcome.Added(outcome.incoming, stored)
+    }
 }
 
 /** Finds the own template that a shared one is another version of. */

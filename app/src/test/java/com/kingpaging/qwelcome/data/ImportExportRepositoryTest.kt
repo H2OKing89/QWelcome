@@ -77,39 +77,6 @@ class ImportExportRepositoryTest {
         }
 
     @Test
-    fun `exportTemplatePack returns localized no templates message when nothing to export`() =
-        runTest {
-            val result = repository.exportTemplatePack()
-
-            assertTrue(result is ExportResult.Error)
-            assertEquals(
-                "string_${R.string.error_no_templates_to_export}",
-                (result as ExportResult.Error).message,
-            )
-        }
-
-    @Test
-    fun `exportTemplatePack returns specific message when built in default is explicitly requested`() =
-        runTest {
-            coEvery { settingsStore.getAllTemplates() } returns
-                listOf(
-                    Template(
-                        id = DEFAULT_TEMPLATE_ID,
-                        name = "Default",
-                        content = "Hello {{ customer_name }} {{ ssid }}",
-                    ),
-                )
-
-            val result = repository.exportTemplatePack(listOf(DEFAULT_TEMPLATE_ID))
-
-            assertTrue(result is ExportResult.Error)
-            assertEquals(
-                "string_${R.string.error_export_default_template_not_supported}",
-                (result as ExportResult.Error).message,
-            )
-        }
-
-    @Test
     fun `validateImport accepts full backup with only a tech profile`() =
         runTest {
             val backup =

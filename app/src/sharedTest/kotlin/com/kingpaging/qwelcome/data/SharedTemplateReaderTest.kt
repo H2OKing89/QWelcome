@@ -94,6 +94,21 @@ class SharedTemplateReaderTest {
     }
 
     @Test
+    fun words_of_an_export_inside_a_message_do_no_harm() {
+        val content = "Hi {{ customer_name }}, {{ ssid }}. schemaVersion {\"templates\"} template-pack"
+        val read = templates(TemplateText.write(template("a", "techProfile", content)))
+        assertEquals(listOf("techProfile" to content), read.templates.map { it.name to it.content })
+    }
+
+    @Test
+    fun an_export_without_its_version_is_damaged_and_never_a_message() {
+        for (export in listOf(pack, backup)) {
+            val withoutVersion = export.replace(Regex("\"schemaVersion\": 1,"), "")
+            assertEquals(SharedRead.Unusable.DAMAGED, reader.read(withoutVersion))
+        }
+    }
+
+    @Test
     fun marks_a_text_without_title_or_end() {
         val message = TemplateText.write(template("a", "Residential install", TEXT))
         val cutOff = templates(message.substringBefore("Password:"))

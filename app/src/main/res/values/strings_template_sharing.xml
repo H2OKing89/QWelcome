@@ -107,5 +107,6 @@
     <string name="share_as_text_one">Text takes one template. Untick the others.</string>
     <string name="share_subject_one">Hello template: %1$s</string>
     <string name="share_subject_many">Hello templates (%1$d)</string>
+    <string name="share_too_big">Too much to share. Choose fewer templates, or shorten the text to 10,000 characters.</string>
     <string name="share_failed">The template was not shared. Try again.</string>
 </resources>

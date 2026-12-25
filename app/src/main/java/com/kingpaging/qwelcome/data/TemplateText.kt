@@ -89,7 +89,12 @@ internal object TemplateText {
 
     /** The same for two names that look the same in a list; empty when nothing of the name can be seen. */
     fun nameKey(name: String): String =
-        cleanName(Normalizer.normalize(name, Normalizer.Form.NFKC)).replace(JOINERS, "").trim().lowercase()
+        // Not shortened again afterwards: one letter can become three, and the "(2)" at the end has to stay.
+        clean(Normalizer.normalize(cleanName(name), Normalizer.Form.NFKC))
+            .replace(JOINERS, "")
+            .replace(ANY_SPACE, " ")
+            .trim()
+            .lowercase()
 
     /** The same for two texts that differ only in what nobody can see: odd spaces, or blank lines around. */
     fun comparable(text: String): String =

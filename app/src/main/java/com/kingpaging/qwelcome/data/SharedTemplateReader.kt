@@ -4,6 +4,10 @@ import kotlinx.serialization.json.Json
 
 internal const val MAX_SHARED_LENGTH = 1024 * 1024
 
+private val EXPORT_START = Regex("\\{[${MessageTemplate.SPACES}\r\n]*[\"\u201C\u201D]")
+private val EXPORT_WORDS =
+    listOf("schemaVersion", ExportKind.TEMPLATE_PACK, ExportKind.FULL_BACKUP, "techProfile", "templates")
+
 /** What a pasted text or a file holds. Nothing is stored yet. */
 sealed interface SharedRead {
     data class Templates(
@@ -27,9 +31,20 @@ internal class SharedTemplateReader(
     fun read(text: String): SharedRead =
         when {
             text.length > MAX_SHARED_LENGTH -> SharedRead.Unusable.TOO_BIG
-            "schemaVersion" in text && '{' in text -> readExport(text.fromFirstToLastBrace())
-            else -> readMessage(text)
+            else -> exportIn(text)?.let(::readExport) ?: readMessage(text)
         }
+
+    /**
+     * The export in [text], if there is one. Its brace is followed by a quoted name, a detail's by another
+     * brace. After the title line everything belongs to the message, whatever words it uses.
+     */
+    private fun exportIn(text: String): String? {
+        val start = EXPORT_START.find(text)?.range?.first ?: return null
+        val export = text.substring(start)
+        return export
+            .takeIf { EXPORT_WORDS.any(it::contains) && !TemplateText.hasTitle(text.substring(0, start)) }
+            ?.fromFirstToLastBrace()
+    }
 
     @Suppress("ReturnCount")
     private fun readMessage(text: String): SharedRead {

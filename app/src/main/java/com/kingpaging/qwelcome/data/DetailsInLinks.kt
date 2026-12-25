@@ -4,7 +4,8 @@ package com.kingpaging.qwelcome.data
 private const val FIRST_MARK = '\uE000'
 private val WEB_ADDRESS =
     Regex(
-        """://|www\.|[\p{L}0-9\-]\.\p{L}{2,}(:[0-9]+)?[/?#]|[\uE000-\uE00F][\p{L}0-9\-]*\.[\p{L}0-9\-]+\.\p{L}{2,}""",
+        """://|\b[0-9]{1,3}(\.[0-9]{1,3}){3}(:[0-9]+)?[/?#]""" +
+            """|www\.|[\p{L}0-9\-]\.\p{L}{2,}(:[0-9]+)?[/?#]|[\uE000-\uE00F][\p{L}0-9\-]*\.[\p{L}0-9\-]+\.\p{L}{2,}""",
         RegexOption.IGNORE_CASE,
     )
 

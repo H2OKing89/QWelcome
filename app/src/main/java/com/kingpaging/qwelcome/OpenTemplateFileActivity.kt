@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome
 
 import android.content.ContentResolver
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,11 +28,22 @@ class OpenTemplateFileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val application = application as QWelcomeApplication
         val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
         setContent {
             CyberpunkTheme {
                 StartupGate(application.startupCoordinator) {
+                    // The same setting as in the app. Pictures stay blocked until it has been read.
+                    LaunchedEffect(Unit) {
+                        application.appContainer.settingsStore.privacySettingsFlow.collect { settings ->
+                            if (settings.screenCaptureProtectionEnabled) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                        }
+                    }
                     val viewModel: AddTemplatesViewModel =
                         viewModel(factory = AppViewModelProvider(application.appContainer))
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
