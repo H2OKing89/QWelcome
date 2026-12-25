@@ -31,3 +31,16 @@ internal fun String.withoutOuterLineBreaks(): String {
     val end = indexOfAny(LINE_BREAKS, startIndex = maxOf(lastSign, start))
     return if (end < 0) substring(start) else substring(start, end)
 }
+
+/**
+ * Whether there is something in this text that nobody can see: a character without a sign of its own, or
+ * a special space, which looks like a normal one. Web pages and documents put them into copied text.
+ */
+internal fun String.hasHiddenCharacter(): Boolean =
+    codePoints().anyMatch { character ->
+        when (Character.getType(character).toByte()) {
+            Character.CONTROL, Character.FORMAT -> true
+            Character.SPACE_SEPARATOR -> character != ' '.code
+            else -> false
+        }
+    }

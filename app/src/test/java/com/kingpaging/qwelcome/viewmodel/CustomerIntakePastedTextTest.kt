@@ -39,6 +39,19 @@ private val COPIED_BREAKS =
         "no-break space before the break" to "$NO_BREAK_SPACE\r\n",
     )
 
+/** What copied text can hold without anybody seeing it, or what looks like a normal space. */
+private val HIDDEN_CHARACTERS =
+    mapOf(
+        "no-break space" to NO_BREAK_SPACE,
+        "narrow no-break space" to "\u202F",
+        "zero width space" to "\u200B",
+        "byte order mark" to "\uFEFF",
+        "end of text direction" to "\u202C",
+        "soft hyphen" to "\u00AD",
+        "next line control" to "\u0085",
+        "invisible tag outside the basic plane" to "\uDB40\uDC01",
+    )
+
 /** Details are pasted from the customer's account in another app. What a field shows has to be what goes out. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CustomerIntakePastedTextTest {
@@ -191,8 +204,33 @@ class CustomerIntakePastedTextTest {
             assertTrue(form.ssidHasOuterSpace)
             assertTrue(form.passwordHasOuterSpace)
         }
-        paste(ssid = "Example${NO_BREAK_SPACE}Home")
-        assertEquals("Example${NO_BREAK_SPACE}Home", form.ssid)
+    }
+
+    @Test
+    fun `characters nobody can see in Wi-Fi details are pointed out and never removed`() {
+        HIDDEN_CHARACTERS.forEach { (kind, hidden) ->
+            listOf("Example${hidden}Home", "ExampleHome$hidden", "${hidden}ExampleHome").forEach { copied ->
+                paste(ssid = copied, password = copied)
+
+                assertEquals(kind, copied, form.ssid)
+                assertEquals(kind, copied, form.password)
+                assertTrue(kind, form.ssidHasHiddenCharacter)
+                assertTrue(kind, form.passwordHasHiddenCharacter)
+            }
+        }
+
+        vm.onOpenNetworkChanged(true)
+        assertFalse(form.passwordHasHiddenCharacter)
+    }
+
+    @Test
+    fun `characters that can be seen in Wi-Fi details are not pointed out`() {
+        listOf("", " My Cafe Guest ", "Caf\u00E9; \"5G\"", "\u5BB6\u5EAD", "Home \uD83C\uDFE0").forEach { value ->
+            paste(ssid = value, password = value)
+
+            assertFalse(value, form.ssidHasHiddenCharacter)
+            assertFalse(value, form.passwordHasHiddenCharacter)
+        }
     }
 
     private fun paste(

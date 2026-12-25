@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -138,6 +139,22 @@ class CustomerIntakeFieldsTest {
             field(label)
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(shown)))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(shown.length)))
+        }
+    }
+
+    @Test
+    fun hiddenCharactersInWifiDetails_arePointedOut() {
+        val hint = appContext.getString(R.string.intake_hidden_character_hint)
+        listOf(R.string.label_wifi_ssid, R.string.label_wifi_password).forEachIndexed { index, label ->
+            // The no-break space stands at the end, where the hint about outer spaces must not take its place.
+            field(label).performScrollTo().performTextInput("Example\u200BHome\u00A0")
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule
+                    .onAllNodesWithText(hint, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .size == index + 1
+            }
         }
     }
 
