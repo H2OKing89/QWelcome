@@ -92,9 +92,7 @@ sealed class ExportEvent {
         val type: ExportType,
     ) : ExportEvent()
 
-    data class FileSaveFailed(
-        val message: String?,
-    ) : ExportEvent()
+    object FileSaveFailed : ExportEvent()
 }
 
 class ExportViewModel(
@@ -323,29 +321,27 @@ class ExportViewModel(
     private suspend fun writePendingFileExport(uri: Uri) {
         val pendingExport =
             pendingFileExport.getAndUpdate { null } ?: run {
-                _events.emit(ExportEvent.FileSaveFailed("No file export is pending"))
+                _events.emit(ExportEvent.FileSaveFailed)
                 return
             }
 
         try {
             withContext(Dispatchers.IO) {
+                // "t" empties a file that is replaced. With "w" alone, the end of a longer old backup can
+                // stay behind the new one, and Import refuses the file.
                 val outputStream =
-                    contentResolver.openOutputStream(uri)
+                    contentResolver.openOutputStream(uri, "wt")
                         ?: throw IOException("Could not open output stream")
                 outputStream.use { it.write(pendingExport.content.toByteArray(Charsets.UTF_8)) }
             }
             _events.emit(ExportEvent.FileSaved(pendingExport.type))
-        } catch (exception: kotlin.coroutines.cancellation.CancellationException) {
-            throw exception
-        } catch (exception: SecurityException) {
-            emitFileSaveFailed(exception)
-        } catch (exception: IOException) {
-            emitFileSaveFailed(exception)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The chosen storage app can answer with any kind of error, for example to a mode it does not know.
+            Log.w(TAG, "Could not save the export to the chosen file", e)
+            _events.emit(ExportEvent.FileSaveFailed)
         }
-    }
-
-    private suspend fun emitFileSaveFailed(exception: Exception) {
-        _events.emit(ExportEvent.FileSaveFailed(exception.message))
     }
 
     fun onFileSaveCancelled() {

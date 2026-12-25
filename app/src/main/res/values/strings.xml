@@ -53,7 +53,7 @@
     <string name="error_import_invalid_backup_format">Invalid backup format: %1$s</string>
 
     <!-- Export screen -->
-    <string name="toast_failed_save_file">Failed to save file: %1$s</string>
+    <string name="toast_failed_save_file">The file was not saved. Try again or choose another place.</string>
     <string name="toast_type_copied">%1$s copied to clipboard</string>
     <string name="toast_type_saved">%1$s saved to file</string>
     <string name="chooser_share_type">Share %1$s</string>
