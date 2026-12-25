@@ -94,80 +94,36 @@ class CustomerIntakeViewModel(
         private val NON_DIGIT_REGEX = Regex("\\D")
 
         /**
-         * Validates a US phone number following NANP rules.
-         * @param phone The phone number string (may contain formatting characters)
-         * @param progressiveMode If true, returns progressive typing feedback (e.g., "7/10 digits").
-         *                        If false, returns short generic error suitable for submit validation.
-         * @param resourceProvider Provider to access string resources for error messages.
-         * @return Error message string, or null if valid.
+         * What is wrong with a phone number, or null if nothing is. [PhoneUtils] alone decides that, so the
+         * form never accepts a number that SMS then refuses.
+         * @param progressiveMode true while typing, for the exact reason; false for a short one on submit.
          */
         fun validatePhoneNumber(
             phone: String,
             progressiveMode: Boolean,
             resourceProvider: ResourceProvider,
-        ): String? {
-            val digits = phone.replace(NON_DIGIT_REGEX, "")
-            val invalidPhoneError = resourceProvider.getString(R.string.error_phone_invalid)
-            return when {
-                phone.isEmpty() -> null // Don't show error for empty (handled at submit)
-                digits.length < 10 -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_partial, digits.length)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                digits.length == 10 || digits.length == 11 -> {
-                    validateNanpRules(digits, progressiveMode, invalidPhoneError, resourceProvider)
-                }
-                else -> {
-                    // digits.length > 11
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
+        ): String? =
+            when {
+                phone.isEmpty() || PhoneUtils.isValid(phone) -> null // Empty is handled at submit
+                PhoneUtils.isForeign(phone) -> resourceProvider.getString(R.string.error_phone_foreign)
+                progressiveMode -> phoneHint(phone.replace(NON_DIGIT_REGEX, ""), resourceProvider)
+                else -> resourceProvider.getString(R.string.error_phone_invalid)
             }
-        }
 
-        /**
-         * Validates NANP-specific rules for 10 or 11 digit phone numbers.
-         * Extracted to reduce cognitive complexity of validatePhoneNumber.
-         */
-        private fun validateNanpRules(
+        /** Why these digits are no US number: 10 of them or 11 with a leading 1, then area code and exchange. */
+        private fun phoneHint(
             digits: String,
-            progressiveMode: Boolean,
-            invalidPhoneError: String,
             resourceProvider: ResourceProvider,
-        ): String? {
-            // Check NANP rules: area code and exchange must start with 2-9
-            val areaStart = if (digits.length == 11) 1 else 0
-            val areaCode = digits.substring(areaStart, areaStart + 3)
-            val exchange = digits.substring(areaStart + 3, areaStart + 6)
+        ): String {
+            val national = if (digits.length == PhoneUtils.NATIONAL_DIGITS + 1) digits.removePrefix("1") else digits
             return when {
-                digits.length == 11 && digits[0] != '1' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_us_start)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                areaCode[0] !in '2'..'9' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_area_code, areaCode[0])
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                exchange[0] !in '2'..'9' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_exchange, exchange[0])
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                else -> null // Valid!
+                national.length < PhoneUtils.NATIONAL_DIGITS ->
+                    resourceProvider.getString(R.string.error_phone_partial, digits.length)
+                national.length > PhoneUtils.NATIONAL_DIGITS ->
+                    resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
+                national[0] !in '2'..'9' ->
+                    resourceProvider.getString(R.string.error_phone_area_code, national[0])
+                else -> resourceProvider.getString(R.string.error_phone_exchange, national[PhoneUtils.AREA_CODE_DIGITS])
             }
         }
     }

@@ -8,7 +8,7 @@ object MessageTemplate {
     private const val MAX_BROKEN_LENGTH = 40
     private const val MAX_BROKEN_SHOWN = 3
     private val PLACEHOLDER = Regex("""\{\{$GAP([A-Za-z0-9_]+)$GAP\}\}""")
-    private const val OPEN_NETWORK_PASSWORD = "No password - open network"
+    private const val OPEN_NETWORK_PASSWORD = "none needed"
 
     /** Placeholder keys - single source of truth */
     const val KEY_CUSTOMER_NAME = "{{ customer_name }}"

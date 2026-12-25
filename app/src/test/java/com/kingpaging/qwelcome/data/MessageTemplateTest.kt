@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.data
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.File
 
 /**
  * Unit tests for [MessageTemplate] - Template placeholder replacement.
@@ -250,7 +251,20 @@ class MessageTemplateTest {
                     ),
             )
 
-        assertEquals("Password: No password - open network", result)
+        assertEquals("Password: none needed", result)
+    }
+
+    @Test
+    fun `the built-in message has every customer detail`() {
+        val strings = File("src/main/res/values/strings.xml").readText()
+        val builtIn = strings.substringAfter("<string name=\"welcome_template\">").substringBefore("</string>")
+
+        listOf(
+            MessageTemplate.KEY_CUSTOMER_NAME,
+            MessageTemplate.KEY_SSID,
+            MessageTemplate.KEY_PASSWORD,
+            MessageTemplate.KEY_ACCOUNT_NUMBER,
+        ).forEach { assertTrue(it, MessageTemplate.usesPlaceholder(builtIn, it)) }
     }
 
     @Test

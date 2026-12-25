@@ -23,8 +23,19 @@ package com.kingpaging.qwelcome.util
  * ============================================================================
  */
 object PhoneUtils {
+    internal const val NATIONAL_DIGITS = 10
+    internal const val AREA_CODE_DIGITS = 3
+
     /** Regex to strip non-digit characters (parentheses, dashes, spaces, etc.) */
     private val nonDigitRegex = Regex("\\D")
+
+    private val foreignCountryCode = Regex("""\+\D*[02-9]""")
+
+    /**
+     * True for a number with the country code of another country. Some of them, such as Norwegian ones,
+     * have ten digits together with that code and would pass as the US number of a stranger.
+     */
+    fun isForeign(phone: String): Boolean = foreignCountryCode.containsMatchIn(phone)
 
     /**
      * Normalizes a valid US phone number to E.164 format (+1XXXXXXXXXX).
@@ -76,29 +87,15 @@ object PhoneUtils {
      * - "055-123-4567" -> false (area code starts with 0)
      * - "555-023-4567" -> false (exchange starts with 0)
      * - "+44 20 7946 0958" -> false (UK number, not US)
+     * - "+47 22 12 34 56" -> false (Norwegian, although it has ten digits)
      */
     fun isValid(phone: String): Boolean {
         val digits = phone.replace(nonDigitRegex, "")
+        val national = if (digits.length == NATIONAL_DIGITS + 1) digits.removePrefix("1") else digits
 
-        return when (digits.length) {
-            // 10-digit US number format: NXX-NXX-XXXX
-            10 -> {
-                // Area code (NXX): first digit 2-9, second and third any digit
-                // Exchange code (NXX): first digit 2-9, second and third any digit
-                val areaCode = digits.substring(0, 3)
-                val exchange = digits.substring(3, 6)
-                areaCode[0] in '2'..'9' && exchange[0] in '2'..'9'
-            }
-            // 11-digit US number format: 1-NXX-NXX-XXXX
-            11 -> {
-                // Must start with US country code '1'
-                if (digits[0] != '1') return false
-                val areaCode = digits.substring(1, 4)
-                val exchange = digits.substring(4, 7)
-                areaCode[0] in '2'..'9' && exchange[0] in '2'..'9'
-            }
-            // Any other length is invalid for US numbers
-            else -> false
-        }
+        return !isForeign(phone) &&
+            national.length == NATIONAL_DIGITS &&
+            national[0] in '2'..'9' &&
+            national[AREA_CODE_DIGITS] in '2'..'9'
     }
 }

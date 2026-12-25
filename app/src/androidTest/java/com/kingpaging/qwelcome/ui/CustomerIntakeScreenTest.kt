@@ -243,6 +243,25 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
+    fun errorsUnderFieldsTheTemplateDoesNotNeed_areNotShown() {
+        // The template of this screen needs neither the account number nor the password.
+        val form = CustomerIntakeUiState(accountNumberError = "account error", passwordError = "password error")
+        val uiState = mutableStateOf(form)
+        setSuppliedScreenContent(uiState = uiState)
+
+        composeRule.onNodeWithText("account error", useUnmergedTree = true).assertDoesNotExist()
+        composeRule
+            .onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_password)))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+
+        // A password that was typed goes into the QR code, so its error counts.
+        uiState.value = form.copy(password = "short")
+        composeRule
+            .onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_password)))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+    }
+
+    @Test
     fun keyboardNext_followsCustomerThenWifiOrderAndKeepsActionsVisible() {
         val keyboardVisible = AtomicBoolean(false)
         setSuppliedScreenContent(onKeyboardVisibility = { keyboardVisible.set(it) })

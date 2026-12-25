@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
@@ -10,6 +11,8 @@ import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
+import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.util.PhoneUtils
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
@@ -206,6 +209,70 @@ class CustomerIntakeViewModelTest {
             assertNotNull(vm.uiState.value.accountNumberError)
             assertTrue(navigator.smsCalls.isEmpty())
         }
+
+    @Test
+    fun `one bad field alone stops the message`() =
+        runTest {
+            val errorOf =
+                listOf<Pair<() -> Unit, (CustomerIntakeUiState) -> String?>>(
+                    { vm.onCustomerNameChanged(" ") } to { it.customerNameError },
+                    { vm.onCustomerPhoneChanged("+47 22 12 34 56") } to { it.customerPhoneError },
+                    { vm.onAccountNumberChanged("") } to { it.accountNumberError },
+                    { vm.onSsidChanged("") } to { it.ssidError },
+                    { vm.onPasswordChanged("short") } to { it.passwordError },
+                )
+            errorOf.forEachIndexed { spoiled, (spoil, _) ->
+                val navigator = FakeNavigator()
+                fillValidFields()
+                spoil()
+                vm.onSmsClicked(navigator)
+                advanceUntilIdle()
+
+                assertEquals("field $spoiled", 0, navigator.smsCalls.size)
+                val fieldsWithError = errorOf.indices.filter { errorOf[it].second(vm.uiState.value) != null }
+                assertEquals(listOf(spoiled), fieldsWithError)
+            }
+        }
+
+    @Test
+    fun `the form accepts exactly the numbers that SMS can use`() {
+        listOf(
+            "5025550123",
+            "(502) 555-0123",
+            "+1 (502) 555-0123",
+            "15025550123",
+            "50255501234",
+            "502-555-0123 x5",
+            "555",
+            "0025550123",
+            "5021550123",
+            "+47 22 12 34 56",
+            "+4722123456",
+            "25025550123",
+        ).forEach { phone ->
+            vm.onCustomerPhoneChanged(phone)
+            assertEquals(phone, PhoneUtils.isValid(phone), vm.uiState.value.customerPhoneError == null)
+            val onSubmit = CustomerIntakeViewModel.validatePhoneNumber(phone, false, fakeResourceProvider)
+            assertEquals(phone, PhoneUtils.isValid(phone), onSubmit == null)
+        }
+    }
+
+    @Test
+    fun `the hint names what is wrong with a number`() {
+        mapOf(
+            "50255501234" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 11),
+            "502-555-0123 x5" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 11),
+            "150255501234" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 12),
+            "1502555" to fakeResourceProvider.getString(R.string.error_phone_partial, 7),
+            "1025550123" to fakeResourceProvider.getString(R.string.error_phone_area_code, '1'),
+            "10025550123" to fakeResourceProvider.getString(R.string.error_phone_area_code, '0'),
+            "5021550123" to fakeResourceProvider.getString(R.string.error_phone_exchange, '1'),
+            "+47 22" to fakeResourceProvider.getString(R.string.error_phone_foreign),
+        ).forEach { (phone, hint) ->
+            vm.onCustomerPhoneChanged(phone)
+            assertEquals(phone, hint, vm.uiState.value.customerPhoneError)
+        }
+    }
 
     @Test
     fun `typing in one field keeps the messages on the other fields`() =

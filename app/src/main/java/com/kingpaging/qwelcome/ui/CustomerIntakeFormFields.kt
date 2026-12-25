@@ -266,6 +266,7 @@ private fun WifiPasswordField(
 ) {
     val focusManager = LocalFocusManager.current
     var passwordFocused by remember { mutableStateOf(false) }
+    val error = uiState.passwordError.takeIf { required || uiState.password.isNotEmpty() }
     val spaceHint =
         rememberSpaceHint(
             value = uiState.password,
@@ -288,11 +289,11 @@ private fun WifiPasswordField(
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         label = { IntakeFieldLabel(R.string.label_wifi_password, required = required) },
         enabled = !uiState.isOpenNetwork,
-        isError = uiState.passwordError != null,
+        isError = error != null,
         supportingText =
             when {
                 uiState.isOpenNetwork -> ({ Text(stringResource(R.string.hint_password_disabled)) })
-                uiState.passwordError != null -> ({ Text(uiState.passwordError) })
+                error != null -> ({ Text(error) })
                 spaceHint != null -> ({ Text(stringResource(spaceHint)) })
                 else -> null
             },
@@ -306,13 +307,9 @@ private fun WifiPasswordField(
             if (!uiState.isOpenNetwork) {
                 val image = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
                 val description =
-                    if (passwordVisible) {
-                        stringResource(R.string.content_desc_hide_password)
-                    } else {
-                        stringResource(R.string.content_desc_show_password)
-                    }
+                    if (passwordVisible) R.string.content_desc_hide_password else R.string.content_desc_show_password
                 IconButton(onClick = onPasswordVisibilityToggle) {
-                    Icon(imageVector = image, contentDescription = description)
+                    Icon(imageVector = image, contentDescription = stringResource(description))
                 }
             }
         },
@@ -482,13 +479,15 @@ private fun AccountNumberField(
     onPasted: () -> Unit,
     required: Boolean,
 ) {
+    // Another template may be chosen after the error, one that does not need the number. The same for the password.
+    val error = uiState.accountNumberError.takeIf { required }
     NeonOutlinedField(
         value = uiState.accountNumber,
         onValueChange = onAccountNumberChanged,
         onPasted = onPasted,
         label = { IntakeFieldLabel(R.string.label_account_number, required = required) },
-        isError = uiState.accountNumberError != null,
-        supportingText = if (uiState.accountNumberError != null) ({ Text(uiState.accountNumberError) }) else null,
+        isError = error != null,
+        supportingText = if (error != null) ({ Text(error) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { focusTargets.ssid.focusRequester.requestFocus() }),
         modifier =
