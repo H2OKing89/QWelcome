@@ -10,6 +10,6 @@
     <string name="intake_required_label">%1$s *</string>
     <string name="intake_phone_for_sms">Used for SMS</string>
     <string name="intake_privacy_note_title">Details cleared to protect privacy</string>
-    <string name="intake_privacy_note_rule">After 10 minutes without changes.</string>
+    <string name="intake_privacy_note_rule">After 10 minutes or more without changes.</string>
     <string name="intake_outer_space_hint">Starts or ends with a space. Check that it belongs there.</string>
 </resources>

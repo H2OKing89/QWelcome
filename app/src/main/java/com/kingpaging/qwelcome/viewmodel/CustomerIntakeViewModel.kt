@@ -358,7 +358,7 @@ class CustomerIntakeViewModel(
         recordUserActivity()
     }
 
-    /** Saves the form as it is now, and starts the 10 minutes again. */
+    /** Saves the form as it is now, and starts the time limit again. */
     fun recordUserActivity() {
         val hasDetails = _uiState.value.hasCustomerData
         if (hasDetails) {
@@ -385,7 +385,7 @@ class CustomerIntakeViewModel(
     }
 
     /**
-     * Empties the form when the 10 minutes are over, and otherwise waits for the rest of them. Without
+     * Empties the form when the time limit is over, and otherwise waits for the rest of it. Without
      * customer details nothing waits: options alone must not change back while someone looks at them.
      */
     internal fun checkInactivityTimeout() {
