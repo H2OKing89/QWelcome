@@ -24,6 +24,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -322,7 +323,7 @@ class ExportViewModelTest {
                 ExportResult.Success(json = "{\"test\":1}", templateCount = 1)
             val uri = mockk<Uri>()
             val output = ByteArrayOutputStream()
-            every { mockContentResolver.openOutputStream(uri) } returns output
+            every { mockContentResolver.openOutputStream(uri, "wt") } returns output
 
             vm.events.test {
                 vm.exportFullBackup()
@@ -342,7 +343,40 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun `overlapping save request is rejected without replacing pending export`() =
+    fun `storage app that refuses the file is reported as not saved and can be tried again`() =
+        runTest {
+            coEvery { mockRepo.exportFullBackup() } returns
+                ExportResult.Success(json = "{}", templateCount = 1)
+            val uri = mockk<Uri>()
+            val refusals =
+                listOf(
+                    UnsupportedOperationException("Unknown mode"),
+                    IllegalArgumentException(),
+                    SecurityException(),
+                    FileNotFoundException(),
+                )
+
+            vm.events.test {
+                vm.exportFullBackup()
+                advanceUntilIdle()
+                awaitItem()
+
+                refusals.forEach { refusal ->
+                    every { mockContentResolver.openOutputStream(uri, any()) } throws refusal
+
+                    vm.onSaveToFileRequested()
+                    advanceUntilIdle()
+                    assertTrue(awaitItem() is ExportEvent.RequestFileSave)
+                    vm.savePendingFileExport(uri)
+                    advanceUntilIdle()
+
+                    assertTrue(awaitItem() is ExportEvent.FileSaveFailed)
+                }
+            }
+        }
+
+    @Test
+    fun `overlapping save request is ignored without replacing pending export`() =
         runTest {
             coEvery { mockRepo.exportFullBackup() } returns
                 ExportResult.Success(json = "{\"backup\":true}", templateCount = 1)
@@ -350,7 +384,7 @@ class ExportViewModelTest {
                 ExportResult.Success(json = "{\"templates\":[]}", templateCount = 2)
             val uri = mockk<Uri>()
             val output = ByteArrayOutputStream()
-            every { mockContentResolver.openOutputStream(uri) } returns output
+            every { mockContentResolver.openOutputStream(uri, "wt") } returns output
 
             vm.events.test {
                 vm.exportFullBackup()
@@ -367,8 +401,7 @@ class ExportViewModelTest {
                 awaitItem()
                 vm.onSaveToFileRequested()
                 advanceUntilIdle()
-
-                assertTrue(awaitItem() is ExportEvent.FileSaveFailed)
+                expectNoEvents()
 
                 vm.savePendingFileExport(uri)
                 advanceUntilIdle()

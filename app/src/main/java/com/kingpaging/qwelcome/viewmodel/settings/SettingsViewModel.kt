@@ -10,6 +10,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.AppUpdater
 import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
+import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 private const val TAG = "SettingsViewModel"
 
@@ -138,20 +138,19 @@ class SettingsViewModel(
                 } else {
                     monitorDownload(pending.update.toAvailableState(), pending.downloadId)
                 }
-            } catch (exception: IOException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
-            } catch (exception: SecurityException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
-            } catch (exception: IllegalArgumentException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Unable to restore the downloaded update", e)
+                _updateState.value = UpdateState.Error(updaterErrorMessage(e))
             }
         }
     }
 
-    /** Return from an installer, including cancellation or an OEM installer with no result. */
+    /** The page is in front again, so the installer was cancelled or has said why it failed. */
     fun onInstallerReturned() {
         val installing = _updateState.value as? UpdateState.Installing ?: return
-        _updateState.value = UpdateState.ReadyToInstall(installing.version, installing.apkPath)
+        _updateState.value = UpdateState.ReadyToInstall(installing.download)
     }
 
     fun onInstallerLaunchFailed() {
@@ -235,16 +234,15 @@ class SettingsViewModel(
     }
 
     fun retryInstallAfterPermission() {
-        val state = _updateState.value
-        val (version, apkPath) =
-            when (state) {
-                is UpdateState.ReadyToInstall -> state.version to state.apkPath
-                is UpdateState.PermissionRequired -> state.version to state.apkPath
+        val download =
+            when (val state = _updateState.value) {
+                is UpdateState.ReadyToInstall -> state.download
+                is UpdateState.PermissionRequired -> state.download
                 else -> return
             }
 
         viewModelScope.launch {
-            beginInstall(version, apkPath)
+            beginInstall(download)
         }
     }
 
@@ -311,33 +309,13 @@ class SettingsViewModel(
                     delay(DOWNLOAD_POLL_INTERVAL_MS)
                 }
                 is DownloadStatus.Succeeded -> {
-                    _updateState.value = UpdateState.Verifying(available.version)
-                    val verifyResult =
-                        try {
-                            appUpdater.verifyDownloadedApk(
-                                apkPath = status.apkPath,
-                                update = available.toUpdateAvailable(),
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            _updateState.value = UpdateState.Error(updaterErrorMessage(e))
-                            return
+                    val download =
+                        PendingUpdateDownload(downloadId, status.apkPath, available.toUpdateAvailable())
+                    _updateState.value =
+                        when (val result = verifyDownload(download)) {
+                            is VerificationResult.Failed -> UpdateState.Error(result.message)
+                            is VerificationResult.Success -> UpdateState.ReadyToInstall(download)
                         }
-
-                    when (verifyResult) {
-                        is VerificationResult.Failed -> {
-                            appUpdater.forgetPendingDownload(downloadId)
-                            _updateState.value = UpdateState.Error(verifyResult.message)
-                        }
-                        is VerificationResult.Success -> {
-                            _updateState.value =
-                                UpdateState.ReadyToInstall(
-                                    version = available.version,
-                                    apkPath = verifyResult.apkPath,
-                                )
-                        }
-                    }
                     return
                 }
                 is DownloadStatus.Failed -> {
@@ -349,30 +327,50 @@ class SettingsViewModel(
         }
     }
 
-    private suspend fun beginInstall(
-        version: String,
-        apkPath: String,
-    ) {
+    /** An error while checking counts as a failed check, so that nothing unchecked gets installed. */
+    private suspend fun verifyDownload(download: PendingUpdateDownload): VerificationResult {
+        _updateState.value = UpdateState.Verifying(download.update.latestVersion)
+        val result =
+            try {
+                appUpdater.verifyDownloadedApk(download.apkPath, download.update)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Unable to check the downloaded update", e)
+                VerificationResult.Failed(updaterErrorMessage(e))
+            }
+        if (result is VerificationResult.Failed) appUpdater.forgetPendingDownload(download.downloadId)
+        return result
+    }
+
+    private suspend fun beginInstall(download: PendingUpdateDownload) {
         try {
             if (!appUpdater.canRequestPackageInstalls()) {
-                _updateState.value = UpdateState.PermissionRequired(version, apkPath)
+                _updateState.value = UpdateState.PermissionRequired(download)
                 return
             }
 
-            val installIntent = appUpdater.createInstallIntent(apkPath)
+            // On Android 10 and older other apps can reach the file, so check it again before it is used.
+            if (verifyDownload(download) is VerificationResult.Failed) {
+                _updateState.value = download.update.toAvailableState()
+                _settingsEvents.emit(
+                    SettingsEvent.ShowToastError(resourceProvider.getString(R.string.error_update_file_changed)),
+                )
+                return
+            }
+
+            _updateState.value = UpdateState.Installing(download)
+            val installIntent = appUpdater.createInstallIntent(download.apkPath)
             if (installIntent == null) {
-                _updateState.value = UpdateState.ReadyToInstall(version, apkPath)
                 onInstallerLaunchFailed()
-                return
+            } else {
+                _settingsEvents.emit(SettingsEvent.LaunchIntent(installIntent))
             }
-
-            _updateState.value = UpdateState.Installing(version, apkPath)
-            _settingsEvents.emit(SettingsEvent.LaunchIntent(installIntent))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Unable to launch update installer", e)
-            _updateState.value = UpdateState.ReadyToInstall(version, apkPath)
+            _updateState.value = UpdateState.ReadyToInstall(download)
             onInstallerLaunchFailed()
         }
     }
@@ -451,18 +449,15 @@ sealed class UpdateState {
     ) : UpdateState()
 
     data class ReadyToInstall(
-        val version: String,
-        val apkPath: String,
+        val download: PendingUpdateDownload,
     ) : UpdateState()
 
     data class PermissionRequired(
-        val version: String,
-        val apkPath: String,
+        val download: PendingUpdateDownload,
     ) : UpdateState()
 
     data class Installing(
-        val version: String,
-        val apkPath: String,
+        val download: PendingUpdateDownload,
     ) : UpdateState()
 
     data class Error(

@@ -54,10 +54,11 @@ import com.kingpaging.qwelcome.ui.components.NeonDropdownMenuBox
 import com.kingpaging.qwelcome.ui.components.NeonOutlinedField
 import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
+import com.kingpaging.qwelcome.ui.theme.WifiDetailStyle
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.delay
 
-private const val OUTER_SPACE_HINT_DELAY_MILLIS = 700L
+private const val SPACE_HINT_DELAY_MILLIS = 700L
 
 @Composable
 internal fun CustomerFormFields(
@@ -155,6 +156,8 @@ private fun CustomerContactFields(
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
+                // A keyboard may replace a rare name with a common word.
+                autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
             ),
         keyboardActions = KeyboardActions(onNext = { focusTargets.customerPhone.focusRequester.requestFocus() }),
@@ -195,11 +198,18 @@ private fun WifiCredentialFields(
 ) {
     val focusManager = LocalFocusManager.current
     var ssidFocused by remember { mutableStateOf(false) }
-    val showOuterSpaceHint =
-        rememberOuterSpaceHint(uiState.ssid, uiState.ssidHasOuterSpace, ssidFocused, focusTargets.ssid)
+    val spaceHint =
+        rememberSpaceHint(
+            value = uiState.ssid,
+            hasHiddenCharacter = uiState.ssidHasHiddenCharacter,
+            hasOuterSpace = uiState.ssidHasOuterSpace,
+            isFocused = ssidFocused,
+            target = focusTargets.ssid,
+        )
     NeonOutlinedField(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
+        textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
                 autoCorrectEnabled = false,
@@ -215,7 +225,7 @@ private fun WifiCredentialFields(
         supportingText =
             when {
                 uiState.ssidError != null -> ({ Text(uiState.ssidError) })
-                showOuterSpaceHint -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
+                spaceHint != null -> ({ Text(stringResource(spaceHint)) })
                 else -> null
             },
         modifier =
@@ -245,11 +255,18 @@ private fun WifiPasswordField(
 ) {
     val focusManager = LocalFocusManager.current
     var passwordFocused by remember { mutableStateOf(false) }
-    val showOuterSpaceHint =
-        rememberOuterSpaceHint(uiState.password, uiState.passwordHasOuterSpace, passwordFocused, focusTargets.password)
+    val spaceHint =
+        rememberSpaceHint(
+            value = uiState.password,
+            hasHiddenCharacter = uiState.passwordHasHiddenCharacter,
+            hasOuterSpace = uiState.passwordHasOuterSpace,
+            isFocused = passwordFocused,
+            target = focusTargets.password,
+        )
     NeonOutlinedField(
         value = if (uiState.isOpenNetwork) "" else uiState.password,
         onValueChange = onPasswordChanged,
+        textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = KeyboardType.Password,
@@ -264,7 +281,7 @@ private fun WifiPasswordField(
             when {
                 uiState.isOpenNetwork -> ({ Text(stringResource(R.string.hint_password_disabled)) })
                 uiState.passwordError != null -> ({ Text(uiState.passwordError) })
-                showOuterSpaceHint -> ({ Text(stringResource(R.string.intake_outer_space_hint)) })
+                spaceHint != null -> ({ Text(stringResource(spaceHint)) })
                 else -> null
             },
         visualTransformation =
@@ -296,30 +313,39 @@ private fun WifiPasswordField(
 }
 
 /**
- * Whether to point out a space at either end of [value]. It waits for a short pause, so the space
- * before the next word does not make the line blink. Then it scrolls the line into view, because
- * SMS can be tapped while the button bar still covers it.
+ * The hint about spaces and hidden characters in [value], if it is time to show one. It waits for a
+ * short pause, so the space before the next word does not make the line blink. Then it scrolls the
+ * line into view, because SMS can be tapped while the button bar still covers it.
  */
 @Composable
-private fun rememberOuterSpaceHint(
+@StringRes
+private fun rememberSpaceHint(
     value: String,
+    hasHiddenCharacter: Boolean,
     hasOuterSpace: Boolean,
     isFocused: Boolean,
     target: FormFieldFocusTarget,
-): Boolean {
+): Int? {
+    val hint =
+        when {
+            // First, because at an end of the value it can look like a space as well.
+            hasHiddenCharacter -> R.string.intake_hidden_character_hint
+            hasOuterSpace -> R.string.intake_outer_space_hint
+            else -> null
+        }
     var hasPaused by remember { mutableStateOf(false) }
-    LaunchedEffect(value, hasOuterSpace) {
-        if (hasOuterSpace && !hasPaused) delay(OUTER_SPACE_HINT_DELAY_MILLIS)
-        hasPaused = hasOuterSpace
+    LaunchedEffect(value, hint) {
+        if (hint != null && !hasPaused) delay(SPACE_HINT_DELAY_MILLIS)
+        hasPaused = hint != null
     }
-    val isVisible = hasOuterSpace && hasPaused
+    val isVisible = hint != null && hasPaused
     LaunchedEffect(isVisible) {
         if (isVisible && isFocused) {
             withFrameNanos { }
             target.bringIntoViewRequester.bringIntoView()
         }
     }
-    return isVisible
+    return hint.takeIf { isVisible }
 }
 
 @Composable

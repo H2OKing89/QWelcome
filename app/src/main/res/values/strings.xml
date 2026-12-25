@@ -17,6 +17,7 @@
     <string name="error_password_too_short">Password must be at least 8 characters</string>
     <string name="error_password_partial">Password must be at least 8 characters (%1$d/8)</string>
     <string name="error_password_too_long">Password cannot exceed 63 characters</string>
+    <string name="error_wifi_more_than_one_line">Pasted text has more than one line or column</string>
     <string name="error_account_empty">Account number is required</string>
 
     <!-- Toast messages -->
@@ -53,7 +54,7 @@
     <string name="error_import_invalid_backup_format">Invalid backup format: %1$s</string>
 
     <!-- Export screen -->
-    <string name="toast_failed_save_file">Failed to save file: %1$s</string>
+    <string name="toast_failed_save_file">The file was not saved. Try again or choose another place.</string>
     <string name="toast_type_copied">%1$s copied to clipboard</string>
     <string name="toast_type_saved">%1$s saved to file</string>
     <string name="chooser_share_type">Share %1$s</string>
@@ -71,8 +72,6 @@
     <string name="toast_failed_create_temp">Failed to create temporary file</string>
     <string name="toast_failed_share">Failed to share: %1$s</string>
     <string name="chooser_share_wifi_qr">Share WiFi QR Code</string>
-    <string name="title_save_qr_warning">Save WiFi QR code?</string>
-    <string name="action_save_anyway">Save Anyway</string>
 
     <!-- Template list -->
     <string name="toast_template_created">Created: %1$s</string>
@@ -172,7 +171,8 @@
     <string name="action_paste_from_clipboard">Paste from Clipboard</string>
     <string name="content_desc_error">Error</string>
     <string name="title_ready_to_import">Ready to Import</string>
-    <string name="text_import_overwrite_warning">The backup contains the following data. This will overwrite any existing data with the same name.</string>
+    <string name="text_import_review_template_pack">The templates in this file are added. A template you already have is replaced by the version in this file. Nothing else is deleted.</string>
+    <string name="text_import_review_full_backup">The templates in this file are added. A template you already have is replaced by the version in this file. Your profile and the message in use are replaced too. Nothing else is deleted.</string>
     <string name="label_backup_type">Backup Type</string>
     <string name="label_template_count">Template Count</string>
     <string name="label_tech_profile">Tech Profile</string>
@@ -186,14 +186,15 @@
     <string name="content_desc_confirm_import">Confirm import</string>
     <string name="content_desc_success">Success</string>
     <string name="title_import_complete">Import Complete!</string>
-    <string name="text_import_complete_description">Your data has been successfully restored.</string>
+    <string name="text_import_complete_template_pack">Your templates are ready to use.</string>
+    <string name="text_import_complete_full_backup">Your data has been successfully restored.</string>
 
     <!-- Export screen -->
     <string name="title_export">Export</string>
     <string name="text_export_description">Share your templates with teammates or create a personal backup.</string>
     <string name="header_export_options">Export Options</string>
     <string name="text_export_template_pack_description">Share templates with your team. Does NOT include your personal signature info.</string>
-    <string name="text_export_full_backup_description">Export everything including your tech profile. Use for personal backup/restore.</string>
+    <string name="text_export_full_backup_description">Your templates, your profile and the message in use. Privacy settings stay on each phone.</string>
     <string name="status_export_ready">%1$s Ready (%2$s)</string>
     <string name="content_desc_save_to_file">Save to file</string>
     <string name="action_save_to_file">Save to File</string>
@@ -315,8 +316,7 @@
     <string name="content_desc_check_updates">Check for updates</string>
     <string name="status_checking_updates">Checking&#8230;</string>
     <string name="action_check_updates">Check for Updates</string>
-    <string name="content_desc_view_github">View on GitHub</string>
-    <string name="action_view_github">View on GitHub</string>
+    <string name="action_open_release_page">Release notes and download</string>
     <string name="error_update_install_unavailable">Android installer is unavailable on this device</string>
     <string name="toast_settings_unavailable">Unable to open system settings</string>
 
@@ -356,11 +356,14 @@
         <item quantity="one">Successfully imported %1$d template</item>
         <item quantity="other">Successfully imported %1$d templates</item>
     </plurals>
+    <plurals name="import_success_with_profile">
+        <item quantity="one">%1$d template and your profile were imported</item>
+        <item quantity="other">%1$d templates and your profile were imported</item>
+    </plurals>
     <plurals name="import_conflicts">
         <item quantity="one">%1$d template will be replaced</item>
         <item quantity="other">%1$d templates will be replaced</item>
     </plurals>
-    <string name="import_success_with_profile"> and tech profile</string>
 
     <!-- Open Network / QR labels -->
     <string name="label_open_no_password">Open (No Password)</string>

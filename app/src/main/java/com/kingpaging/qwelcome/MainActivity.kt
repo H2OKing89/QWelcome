@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         // The form shows a customer's Wi-Fi password, so keep it off the card in Recents.
-        // Screenshots stay under the user's control through screen capture protection.
+        // Screenshots stay under the user's control, see ScreenCaptureProtection.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
@@ -72,7 +73,7 @@ class MainActivity : ComponentActivity() {
                     StartupRecoveryScreen(
                         state = startupState,
                         onRetry = startup::retry,
-                        onContinueWithoutTemplates = startup::continueWithoutLegacyTemplates,
+                        onStartWithDefaults = startup::startWithDefaultSettings,
                     )
                 }
                 return@setContent
@@ -89,17 +90,7 @@ class MainActivity : ComponentActivity() {
                 viewModel(
                     factory = appViewModelFactory,
                 )
-            val privacySettings by settingsViewModel.privacySettings.collectAsStateWithLifecycle()
-            LaunchedEffect(privacySettings?.screenCaptureProtectionEnabled) {
-                if (privacySettings?.screenCaptureProtectionEnabled == true) {
-                    window.setFlags(
-                        WindowManager.LayoutParams.FLAG_SECURE,
-                        WindowManager.LayoutParams.FLAG_SECURE,
-                    )
-                } else if (privacySettings != null) {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
+            ScreenCaptureProtection(settingsViewModel, customerIntakeViewModel)
 
             // Navigation controller for Jetpack Navigation Compose
             val navController = rememberNavController()
@@ -138,6 +129,30 @@ class MainActivity : ComponentActivity() {
                         appContainer = appContainer,
                     )
                 }
+            }
+        }
+    }
+
+    /**
+     * Blocks pictures of the app when the setting asks for it. Before Android 13 the card in Recents is
+     * such a picture too, so a form with customer details blocks them as well. That cannot wait until
+     * the app is left, because Android takes the picture for the card before it tells the app.
+     */
+    @Composable
+    private fun ScreenCaptureProtection(
+        settingsViewModel: SettingsViewModel,
+        customerIntakeViewModel: CustomerIntakeViewModel,
+    ) {
+        val privacySettings by settingsViewModel.privacySettings.collectAsStateWithLifecycle()
+        val form = customerIntakeViewModel.uiState.collectAsStateWithLifecycle()
+        val hasCustomerData by remember(form) { derivedStateOf { form.value.hasCustomerData } }
+        val switchedOn = privacySettings?.screenCaptureProtectionEnabled
+        val hidesForm = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && hasCustomerData
+        LaunchedEffect(switchedOn, hidesForm) {
+            if (switchedOn == true || hidesForm) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else if (switchedOn != null) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
         }
     }

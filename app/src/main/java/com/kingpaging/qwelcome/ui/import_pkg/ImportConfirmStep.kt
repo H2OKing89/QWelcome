@@ -2,6 +2,7 @@
 
 package com.kingpaging.qwelcome.ui.import_pkg
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -42,21 +43,8 @@ internal fun ImportConfirmStep(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.title_ready_to_import), style = MaterialTheme.typography.titleLarge)
-        ImportValidationSummary(validationResult)
+        NeonPanel { ImportValidationDetails(validationResult) }
         ImportConfirmationActions(isLoading, onConfirm, onCancel)
-    }
-}
-
-@Composable
-private fun ImportValidationSummary(validationResult: ImportValidationResult) {
-    NeonPanel {
-        Text(
-            stringResource(R.string.text_import_overwrite_warning),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        ImportValidationDetails(validationResult)
     }
 }
 
@@ -75,7 +63,20 @@ private fun ImportValidationDetails(validationResult: ImportValidationResult) {
 }
 
 @Composable
+private fun ImportReviewText(
+    @StringRes textRes: Int,
+) {
+    Text(
+        stringResource(textRes),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+}
+
+@Composable
 private fun ImportTemplatePackDetails(result: ImportValidationResult.ValidTemplatePack) {
+    ImportReviewText(R.string.text_import_review_template_pack)
     InfoRow(stringResource(R.string.label_backup_type), stringResource(R.string.export_type_template_pack))
     InfoRow(
         stringResource(R.string.label_template_count),
@@ -89,6 +90,7 @@ private fun ImportTemplatePackDetails(result: ImportValidationResult.ValidTempla
 
 @Composable
 private fun ImportFullBackupDetails(result: ImportValidationResult.ValidFullBackup) {
+    ImportReviewText(R.string.text_import_review_full_backup)
     InfoRow(stringResource(R.string.label_backup_type), stringResource(R.string.export_type_full_backup))
     InfoRow(
         stringResource(R.string.label_template_count),

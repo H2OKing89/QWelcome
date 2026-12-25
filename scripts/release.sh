@@ -4,7 +4,7 @@
 #
 # GitLab runs this for every vX.Y.Z tag (jobs "release" and "publish" in .gitlab-ci.yml):
 #   scripts/release.sh check     tag, version, changelog and secrets are right
-#   scripts/release.sh build     signed APK in release/, signed with the known key
+#   scripts/release.sh build     signed APK in release/, signed with the known key, and the mapping file for it
 #   scripts/release.sh publish   GitHub release with that APK
 #
 # The app is published on GitHub because every installed phone looks for updates there.
@@ -91,6 +91,8 @@ build() {
 
     mkdir -p release
     cp app/build/outputs/apk/release/app-release.apk "$APK"
+    # Turns the shortened names in a crash report back into readable ones. It stays in GitLab.
+    gzip -9 <app/build/outputs/mapping/release/mapping.txt >"release/mapping-$TAG.txt.gz"
     tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
     certificates=$("$tools/apksigner" verify --print-certs "$APK")
     grep -Fq "Signer #1 certificate SHA-256 digest: $SIGNING_CERTIFICATE" <<<"$certificates" ||
@@ -168,8 +170,8 @@ $(changelog)
 
 ### Installation
 1. Download \`$(basename "$APK")\`
-2. Enable "Install from unknown sources" on your Android device
-3. Install the APK
+2. Open the file. If Android asks, allow your browser or file app to install unknown apps, then go back
+3. Tap **Install**
 EOF
 }
 

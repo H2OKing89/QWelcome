@@ -75,7 +75,7 @@ Navigation routes are type-safe Kotlin serialization types in `navigation/Routes
 
 `SettingsStore` is the single wrapper around the `user_preferences.pb` Proto DataStore document. The schema in `proto/src/main/proto/user_preferences.proto` contains privacy settings, technician profile, user templates, active-template selection, recent share targets, and template recency data.
 
-On first use, `PreferencesToProtoMigration` migrates the legacy preferences store into Proto DataStore. `StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. A malformed legacy template payload opens a recovery screen with retry, recovery-copy export, and an explicit confirmation to continue without old templates. That recovery atomically archives the original JSON in legacy preferences before removing active template keys; the technician profile still migrates.
+`StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. If it fails, a recovery screen offers to try again. Only when the content of the file is damaged (`CorruptionException`), it also offers, with a confirmation, to start with default settings: the damaged file stays beside the new one as `user_preferences.damaged.pb`, and screen capture protection is on. `UserPreferencesSerializer` reads all bytes before it parses them, so a failed read of a healthy file never counts as damage.
 
 Template rules are enforced at the data boundary:
 
@@ -90,7 +90,7 @@ Template rules are enforced at the data boundary:
 
 `QrCodeImageService` owns bitmap lifetimes, gallery output, and immutable shared QR files. QR cache entries expire after 24 hours rather than being overwritten or deleted on every startup. The updater stores pending download metadata atomically outside Android backup, re-verifies restored downloads, and retains the verified APK when the installer is cancelled.
 
-The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is retained. CI runs device tests on APIs 28, 30, and 36. Debug and smoke builds use their own application IDs, so they install beside the release app. A debug-signed `smoke` build type inherits release R8/resource shrinking; `-PtestBuildType=smoke` selects its instrumentation target. Smoke tests exercise typed routes and real Proto/JSON backup restoration; QR tests decode actual generated PNGs using a test-only decoder.
+The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is retained. GitLab compiles the device tests but does not run them, see [Device Tests](TROUBLESHOOTING.md#device-tests). Debug and smoke builds use their own application IDs, so they install beside the release app. A debug-signed `smoke` build type inherits release R8/resource shrinking; `-PtestBuildType=smoke` selects its instrumentation target. Smoke tests exercise typed routes and real Proto/JSON backup restoration; QR tests decode actual generated PNGs using a test-only decoder.
 
 ## Adding a Feature
 

@@ -11,7 +11,6 @@
     <ID>LongMethod:ImportViewModel.kt:ImportViewModel$fun onImportConfirmed</ID>
     <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
     <ID>LongMethod:QrCodeBottomSheet.kt:@Composable fun QrCodeBottomSheet</ID>
-    <ID>LongMethod:SettingsViewModel.kt:SettingsViewModel$private suspend fun monitorDownload</ID>
     <ID>LongMethod:TemplateCard.kt:@Suppress("FunctionNaming", "LongParameterList") @Composable private fun TemplateCardHeader</ID>
     <ID>LongMethod:TemplateVariablesSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TemplateVariablesSheet</ID>
     <ID>MagicNumber:CustomerIntakeViewModel.kt:CustomerIntakeViewModel.Companion$10</ID>
@@ -28,7 +27,6 @@
     <ID>MagicNumber:SoundManager.kt:SoundManager$50</ID>
     <ID>MagicNumber:Template.kt:Template.Companion$8</ID>
     <ID>MagicNumber:UpdateChecker.kt:UpdateChecker$10_000</ID>
-    <ID>MaxLineLength:PreferencesToProtoMigration.kt:PreferencesToProtoMigration$"Template migration failed; preserving legacy preferences for manual recovery. JSON length: ${e.rawTemplatesJson.length}"</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportFullBackup: ExportResult</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportTemplatePack: ExportResult</ID>
     <ID>ReturnCount:ExportViewModel.kt:ExportViewModel$private fun resolveRecentShareTarget: RecentShareTargetUi?</ID>
@@ -63,7 +61,6 @@
     <ID>WildcardImport:GradientHeader.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:MessageTemplateTest.kt:import org.junit.Assert.*</ID>
     <ID>WildcardImport:PhoneUtilsTest.kt:import org.junit.Assert.*</ID>
-    <ID>WildcardImport:QrCodeBottomSheet.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:QrCodeBottomSheet.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:QrCodeBottomSheet.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:WifiQrGeneratorTest.kt:import org.junit.Assert.*</ID>

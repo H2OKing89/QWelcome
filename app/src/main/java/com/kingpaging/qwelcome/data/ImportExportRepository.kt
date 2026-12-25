@@ -4,6 +4,7 @@ import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 private const val BYTES_PER_MB = 1024L * 1024L
@@ -30,12 +31,14 @@ class ImportExportRepository(
     resourceProvider: ResourceProvider,
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    @OptIn(ExperimentalSerializationApi::class)
     private val json =
         Json {
             ignoreUnknownKeys = true // Forward compatibility
             isLenient = true // Tolerates trailing commas, unquoted strings (clipboard UX)
             prettyPrint = true // Human readable for sharing
             encodeDefaults = true // Include default values
+            exceptionsWithDebugInfo = false // Errors are shown and logged; pasted text may be a customer message
         }
 
     private val exportService =

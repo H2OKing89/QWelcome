@@ -59,7 +59,7 @@ internal data class QrCodeNetworkDetails(
 }
 
 internal data class QrCodeSheetActions(
-    val onRequestSave: () -> Unit,
+    val onSave: () -> Unit,
     val onShare: () -> Unit,
     val onPrint: () -> Unit = {},
 )
@@ -103,6 +103,10 @@ internal fun ColumnScope.QrCodeSheetContent(
     Spacer(Modifier.height(12.dp))
     QrCodeSecuritySummary(network)
     Spacer(Modifier.height(16.dp))
+    if (network.effectiveSecurityType != WifiQrGenerator.SecurityType.OPEN) {
+        QrCodePasswordNote()
+        Spacer(Modifier.height(8.dp))
+    }
     QrCodeActionRow(isSaving, isSharing, isPrinting, actions)
     Spacer(Modifier.height(8.dp))
     QrPrintAction(isPrinting, !isSaving && !isSharing && !isPrinting, actions.onPrint)
@@ -195,6 +199,17 @@ private fun QrCodeSecuritySummary(network: QrCodeNetworkDetails) {
     )
 }
 
+/** Always there instead of a question at every save, which would soon be tapped away unread. */
+@Composable
+private fun QrCodePasswordNote() {
+    Text(
+        text = stringResource(R.string.strings_qr_artwork_password_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
 @Composable
 private fun QrCodeActionRow(
     isSaving: Boolean,
@@ -205,7 +220,7 @@ private fun QrCodeActionRow(
     val enabled = !isSaving && !isSharing && !isPrinting
     if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QrSaveAction(isSaving, enabled, actions.onRequestSave, Modifier.fillMaxWidth())
+            QrSaveAction(isSaving, enabled, actions.onSave, Modifier.fillMaxWidth())
             QrShareAction(isSharing, enabled, actions.onShare, Modifier.fillMaxWidth())
         }
     } else {
@@ -213,7 +228,7 @@ private fun QrCodeActionRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            QrSaveAction(isSaving, enabled, actions.onRequestSave, Modifier.weight(1f))
+            QrSaveAction(isSaving, enabled, actions.onSave, Modifier.weight(1f))
             QrShareAction(isSharing, enabled, actions.onShare, Modifier.weight(1f))
         }
     }
@@ -249,11 +264,11 @@ private fun QrPrintAction(
 private fun QrSaveAction(
     isSaving: Boolean,
     enabled: Boolean,
-    onRequestSave: () -> Unit,
+    onSave: () -> Unit,
     modifier: Modifier,
 ) {
     NeonCyanButton(
-        onClick = onRequestSave,
+        onClick = onSave,
         enabled = enabled,
         modifier = modifier,
     ) {
@@ -261,7 +276,7 @@ private fun QrSaveAction(
             CircularProgressIndicator(
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.primary,
             )
         } else {
             Icon(

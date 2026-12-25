@@ -41,8 +41,11 @@
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
+        <!-- singleTop: after the installer's Open button, Android 13 and older would otherwise put a second,
+             empty form on top when the home screen icon is tapped. -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.QWelcome.Splash">

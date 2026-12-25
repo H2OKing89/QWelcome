@@ -16,6 +16,9 @@ import com.kingpaging.qwelcome.util.SystemTimeProvider
 import com.kingpaging.qwelcome.util.TimeProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.util.WifiValidationRules
+import com.kingpaging.qwelcome.util.hasLineBreak
+import com.kingpaging.qwelcome.util.onOneLine
+import com.kingpaging.qwelcome.util.withoutOuterLineBreaks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -76,6 +79,9 @@ class CustomerIntakeViewModel(
         // still appear. A name or account number is just cut. Android gets the saved form in one
         // message, and an endless paste would close the app.
         private const val MAX_FIELD_LENGTH = 256
+
+        // Names the app, because New customer finds its own message on the clipboard by this label.
+        private const val MESSAGE_CLIP_LABEL = "Hello by QKing customer message"
 
         // Regex for stripping non-digits from phone numbers - reused to avoid allocation
         private val NON_DIGIT_REGEX = Regex("\\D")
@@ -222,6 +228,16 @@ class CustomerIntakeViewModel(
     }
 
     /**
+     * Starts the next customer, and takes a copied message of the last one off the clipboard, where it
+     * could be pasted to the wrong person. The privacy limit cannot do that: Android keeps the
+     * clipboard from apps in the background. Returns the token for [undoClearForm].
+     */
+    fun onNewCustomerClicked(navigator: Navigator): Long? {
+        navigator.clearFromClipboard(MESSAGE_CLIP_LABEL)
+        return clearFormWithUndo()
+    }
+
+    /**
      * Clears the form and keeps one copy for [undoClearForm].
      *
      * Returns null when there was nothing to clear. An earlier copy then stays available, so a
@@ -268,24 +284,25 @@ class CustomerIntakeViewModel(
     }
 
     fun onCustomerNameChanged(name: String) {
-        _uiState.update { it.copy(customerName = name.take(MAX_FIELD_LENGTH), customerNameError = null) }
+        val value = name.onOneLine().take(MAX_FIELD_LENGTH)
+        _uiState.update { it.copy(customerName = value, customerNameError = null) }
         onFormEdited()
     }
 
     fun onCustomerPhoneChanged(phone: String) {
-        val value = phone.take(MAX_FIELD_LENGTH)
+        val value = phone.onOneLine().take(MAX_FIELD_LENGTH)
         _uiState.update { it.copy(customerPhone = value, customerPhoneError = livePhoneError(value)) }
         onFormEdited()
     }
 
     fun onSsidChanged(ssid: String) {
-        val value = ssid.take(MAX_FIELD_LENGTH)
+        val value = ssid.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
         updateState { it.copy(ssid = value, ssidError = liveSsidError(value)) }
         onFormEdited()
     }
 
     fun onPasswordChanged(password: String) {
-        val value = password.take(MAX_FIELD_LENGTH)
+        val value = password.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
         updateState { it.copy(password = value, passwordError = livePasswordError(value)) }
         onFormEdited()
     }
@@ -297,9 +314,8 @@ class CustomerIntakeViewModel(
     }
 
     fun onAccountNumberChanged(accountNumber: String) {
-        _uiState.update {
-            it.copy(accountNumber = accountNumber.take(MAX_FIELD_LENGTH), accountNumberError = null)
-        }
+        val value = accountNumber.onOneLine().take(MAX_FIELD_LENGTH)
+        _uiState.update { it.copy(accountNumber = value, accountNumberError = null) }
         onFormEdited()
     }
 
@@ -316,7 +332,7 @@ class CustomerIntakeViewModel(
     private fun livePasswordError(password: String): String? =
         when {
             password.isEmpty() -> null
-            WifiValidationRules.isPasswordTooShort(password) ->
+            WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak() ->
                 resourceProvider.getString(R.string.error_password_partial, password.length)
             else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
         }
@@ -436,15 +452,19 @@ class CustomerIntakeViewModel(
             navigator.shareText(message)
         }
 
-    fun onCopyClicked(navigator: Navigator) =
-        launchMessageAction(handoff = null, requirePhone = false) { _, message ->
-            if (navigator.copyToClipboard("Customer Message", message)) {
+    fun onCopyClicked(navigator: Navigator): Job {
+        val tappedFormNumber = _formNumber.value
+        return launchMessageAction(handoff = null, requirePhone = false) { _, message ->
+            // New customer has cleared the clipboard since the tap, so the last message must not follow.
+            if (_formNumber.value != tappedFormNumber) return@launchMessageAction
+            if (navigator.copyToClipboard(MESSAGE_CLIP_LABEL, message)) {
                 _uiEvent.emit(UiEvent.CopySuccess)
             } else {
                 _uiEvent.emit(UiEvent.ActionFailed)
                 _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copy_failed)))
             }
         }
+    }
 
     private fun launchMessageAction(
         handoff: Handoff?,

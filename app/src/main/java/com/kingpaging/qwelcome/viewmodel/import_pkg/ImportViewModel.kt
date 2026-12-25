@@ -24,7 +24,9 @@ sealed class ImportStep {
         val validationResult: ImportValidationResult,
     ) : ImportStep()
 
-    object Complete : ImportStep()
+    data class Complete(
+        val profileImported: Boolean,
+    ) : ImportStep()
 }
 
 data class ImportUiState(
@@ -145,7 +147,12 @@ class ImportViewModel(
 
                     when (applyResult) {
                         is ImportApplyResult.Success -> {
-                            _uiState.update { it.copy(isImporting = false, step = ImportStep.Complete) }
+                            _uiState.update {
+                                it.copy(
+                                    isImporting = false,
+                                    step = ImportStep.Complete(profileImported = applyResult.techProfileImported),
+                                )
+                            }
                             _events.emit(
                                 ImportEvent.ImportSuccess(
                                     templatesImported = applyResult.templatesImported,

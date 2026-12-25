@@ -9,10 +9,12 @@
     <string name="settings_updates_current_description">You\'re using the latest available version.</string>
     <string name="settings_updates_available_description">A newer version is ready to download (%1$s).</string>
     <string name="settings_updates_queued_description">Waiting for the download to start.</string>
+    <string name="settings_updates_come_back_hint">Come back here to install. You will not get a message when it is done.</string>
     <string name="settings_updates_verifying_description">Checking the downloaded update before installation.</string>
-    <string name="settings_updates_ready_description">The download is complete. Android will guide you through installation.</string>
+    <string name="settings_updates_ready_description">Version %1$s is ready. Installing closes the app and clears the customer on the form.</string>
     <string name="settings_updates_permission_title">Allow installation</string>
     <string name="settings_updates_installing_description">Finish installing in the Android installer.</string>
     <string name="settings_updates_error_title">Update needs attention</string>
+    <string name="error_update_file_changed">The downloaded file is missing or was changed. Download it again.</string>
     <string name="settings_updates_dismiss_action">Not now</string>
 </resources>

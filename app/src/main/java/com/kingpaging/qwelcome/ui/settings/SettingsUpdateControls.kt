@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
@@ -144,17 +144,17 @@ internal fun UpdateCheckForUpdateAction(
 }
 
 @Composable
-internal fun ProjectPageAction(onOpenProjectPage: () -> Unit) {
+internal fun ReleasePageAction(onOpenReleasePage: () -> Unit) {
     TextButton(
-        onClick = onOpenProjectPage,
+        onClick = onOpenReleasePage,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
-            Icons.Filled.Code,
+            Icons.AutoMirrored.Filled.OpenInNew,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.action_view_github))
+        Text(stringResource(R.string.action_open_release_page))
     }
 }

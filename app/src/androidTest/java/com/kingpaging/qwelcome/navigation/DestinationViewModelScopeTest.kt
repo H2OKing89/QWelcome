@@ -4,9 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -19,6 +24,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
+import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.UserPreferences
+import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
@@ -35,6 +43,9 @@ import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -48,12 +59,13 @@ class DestinationViewModelScopeTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
+    private lateinit var application: QWelcomeApplication
     private lateinit var appContainer: AppContainer
     private lateinit var navController: NavHostController
 
     @Before
     fun setUp() {
-        val application = ApplicationProvider.getApplicationContext<QWelcomeApplication>()
+        application = ApplicationProvider.getApplicationContext()
         appContainer = application.appContainer
 
         composeRule.setContent {
@@ -191,19 +203,165 @@ class DestinationViewModelScopeTest {
         assertCurrentDestination<Routes.TemplateList>()
     }
 
-    /** The leaving screen stays on top while it fades, so both taps land on the same arrow. */
+    @Test
+    fun backPressedTwiceWithoutTouch_leavesOneScreenOnly() {
+        navigateTo(Routes.TemplateList)
+        navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
+        pressTwiceWithoutTouch(BACK_ARROW)
+        assertCurrentDestination<Routes.TemplateList>()
+        pressTwiceWithoutTouch(BACK_ARROW)
+        assertCurrentDestination<Routes.Main>()
+
+        navigateTo(Routes.Settings)
+        navigateTo(Routes.Export)
+        pressTwiceWithoutTouch(BACK_ARROW)
+        assertCurrentDestination<Routes.Settings>()
+        navigateTo(Routes.Import)
+        pressTwiceWithoutTouch(BACK_ARROW)
+        assertCurrentDestination<Routes.Settings>()
+        pressTwiceWithoutTouch(BACK_ARROW)
+        assertCurrentDestination<Routes.Main>()
+    }
+
+    @Test
+    fun screensOpenedTwiceWithoutTouch_openOnce() {
+        pressTwiceWithoutTouch(SETTINGS_BUTTON)
+        assertCurrentDestination<Routes.Settings>()
+        returnToPreviousDestination()
+        assertCurrentDestination<Routes.Main>()
+
+        navigateTo(Routes.TemplateList)
+        pressTwiceWithoutTouch(NEW_TEMPLATE_BUTTON)
+        assertCurrentDestination<Routes.TemplateEditor>()
+        returnToPreviousDestination()
+        assertCurrentDestination<Routes.TemplateList>()
+    }
+
+    @Test
+    fun tapAfterBackFromTemplates_neverChangesTheMessageInUse() =
+        withTwoSavedTemplates {
+            for (delayMillis in TAP_DELAYS_MILLIS) {
+                navigateTo(Routes.TemplateList)
+                val otherCard = centerOfOtherTemplateCard()
+
+                pressBackAndTap(otherCard, delayMillis)
+
+                assertCurrentDestination<Routes.Main>()
+                assertEquals("tap $delayMillis ms after Back", TEMPLATE_IN_USE.id, activeTemplateId())
+            }
+        }
+
+    @Test
+    fun tapAfterBackFromSettings_neverOpensTheRowThatWasThere() {
+        for (delayMillis in TAP_DELAYS_MILLIS) {
+            navigateTo(Routes.Settings)
+            val templatesRow = composeRule.onNodeWithText(TEMPLATES_ROW).center()
+
+            pressBackAndTap(templatesRow, delayMillis)
+
+            assertCurrentDestination<Routes.Main>()
+        }
+    }
+
+    @Test
+    fun tapAfterBack_isIgnoredWhileTheScreensChangeAndThenWorksOnTheForm() {
+        val settingsButton = composeRule.onNodeWithContentDescription(SETTINGS_BUTTON).center()
+
+        navigateTo(Routes.TemplateList)
+        pressBackAndTap(settingsButton, delayMillis = 100L)
+        assertCurrentDestination<Routes.Main>()
+
+        navigateTo(Routes.TemplateList)
+        pressBackAndTap(settingsButton, delayMillis = 300L)
+        assertCurrentDestination<Routes.Settings>()
+    }
+
+    @Test
+    fun fingerLiftedAfterBack_doesNotChooseTheMessageUnderIt() =
+        withTwoSavedTemplates {
+            navigateTo(Routes.TemplateList)
+            val otherCard = centerOfOtherTemplateCard()
+
+            composeRule.mainClock.autoAdvance = false
+            composeRule.onRoot().performTouchInput { down(otherCard) }
+            pressBack()
+            composeRule.mainClock.advanceTimeBy(100L)
+            composeRule.onRoot().performTouchInput { up() }
+            composeRule.mainClock.autoAdvance = true
+            composeRule.waitForIdle()
+
+            assertCurrentDestination<Routes.Main>()
+            assertEquals(TEMPLATE_IN_USE.id, activeTemplateId())
+        }
+
+    private fun pressBackAndTap(
+        position: Offset,
+        delayMillis: Long,
+    ) {
+        composeRule.mainClock.autoAdvance = false
+        pressBack()
+        composeRule.mainClock.advanceTimeBy(delayMillis)
+        composeRule.onRoot().performTouchInput { click(position) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    private fun pressBack() = composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+
+    /** As TalkBack and keyboards do it. Touches would not get here twice, because a screen that was left ignores them. */
+    private fun pressTwiceWithoutTouch(contentDescription: String) {
+        val press =
+            composeRule
+                .onNodeWithContentDescription(contentDescription)
+                .fetchSemanticsNode()
+                .config[SemanticsActions.OnClick]
+                .action
+        composeRule.mainClock.autoAdvance = false
+        repeat(2) {
+            composeRule.runOnUiThread { checkNotNull(press)() }
+            composeRule.mainClock.advanceTimeBy(100L)
+        }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    /** Runs [test] with two messages and puts the settings of the test app back afterwards. */
+    private fun withTwoSavedTemplates(test: () -> Unit) {
+        val original = runBlocking { application.protoDataStore.data.first() }
+        try {
+            runBlocking {
+                application.protoDataStore.updateData { UserPreferences.getDefaultInstance() }
+                appContainer.settingsStore.saveTemplates(listOf(TEMPLATE_IN_USE, OTHER_TEMPLATE))
+                appContainer.settingsStore.setActiveTemplate(TEMPLATE_IN_USE.id)
+            }
+            test()
+        } finally {
+            runBlocking { application.protoDataStore.updateData { original } }
+        }
+    }
+
+    /** Asks with a write, because writes wait for each other: a choice that was just tapped is saved by then. */
+    private fun activeTemplateId(): String =
+        runBlocking { application.protoDataStore.updateData { it } }.activeTemplateId
+
+    /** The library reads the saved messages after it has opened. */
+    private fun centerOfOtherTemplateCard(): Offset {
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithContentDescription(OTHER_TEMPLATE_CARD).fetchSemanticsNodes().isNotEmpty()
+        }
+        return composeRule.onNodeWithContentDescription(OTHER_TEMPLATE_CARD).center()
+    }
+
+    private fun SemanticsNodeInteraction.center(): Offset = fetchSemanticsNode().boundsInRoot.center
+
+    /** The leaving screen stays on top while it fades, so both taps land at its arrow. */
     private fun tapBackArrowTwice() = tapTwice(BACK_ARROW, gapMillis = 100L)
 
     private fun tapTwice(
         contentDescription: String,
         gapMillis: Long,
     ) {
-        val position =
-            composeRule
-                .onNodeWithContentDescription(contentDescription)
-                .fetchSemanticsNode()
-                .boundsInRoot
-                .center
+        val position = composeRule.onNodeWithContentDescription(contentDescription).center()
         composeRule.mainClock.autoAdvance = false
         repeat(2) {
             composeRule.onRoot().performTouchInput { click(position) }
@@ -280,3 +438,11 @@ private const val ONE_FRAME_MILLIS = 16L
 private const val BACK_ARROW = "Back"
 private const val SETTINGS_BUTTON = "Settings"
 private const val NEW_TEMPLATE_BUTTON = "New template"
+private const val TEMPLATES_ROW = "Message templates"
+
+private val TAP_DELAYS_MILLIS = listOf(100L, 300L, 500L)
+private val TEMPLATE_IN_USE = savedTemplate("First message")
+private val OTHER_TEMPLATE = savedTemplate("Second message")
+private const val OTHER_TEMPLATE_CARD = "Use Second message"
+
+private fun savedTemplate(name: String) = Template.create(name, "Hello {{ customer_name }}, network {{ ssid }}.")

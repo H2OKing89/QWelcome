@@ -1,7 +1,10 @@
 package com.kingpaging.qwelcome.viewmodel.settings
 
+import android.database.sqlite.SQLiteFullException
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.AppUpdater
 import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
@@ -19,6 +22,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -30,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -52,7 +58,7 @@ class SettingsViewModelTest {
         every { mockStore.defaultTemplateContent } returns "Default content"
 
         fakeAppUpdater = FakeAppUpdater()
-        vm = SettingsViewModel(mockStore, fakeResourceProvider, fakeAppUpdater)
+        vm = viewModel(fakeAppUpdater)
     }
 
     @Test
@@ -348,7 +354,7 @@ class SettingsViewModelTest {
                 advanceUntilIdle()
 
                 val state = vm.updateState.value as UpdateState.ReadyToInstall
-                assertEquals("/tmp/app.apk", state.apkPath)
+                assertEquals("/tmp/app.apk", state.download.apkPath)
                 val event = awaitItem() as SettingsEvent.ShowToastError
                 assertEquals(
                     fakeResourceProvider.getString(R.string.error_update_install_unavailable),
@@ -398,7 +404,7 @@ class SettingsViewModelTest {
                 vm.onInstallerReturned()
 
                 val ready = vm.updateState.value as UpdateState.ReadyToInstall
-                assertEquals("/tmp/app.apk", ready.apkPath)
+                assertEquals("/tmp/app.apk", ready.download.apkPath)
                 vm.retryInstallAfterPermission()
                 assertTrue(awaitItem() is SettingsEvent.LaunchIntent)
             }
@@ -416,8 +422,62 @@ class SettingsViewModelTest {
 
                 vm.onInstallerLaunchFailed()
                 assertTrue(awaitItem() is SettingsEvent.ShowToastError)
-                assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).apkPath)
+                assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).download.apkPath)
             }
+        }
+
+    @Test
+    fun `update that fails the check is never offered for installation`() =
+        runTest {
+            prepareDownloadedUpdate(VerificationResult.Failed("check failed"))
+
+            assertEquals(UpdateState.Error("check failed"), vm.updateState.value)
+            vm.retryInstallAfterPermission()
+            advanceUntilIdle()
+            assertEquals(0, fakeAppUpdater.createInstallIntentCallCount)
+            assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
+        }
+
+    @Test
+    fun `file that changed after the check is not installed and can be downloaded again`() =
+        runTest {
+            prepareDownloadedUpdate()
+            fakeAppUpdater.verificationResult = VerificationResult.Failed("changed")
+
+            vm.settingsEvents.test {
+                vm.retryInstallAfterPermission()
+
+                assertTrue(awaitItem() is SettingsEvent.ShowToastError)
+                expectNoEvents()
+            }
+            assertEquals("3.0.0", (vm.updateState.value as UpdateState.Available).version)
+            assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
+        }
+
+    @Test
+    fun `file that cannot be read before installing is not installed`() =
+        runTest {
+            var readable = true
+            vm =
+                viewModel(
+                    object : AppUpdater by fakeAppUpdater {
+                        override suspend fun verifyDownloadedApk(
+                            apkPath: String,
+                            update: UpdateCheckResult.UpdateAvailable,
+                        ): VerificationResult =
+                            if (readable) VerificationResult.Success(apkPath) else throw IOException("unreadable")
+                    },
+                )
+            prepareDownloadedUpdate()
+            readable = false
+
+            vm.settingsEvents.test {
+                vm.retryInstallAfterPermission()
+
+                assertTrue(awaitItem() is SettingsEvent.ShowToastError)
+                expectNoEvents()
+            }
+            assertTrue(vm.updateState.value is UpdateState.Available)
         }
 
     @Test
@@ -434,7 +494,7 @@ class SettingsViewModelTest {
 
             assertEquals(0, fakeAppUpdater.enqueueCallCount)
             assertEquals(update, fakeAppUpdater.lastVerifiedUpdate)
-            assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).apkPath)
+            assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).download.apkPath)
             vm.restorePendingUpdate()
             assertEquals(1, fakeAppUpdater.restoredDownloadCount)
         }
@@ -475,11 +535,50 @@ class SettingsViewModelTest {
             assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
         }
 
-    private fun TestScope.prepareDownloadedUpdate() {
+    @Test
+    fun `any error while restoring a download is shown and does not close the app`() =
+        runTest {
+            listOf(SQLiteFullException("disk full"), UnsupportedOperationException("unknown")).forEach { error ->
+                vm =
+                    viewModel(
+                        object : AppUpdater by fakeAppUpdater {
+                            override suspend fun restorePendingDownload(currentVersionName: String) = throw error
+                        },
+                    )
+
+                vm.restorePendingUpdate()
+                advanceUntilIdle()
+
+                assertTrue("$error", vm.updateState.value is UpdateState.Error)
+            }
+        }
+
+    @Test
+    fun `leaving while a download is being restored is not an error`() =
+        runTest {
+            vm =
+                viewModel(
+                    object : AppUpdater by fakeAppUpdater {
+                        override suspend fun restorePendingDownload(currentVersionName: String) = awaitCancellation()
+                    },
+                )
+
+            vm.restorePendingUpdate()
+            vm.viewModelScope.cancel()
+            advanceUntilIdle()
+
+            assertEquals(UpdateState.Checking, vm.updateState.value)
+        }
+
+    private fun viewModel(appUpdater: AppUpdater) = SettingsViewModel(mockStore, fakeResourceProvider, appUpdater)
+
+    private fun TestScope.prepareDownloadedUpdate(
+        checkResult: VerificationResult = VerificationResult.Success("/tmp/app.apk"),
+    ) {
         fakeAppUpdater.checkForUpdateResult = availableUpdate()
         fakeAppUpdater.enqueueResult = DownloadEnqueueResult.Started(42L, "/tmp/app.apk")
         fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Succeeded("/tmp/app.apk"))
-        fakeAppUpdater.verificationResult = VerificationResult.Success("/tmp/app.apk")
+        fakeAppUpdater.verificationResult = checkResult
         vm.checkForUpdate()
         advanceUntilIdle()
         vm.startUpdateDownload()

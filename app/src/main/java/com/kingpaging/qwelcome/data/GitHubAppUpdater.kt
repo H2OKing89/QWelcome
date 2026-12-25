@@ -104,7 +104,9 @@ class GitHubAppUpdater internal constructor(
                         setMimeType(APK_MIME_TYPE)
                         setAllowedOverMetered(true)
                         setAllowedOverRoaming(false)
-                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        // Gone when the download is done: a tap on a finished one would open the file in
+                        // Android's installer without the check in this class.
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                         setDestinationInExternalFilesDir(
                             appContext,
                             Environment.DIRECTORY_DOWNLOADS,
@@ -264,7 +266,9 @@ class GitHubAppUpdater internal constructor(
             .apply {
                 setDataAndType(uri, APK_MIME_TYPE)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                putExtra(Intent.EXTRA_RETURN_RESULT, true)
+                // Android 10 and older close the app's whole task while replacing the app. The installer
+                // needs a task of its own to stay and say whether it worked.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }.takeIf { installIntent ->
                 installIntent.resolveActivity(appContext.packageManager) != null
             }
@@ -283,21 +287,23 @@ class GitHubAppUpdater internal constructor(
         return digest.digest().toHexLowercase()
     }
 
+    /**
+     * The old flag has to stay beside the new one: Android 9, 10 and the first builds of 13 read the
+     * certificates of a file only for GET_SIGNATURES. Without it signingInfo is null there, and the
+     * genuine update is refused like a foreign one.
+     */
     @Suppress("DEPRECATION")
     private fun getPackageArchiveInfo(apkPath: String): PackageInfo? {
         val pm = appContext.packageManager
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageArchiveInfo(
-                apkPath,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
-            )
+            pm.getPackageArchiveInfo(apkPath, PackageManager.PackageInfoFlags.of(flags.toLong()))
         } else {
-            val flags =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    PackageManager.GET_SIGNING_CERTIFICATES
-                } else {
-                    PackageManager.GET_SIGNATURES
-                }
             pm.getPackageArchiveInfo(apkPath, flags)
         }
     }

@@ -83,6 +83,12 @@ val CyberTypography =
             ),
     )
 
+/**
+ * For Wi-Fi names and passwords, which are compared with the router label sign by sign. In the phone's
+ * fixed-width font I, l and 1 look different, and "fi" is not joined into one sign.
+ */
+val WifiDetailStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 18.sp, lineHeight = 24.sp)
+
 /** Kept as a stable entry point for callers; both modes use crisp, shadow-free type. */
 @Suppress("UNUSED_PARAMETER")
 @Composable

@@ -28,5 +28,6 @@ app/google-services.json
 *.keystore
 *.jks
 
-# Claude Code local settings (machine-specific)
+# Claude Code: local settings, and complete copies of the project that agents work in
 **/.claude/settings.local.json
+.claude/worktrees/

@@ -9,8 +9,8 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.kingpaging.qwelcome.data.AppStartupState
 import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.StartupCoordinator
-import com.kingpaging.qwelcome.data.preserveAndSkipLegacyTemplates
 import com.kingpaging.qwelcome.data.protoDataStore
+import com.kingpaging.qwelcome.data.replaceDamagedSettings
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.util.SoundManager
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +35,7 @@ class QWelcomeApplication : Application() {
         StartupCoordinator(
             scope = applicationScope,
             initialize = { protoDataStore.data.first() },
-            recoverLegacyTemplates = { preserveAndSkipLegacyTemplates(this) },
+            replaceDamagedSettings = { replaceDamagedSettings(this) },
         )
     }
 

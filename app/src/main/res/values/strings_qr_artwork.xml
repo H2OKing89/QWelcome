@@ -8,5 +8,5 @@
     <string name="strings_qr_artwork_accessibility">WiFi sign. Network: %1$s. Password: %2$s.</string>
     <string name="strings_qr_artwork_loading">Preparing your WiFi sign…</string>
     <string name="strings_qr_artwork_failed">The sign preview could not be prepared. You can try saving or sharing it again.</string>
-    <string name="strings_qr_artwork_save_warning">This image prints the WiFi network details, including the password for protected networks. The folder “Pictures/Hello by QKing” may be backed up to your photo service.</string>
+    <string name="strings_qr_artwork_password_note">Shows the Wi-Fi password. Saved pictures may be copied to this phone’s photo backup.</string>
 </resources>

@@ -4,8 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,10 +41,6 @@ fun SettingsRoute(
     val showDownloadConfirmDialog by viewModel.showDownloadConfirmDialog.collectAsStateWithLifecycle()
     val noBrowserMessage = stringResource(R.string.toast_no_browser)
     val profileSavedMessage by rememberUpdatedState(stringResource(R.string.settings_profile_saved))
-    val installerLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            viewModel.onInstallerReturned()
-        }
 
     LaunchedEffect(viewModel) {
         viewModel.restorePendingUpdate()
@@ -73,12 +67,10 @@ fun SettingsRoute(
                     }
                     is SettingsEvent.LaunchIntent -> {
                         try {
-                            installerLauncher.launch(event.intent)
+                            context.startActivity(event.intent)
                         } catch (_: ActivityNotFoundException) {
                             viewModel.onInstallerLaunchFailed()
                         } catch (_: SecurityException) {
-                            viewModel.onInstallerLaunchFailed()
-                        } catch (_: IllegalArgumentException) {
                             viewModel.onInstallerLaunchFailed()
                         }
                     }
@@ -117,9 +109,9 @@ fun SettingsRoute(
             )
         },
         onCheckForUpdate = viewModel::checkForUpdate,
-        onOpenProjectPage = {
+        onOpenReleasePage = {
             val intent =
-                Intent(Intent.ACTION_VIEW, PROJECT_URI.toUri())
+                Intent(Intent.ACTION_VIEW, LATEST_RELEASE_URI.toUri())
                     .addCategory(Intent.CATEGORY_BROWSABLE)
             launchIntent(context, intent, noBrowserMessage)
         },
@@ -145,4 +137,4 @@ private fun showToast(
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private const val PROJECT_URI = "https://github.com/H2OKing89/QWelcome"
+private const val LATEST_RELEASE_URI = "https://github.com/H2OKing89/QWelcome/releases/latest"

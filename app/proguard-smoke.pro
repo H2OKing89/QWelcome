@@ -94,6 +94,11 @@
     public *;
 }
 
+# ReleaseSmokeTest reads and resets the settings through this interface.
+-keep interface androidx.datastore.core.DataStore {
+    public *;
+}
+
 # Test APK fakes implement these interfaces outside app R8's closed-world view.
 -keep interface com.kingpaging.qwelcome.navigation.Navigator {
     public *;

@@ -1,3 +1,9 @@
+// The app saves these settings on the phone and opens them again after every update. Nobody can go back to
+// an older version, so a mistake here costs people their templates:
+// - Never change the number or the type of a field, and never use a number twice.
+// - Only add fields, each with a new number.
+// - When a field goes, reserve its number and note what it was.
+// StoredSettingsTest opens files that released versions saved and fails when a value no longer fits.
 syntax = "proto3";
 
 package com.kingpaging.qwelcome.data;
@@ -9,7 +15,7 @@ message UserPreferences {
   string active_template_id = 1;
   TechProfileProto tech_profile = 2;
   repeated TemplateProto templates = 3;
-  reserved 4, 5;
+  reserved 4, 5; // Never used
   repeated string recent_share_packages = 6;
   PrivacySettingsProto privacy_settings = 7;
   map<string, int64> template_last_used_epoch_millis = 8;

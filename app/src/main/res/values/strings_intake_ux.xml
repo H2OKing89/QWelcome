@@ -12,4 +12,5 @@
     <string name="intake_privacy_note_title">Details cleared to protect privacy</string>
     <string name="intake_privacy_note_rule">After 10 minutes or more without changes.</string>
     <string name="intake_outer_space_hint">Starts or ends with a space. Check that it belongs there.</string>
+    <string name="intake_hidden_character_hint">Contains a special space or a character you cannot see. If it does not belong there, clear the field and type it by hand.</string>
 </resources>

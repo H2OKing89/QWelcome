@@ -10,7 +10,7 @@ import java.io.IOException
 
 class SettingsStoreMappersTest {
     @Test
-    fun `template toProto and fromProto preserves sortOrder and tags`() {
+    fun `a template comes back from the settings exactly as it was saved`() {
         val template =
             Template(
                 id = "template-1",
@@ -23,13 +23,9 @@ class SettingsStoreMappersTest {
                 tags = listOf("fiber", "install", "vip"),
             )
 
-        val proto = template.toProto()
-        val roundTrip = Template.fromProto(proto)
+        val roundTrip = Template.fromProto(template.toProto())
 
-        assertEquals(42, proto.sortOrder)
-        assertEquals(listOf("fiber", "install", "vip"), proto.tagsList)
-        assertEquals(42, roundTrip.sortOrder)
-        assertEquals(listOf("fiber", "install", "vip"), roundTrip.tags)
+        assertEquals(template, roundTrip)
     }
 
     @Test
