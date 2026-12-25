@@ -52,15 +52,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
+import com.kingpaging.qwelcome.data.takeCodePoints
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
-import com.kingpaging.qwelcome.viewmodel.templates.MAX_TEMPLATE_NAME_LENGTH
-
-private fun String.takeCodePoints(maxCodePoints: Int): String {
-    if (codePointCount(0, length) <= maxCodePoints) return this
-    return substring(0, offsetByCodePoints(0, maxCodePoints))
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,7 +104,7 @@ internal fun TemplateTagFilterSheet(
                         onSelect = onClear,
                     )
                 }
-                items(allTags.sorted(), key = { it }) { tag ->
+                items(allTags.sorted(), key = { "tag:$it" }) { tag ->
                     TagFilterRow(
                         label = tag,
                         selected = tag in selectedTags,

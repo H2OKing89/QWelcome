@@ -333,6 +333,31 @@ class SettingsStore(
     }
 
     /**
+     * Adds templates that somebody shared, already cleaned, in one transaction. Only templates change: the
+     * message in use, the profile and every template that is not in [replace] stay as they are.
+     */
+    internal suspend fun addSharedTemplates(
+        incoming: List<Template>,
+        replace: Map<String, Template>,
+    ): List<SharedOutcome> {
+        var outcomes = emptyList<SharedOutcome>()
+        dataStore.updateData { preferences ->
+            val mine = listOf(builtInDefaultTemplate) + preferences.templatesList.map { Template.fromProto(it) }
+            val inUseId = preferences.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID }
+            outcomes = planSharedTemplates(incoming, mine, inUseId, replace)
+            val toStore = outcomes.mapNotNull { it.toStore }
+            TemplateStructureValidation.requireValidUserTemplates(toStore)
+            if (toStore.isEmpty()) return@updateData preferences
+            preferences
+                .toBuilder()
+                .clearTemplates()
+                .addAllTemplates(mergeTemplates(preferences.templatesList, toStore))
+                .build()
+        }
+        return outcomes
+    }
+
+    /**
      * Applies all selected full-backup values in one DataStore transaction.
      * A null profile or active template ID leaves the corresponding stored value unchanged.
      */

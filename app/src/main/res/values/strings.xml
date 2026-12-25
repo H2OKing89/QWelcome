@@ -131,7 +131,10 @@
     <string name="content_desc_duplicate_template">Duplicate template</string>
     <string name="content_desc_delete_template">Delete template</string>
     <string name="error_template_missing_placeholders">Missing: %1$s</string>
+    <string name="shared_template_name">Shared template</string>
     <string name="error_template_broken_details">Fix or remove %1$s</string>
+    <string name="error_template_detail_in_link">A web link would send customer details to a website: %1$s</string>
+    <string name="error_template_has_title">Delete the title and hint of the shared template from the text</string>
     <string name="error_template_cannot_use">Can’t use %1$s. %2$s</string>
     <string name="error_template_cannot_send">Can’t send %1$s. %2$s. You can choose another template.</string>
     <string name="error_template_not_found">Template not found</string>

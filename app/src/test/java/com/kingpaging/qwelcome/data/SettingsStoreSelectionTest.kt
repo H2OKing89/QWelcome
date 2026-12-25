@@ -64,6 +64,53 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
+    fun addSharedTemplates_changesNothingButTheTemplates() =
+        runBlocking {
+            store.saveTechProfile(TechProfile("Sam Lee", "Technician", "Example Fiber"))
+            store.setActiveTemplate(firstTemplate.id)
+            val before = context.protoDataStore.data.first()
+            val shared =
+                Template(
+                    id = "dddddddd-0000-4000-8000-00000000000d",
+                    name = "Shared",
+                    content = "{{ customer_name }} {{ ssid }}",
+                )
+
+            store.addSharedTemplates(listOf(shared), replace = emptyMap())
+            store.addSharedTemplates(listOf(shared), replace = emptyMap())
+
+            val after = context.protoDataStore.data.first()
+            assertEquals(before.templatesList, after.templatesList.dropLast(1))
+            val stored = store.getUserTemplates().last()
+            assertEquals(listOf(shared.id, "Shared", shared.content), listOf(stored.id, stored.name, stored.content))
+            assertEquals(
+                before,
+                after
+                    .toBuilder()
+                    .clearTemplates()
+                    .addAllTemplates(before.templatesList)
+                    .build(),
+            )
+        }
+
+    @Test
+    fun addSharedTemplates_replacesOnlyTheTemplateThatWasShown() =
+        runBlocking {
+            store.setActiveTemplate(firstTemplate.id)
+            val newer = firstTemplate.copy(content = firstTemplate.content + " Bye")
+
+            store.addSharedTemplates(listOf(newer), replace = mapOf(newer.id to firstTemplate.copy(name = "Old page")))
+            assertEquals(listOf(firstTemplate, secondTemplate), store.getUserTemplates().take(2))
+            assertEquals(3, store.getUserTemplates().size)
+
+            val newest = firstTemplate.copy(content = firstTemplate.content + " See you")
+            store.addSharedTemplates(listOf(newest), replace = mapOf(newest.id to firstTemplate))
+            assertEquals(3, store.getUserTemplates().size)
+            assertEquals(newest.content, store.getActiveTemplate().content)
+            assertEquals(firstTemplate.id, store.getActiveTemplateId())
+        }
+
+    @Test
     fun restoreFullBackup_replacesMatchingIdAndAppendsNewTemplate() =
         runBlocking {
             val updatedFirst = firstTemplate.copy(name = "Updated First")

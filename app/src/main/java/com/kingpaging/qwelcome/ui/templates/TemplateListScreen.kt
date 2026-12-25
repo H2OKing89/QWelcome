@@ -273,7 +273,7 @@ fun TemplateListScreen(
                             }
                         }
 
-                        items(items = filteredTemplates, key = { it.id }) { template ->
+                        items(items = filteredTemplates, key = { "template:${it.id}" }) { template ->
                             TemplateCard(
                                 template = template,
                                 isActive = template.id == uiState.activeTemplateId,

@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.data
 
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +28,8 @@ internal const val MAX_IMPORT_SIZE_BYTES = 10 * 1024 * 1024
  * - Template conflict detection
  */
 class ImportExportRepository(
-    settingsStore: SettingsStore,
-    resourceProvider: ResourceProvider,
+    private val settingsStore: SettingsStore,
+    private val resourceProvider: ResourceProvider,
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     @OptIn(ExperimentalSerializationApi::class)
@@ -58,6 +59,31 @@ class ImportExportRepository(
             settingsStore = settingsStore,
             resourceProvider = resourceProvider,
         )
+
+    /** Finds the templates in a pasted text or a file. Stores nothing. */
+    suspend fun readShared(text: String): SharedRead =
+        withContext(computationDispatcher) {
+            SharedTemplateReader(json, resourceProvider.getString(R.string.shared_template_name)).read(text)
+        }
+
+    /** What [addShared] would do now, for the review page. */
+    suspend fun planShared(
+        templates: List<Template>,
+        replace: Map<String, Template> = emptyMap(),
+    ): List<SharedOutcome> =
+        withContext(computationDispatcher) {
+            planSharedTemplates(
+                templates,
+                settingsStore.getAllTemplates(),
+                settingsStore.getActiveTemplateId(),
+                replace,
+            )
+        }
+
+    suspend fun addShared(
+        templates: List<Template>,
+        replace: Map<String, Template> = emptyMap(),
+    ): List<SharedOutcome> = withContext(computationDispatcher) { settingsStore.addSharedTemplates(templates, replace) }
 
     suspend fun exportTemplatePack(templateIds: List<String> = emptyList()): ExportResult =
         withContext(computationDispatcher) { exportService.exportTemplatePack(templateIds) }

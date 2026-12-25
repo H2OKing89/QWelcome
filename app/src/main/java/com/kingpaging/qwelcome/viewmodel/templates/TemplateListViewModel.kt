@@ -5,11 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
+import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionChange
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
+import com.kingpaging.qwelcome.data.TemplateText
+import com.kingpaging.qwelcome.data.freeTemplateName
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +27,6 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "TemplateListViewModel"
 private const val TEMPLATE_SOFT_LIMIT = 20
-internal const val MAX_TEMPLATE_NAME_LENGTH = 50
 
 internal fun filterAndOrderTemplates(
     templates: List<Template>,
@@ -283,7 +285,7 @@ class TemplateListViewModel(
     fun duplicateTemplate(template: Template) {
         viewModelScope.launch {
             try {
-                val duplicate = template.duplicate()
+                val duplicate = copyWithFreeName(template)
                 settingsStore.saveTemplate(duplicate)
                 emitEvent(
                     TemplateListEvent.TemplateDuplicated(duplicate),
@@ -304,7 +306,7 @@ class TemplateListViewModel(
     fun duplicateAndEdit(template: Template) {
         viewModelScope.launch {
             try {
-                val duplicate = template.duplicate()
+                val duplicate = copyWithFreeName(template)
                 settingsStore.saveTemplate(duplicate)
                 emitEvent(
                     TemplateListEvent.TemplateDuplicated(duplicate, openEditor = true),
@@ -316,6 +318,15 @@ class TemplateListViewModel(
                 emitError(R.string.error_template_duplicate_failed)
             }
         }
+    }
+
+    private suspend fun copyWithFreeName(template: Template): Template {
+        val takenNames =
+            (settingsStore.getAllTemplates() + template).mapTo(
+                mutableSetOf(),
+            ) { TemplateText.nameKey(it.name) }
+        val name = freeTemplateName(template.name, takenNames) { if (it == 2) " (Copy)" else " (Copy ${it - 1})" }
+        return template.duplicate(name)
     }
 
     /**
