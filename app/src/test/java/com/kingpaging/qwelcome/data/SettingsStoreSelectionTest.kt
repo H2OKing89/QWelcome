@@ -1,8 +1,6 @@
 package com.kingpaging.qwelcome.data
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kingpaging.qwelcome.testutil.fakeSettingsContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -11,12 +9,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.ClassRule
 import org.junit.Test
-import org.junit.runner.RunWith
+import org.junit.rules.TemporaryFolder
 
-@RunWith(AndroidJUnit4::class)
 class SettingsStoreSelectionTest {
-    private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var store: SettingsStore
     private val firstTemplate = validTemplate("first")
     private val secondTemplate = validTemplate("second")
@@ -40,6 +37,16 @@ class SettingsStoreSelectionTest {
     fun defaultPreferences_haveEmptyUsageHistory() =
         runBlocking {
             assertTrue(store.templateLastUsedFlow.first().isEmpty())
+        }
+
+    @Test
+    fun saveTemplate_replacesTheTemplateThatWasEdited() =
+        runBlocking {
+            val updatedFirst = firstTemplate.copy(name = "Updated First")
+
+            store.saveTemplate(updatedFirst)
+
+            assertEquals(listOf(secondTemplate, updatedFirst), store.getUserTemplates())
         }
 
     @Test
@@ -231,4 +238,13 @@ class SettingsStoreSelectionTest {
             name = id.replaceFirstChar(Char::uppercase),
             content = "Hello {{ customer_name }}, use {{ ssid }}.",
         )
+
+    companion object {
+        // One folder for all tests here, because protoDataStore stays with the first folder it gets.
+        @ClassRule
+        @JvmField
+        val folder = TemporaryFolder()
+
+        private val context by lazy { fakeSettingsContext(folder.root) }
+    }
 }
