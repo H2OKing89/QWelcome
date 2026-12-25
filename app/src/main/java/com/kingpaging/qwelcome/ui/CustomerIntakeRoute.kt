@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.ui
 
 import android.content.Context
 import android.os.Build
+import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -168,6 +169,8 @@ fun CustomerIntakeRoute(
                 onPasswordChanged = customerIntakeViewModel::onPasswordChanged,
                 onPasswordVisibilityToggle = customerIntakeViewModel::onPasswordVisibilityToggled,
                 onAccountNumberChanged = customerIntakeViewModel::onAccountNumberChanged,
+                // Not the uiState of this screen: that one is still from before the paste.
+                onPasted = { formFocusTargets.moveOn(customerIntakeViewModel.uiState.value, pasted = it, context) },
                 onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
                 onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
                 onCopyClick = { customerIntakeViewModel.onCopyClicked(navigator) },
@@ -180,6 +183,17 @@ fun CustomerIntakeRoute(
 }
 
 private const val COPY_SUCCESS_DURATION_MILLIS = 1_500L
+
+private fun CustomerFormFocusTargets.moveOn(
+    form: CustomerIntakeUiState,
+    pasted: IntakeField,
+    context: Context,
+) {
+    // With a screen reader the cursor must not leave the field that is being read out.
+    val accessibility = context.getSystemService(AccessibilityManager::class.java)
+    if (accessibility?.isTouchExplorationEnabled == true) return
+    form.fieldToFillAfter(pasted)?.let { of(it).focusRequester.requestFocus() }
+}
 
 private fun TemplateSelectionEvent.toMessage(context: Context): String =
     when (this) {

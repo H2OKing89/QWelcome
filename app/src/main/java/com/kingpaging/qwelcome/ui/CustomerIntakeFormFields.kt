@@ -25,12 +25,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -56,9 +54,6 @@ import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
 import com.kingpaging.qwelcome.ui.theme.WifiDetailStyle
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import kotlinx.coroutines.delay
-
-private const val SPACE_HINT_DELAY_MILLIS = 700L
 
 @Composable
 internal fun CustomerFormFields(
@@ -79,33 +74,25 @@ internal fun CustomerFormFields(
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onAccountNumberChanged: (String) -> Unit,
+    onPasted: (IntakeField) -> Unit,
     onShowQrClick: () -> Unit,
     requiresAccount: Boolean = false,
     requiresPassword: Boolean = false,
 ) {
     NeonPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.intake_customer_section),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                stringResource(R.string.intake_required_fields),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        CustomerSectionHeading()
         CustomerContactFields(
             uiState = uiState,
             focusTargets = focusTargets,
             onCustomerNameChanged = onCustomerNameChanged,
             onCustomerPhoneChanged = onCustomerPhoneChanged,
+            onPasted = onPasted,
         )
         AccountNumberField(
             uiState = uiState,
             focusTargets = focusTargets,
             onAccountNumberChanged = onAccountNumberChanged,
+            onPasted = { onPasted(IntakeField.ACCOUNT_NUMBER) },
             required = requiresAccount,
         )
     }
@@ -122,6 +109,7 @@ internal fun CustomerFormFields(
             onSsidChanged = onSsidChanged,
             onPasswordChanged = onPasswordChanged,
             onPasswordVisibilityToggle = onPasswordVisibilityToggle,
+            onPasted = onPasted,
             requiresPassword = requiresPassword,
         )
         AdvancedWifiOptions(
@@ -143,15 +131,33 @@ internal fun CustomerFormFields(
 }
 
 @Composable
+private fun CustomerSectionHeading() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            stringResource(R.string.intake_customer_section),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.intake_required_fields),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 private fun CustomerContactFields(
     uiState: CustomerIntakeUiState,
     focusTargets: CustomerFormFocusTargets,
     onCustomerNameChanged: (String) -> Unit,
     onCustomerPhoneChanged: (String) -> Unit,
+    onPasted: (IntakeField) -> Unit,
 ) {
     NeonOutlinedField(
         value = uiState.customerName,
         onValueChange = onCustomerNameChanged,
+        onPasted = { onPasted(IntakeField.CUSTOMER_NAME) },
         label = { IntakeFieldLabel(R.string.label_customer_name, required = true) },
         keyboardOptions =
             KeyboardOptions(
@@ -172,6 +178,7 @@ private fun CustomerContactFields(
     NeonOutlinedField(
         value = uiState.customerPhone,
         onValueChange = onCustomerPhoneChanged,
+        onPasted = { onPasted(IntakeField.CUSTOMER_PHONE) },
         label = { IntakeFieldLabel(R.string.label_customer_phone, required = false) },
         isError = uiState.customerPhoneError != null,
         supportingText = {
@@ -194,6 +201,7 @@ private fun WifiCredentialFields(
     onSsidChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
+    onPasted: (IntakeField) -> Unit,
     requiresPassword: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
@@ -209,6 +217,7 @@ private fun WifiCredentialFields(
     NeonOutlinedField(
         value = uiState.ssid,
         onValueChange = onSsidChanged,
+        onPasted = { onPasted(IntakeField.SSID) },
         textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
@@ -240,6 +249,7 @@ private fun WifiCredentialFields(
         passwordVisible = passwordVisible,
         onPasswordChanged = onPasswordChanged,
         onPasswordVisibilityToggle = onPasswordVisibilityToggle,
+        onPasted = { onPasted(IntakeField.PASSWORD) },
         required = requiresPassword && !uiState.isOpenNetwork,
     )
 }
@@ -251,6 +261,7 @@ private fun WifiPasswordField(
     passwordVisible: Boolean,
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
+    onPasted: () -> Unit,
     required: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
@@ -266,6 +277,7 @@ private fun WifiPasswordField(
     NeonOutlinedField(
         value = if (uiState.isOpenNetwork) "" else uiState.password,
         onValueChange = onPasswordChanged,
+        onPasted = onPasted,
         textStyle = WifiDetailStyle,
         keyboardOptions =
             KeyboardOptions(
@@ -310,42 +322,6 @@ private fun WifiPasswordField(
                 .focusRequester(focusTargets.password.focusRequester)
                 .bringIntoViewRequester(focusTargets.password.bringIntoViewRequester),
     )
-}
-
-/**
- * The hint about spaces and hidden characters in [value], if it is time to show one. It waits for a
- * short pause, so the space before the next word does not make the line blink. Then it scrolls the
- * line into view, because SMS can be tapped while the button bar still covers it.
- */
-@Composable
-@StringRes
-private fun rememberSpaceHint(
-    value: String,
-    hasHiddenCharacter: Boolean,
-    hasOuterSpace: Boolean,
-    isFocused: Boolean,
-    target: FormFieldFocusTarget,
-): Int? {
-    val hint =
-        when {
-            // First, because at an end of the value it can look like a space as well.
-            hasHiddenCharacter -> R.string.intake_hidden_character_hint
-            hasOuterSpace -> R.string.intake_outer_space_hint
-            else -> null
-        }
-    var hasPaused by remember { mutableStateOf(false) }
-    LaunchedEffect(value, hint) {
-        if (hint != null && !hasPaused) delay(SPACE_HINT_DELAY_MILLIS)
-        hasPaused = hint != null
-    }
-    val isVisible = hint != null && hasPaused
-    LaunchedEffect(isVisible) {
-        if (isVisible && isFocused) {
-            withFrameNanos { }
-            target.bringIntoViewRequester.bringIntoView()
-        }
-    }
-    return hint.takeIf { isVisible }
 }
 
 @Composable
@@ -503,11 +479,13 @@ private fun AccountNumberField(
     uiState: CustomerIntakeUiState,
     focusTargets: CustomerFormFocusTargets,
     onAccountNumberChanged: (String) -> Unit,
+    onPasted: () -> Unit,
     required: Boolean,
 ) {
     NeonOutlinedField(
         value = uiState.accountNumber,
         onValueChange = onAccountNumberChanged,
+        onPasted = onPasted,
         label = { IntakeFieldLabel(R.string.label_account_number, required = required) },
         isError = uiState.accountNumberError != null,
         supportingText = if (uiState.accountNumberError != null) ({ Text(uiState.accountNumberError) }) else null,
