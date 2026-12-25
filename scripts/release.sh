@@ -2,7 +2,7 @@
 #
 # release.sh — Build the signed app for a version tag and publish it.
 #
-# GitLab runs this for every vX.Y.Z tag (job "release" in .gitlab-ci.yml):
+# GitLab runs this for every vX.Y.Z tag (jobs "release" and "publish" in .gitlab-ci.yml):
 #   scripts/release.sh check     tag, version, changelog and secrets are right
 #   scripts/release.sh build     signed APK in release/, signed with the known key
 #   scripts/release.sh publish   GitHub release with that APK

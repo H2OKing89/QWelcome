@@ -55,7 +55,7 @@ gradlew.bat assembleDebug
 
 The repository includes a non-production Firebase configuration for debug builds. A **local** release build requires your own `app/google-services.json` in addition to release signing.
 
-Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitHub, where installed apps look for updates. The secrets it needs are listed in the [release guide](docs/RELEASE_GUIDE.md#release-secrets).
+Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitHub with one click, because installed apps look for updates there. The secrets it needs are listed in the [release guide](docs/RELEASE_GUIDE.md#release-secrets).
 
 ## Tech Stack
 

@@ -12,7 +12,7 @@
 | **No direct commits to `master`/`main`** | The pre-commit hook (`scripts/git-hooks/pre-commit`) rejects them. All work goes through feature/release branches + PR. |
 | **Single version source** | `version.properties` at repo root (`VERSION_NAME`, `VERSION_CODE`). Never edit `app/build.gradle.kts` version values. |
 | **Changelog before release** | `CHANGELOG.md` must have real entries under `## [Unreleased]` before bumping. The bump script validates this. |
-| **Annotated tags only** | Tags are `vX.Y.Z` (e.g., `v2.4.0`). Pushing the tag to GitLab runs the `release` job, which publishes the app. |
+| **Annotated tags only** | Tags are `vX.Y.Z` (e.g., `v2.4.0`). Pushing the tag to GitLab builds the signed app. It is published with a click on the `publish` job. |
 | **Tag after merge** | The release tag must always point at a commit reachable from `master`. After merging the release PR, **delete the local tag and recreate it on `master` HEAD** before pushing. This guarantees the tag is correct regardless of merge method (merge commit, squash, or rebase). |
 
 ---
@@ -259,19 +259,26 @@ git push origin vX.Y.Z
 >
 > - Checks that the tag is on `master`, matches `VERSION_NAME`, and has a changelog entry
 > - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
-> - Waits until GitLab has copied the tag to GitHub
-> - Creates the GitHub release `Hello by QKing vX.Y.Z` with the changelog and `Hello-by-QKing-vX.Y.Z.apk`, first as a
->   draft, so phones never find a release without the app
->
-> Installed apps look for updates on GitHub, so the release has to be there and not on GitLab. A failed job can be run
-> again: it replaces its own draft, never a published version, and refuses a version older than the latest one.
+> - Keeps it as an artifact of the job. Nobody has it yet
+
+**Try it on one phone.** Download the APK from the `release` job and install it over the version the crew has now, with
+`adb install -r Hello-by-QKing-vX.Y.Z.apk`. Check that the profile and the templates are still there.
+
+**Then publish it** with the play button of the `publish` job, which:
+
+- Waits until GitLab has copied the tag to GitHub
+- Creates the GitHub release `Hello by QKing vX.Y.Z` with the changelog and `Hello-by-QKing-vX.Y.Z.apk`, first as a
+  draft, so phones never find a release without the app
+
+Installed apps look for updates on GitHub, so the release has to be there and not on GitLab. A failed job can be run
+again: it replaces its own draft, never a published version, and refuses a version older than the latest one.
 
 ### Phase 7 — Verify
 
 - [ ] GitHub Release page exists at `https://github.com/H2OKing89/QWelcome/releases/tag/vX.Y.Z`
 - [ ] APK is attached and downloadable
 - [ ] Release body contains correct changelog
-- [ ] The GitLab `release` job completed successfully
+- [ ] The GitLab jobs `release` and `publish` completed successfully
 
 ---
 
@@ -344,8 +351,9 @@ For an AI agent performing a release, here is the exact sequence of operations.
 16. git checkout master && git pull origin master
 17. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
 18. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
-19. git push origin vX.Y.Z                                 # push tag → triggers release
-20. Verify GitHub Release page
+19. git push origin vX.Y.Z                                 # push tag → builds the signed app
+20. Try the APK from the `release` job on one phone, over the version in use
+21. Start the `publish` job in GitLab and verify the GitHub Release page
 ```
 
 ---
@@ -365,7 +373,8 @@ For critical bugs on the current release:
    git checkout master && git pull origin master
    git tag -d vX.Y.Z 2>$null                             # retag on master HEAD (idempotent)
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
-   git push origin vX.Y.Z                                # push tag → triggers release
+   git push origin vX.Y.Z                                # push tag → builds the signed app
+8. Try the APK on one phone, then start the `publish` job in GitLab (see Phase 6)
 ```
 
 ---
@@ -379,7 +388,7 @@ For critical bugs on the current release:
 | `scripts/bump-version.ps1` | Windows release script (PowerShell) |
 | `scripts/bump-version.sh` | Linux/Mac release script (Bash) |
 | `scripts/git-hooks/pre-commit` | Blocks direct commits to `master`/`main` |
-| `scripts/release.sh`, job `release` in `.gitlab-ci.yml` | Builds the signed APK and publishes the GitHub release for a `vX.Y.Z` tag |
+| `scripts/release.sh`, jobs `release` and `publish` in `.gitlab-ci.yml` | Builds the signed APK for a `vX.Y.Z` tag and publishes the GitHub release |
 | `.github/workflows/android.yml` | GitHub Actions: CI build + lint + tests on push/PR to master |
 
 ---
