@@ -85,6 +85,9 @@ class ImportExportRepository(
         replace: Map<String, Template> = emptyMap(),
     ): List<SharedOutcome> = withContext(computationDispatcher) { settingsStore.addSharedTemplates(templates, replace) }
 
+    /** The template that customers get now. */
+    suspend fun templateInUse(): Template = settingsStore.getActiveTemplate()
+
     suspend fun exportTemplatePack(templateIds: List<String> = emptyList()): ExportResult =
         withContext(computationDispatcher) { exportService.exportTemplatePack(templateIds) }
 

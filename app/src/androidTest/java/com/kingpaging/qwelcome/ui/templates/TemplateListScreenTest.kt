@@ -63,6 +63,8 @@ class TemplateListScreenTest {
             tags = listOf("Spanish", "Repair"),
         )
 
+    private val openedAddPages = mutableListOf<Boolean>()
+
     @Before
     fun setup() {
         openedTemplateId.set(null)
@@ -80,13 +82,21 @@ class TemplateListScreenTest {
         }
 
     @Test
-    fun newTemplate_isTopBarActionAndOpensEditor() {
+    fun addMenu_opensEditorClipboardAndFile() {
         setScreenContent()
 
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_new_template))
-            .assertIsDisplayed()
-            .performClick()
+        fun choose(labelResId: Int) {
+            composeRule
+                .onNodeWithContentDescription(appContext.getString(R.string.content_desc_add_template))
+                .assertIsDisplayed()
+                .performClick()
+            composeRule.onNodeWithText(appContext.getString(labelResId)).performClick()
+            composeRule.waitForIdle()
+        }
+        choose(R.string.action_paste_template)
+        choose(R.string.action_open_template_file)
+        assertEquals(listOf(true, false), openedAddPages)
+        choose(R.string.action_write_template)
 
         composeRule.waitUntil { openedTemplateId.get() != null }
         assertEquals(NEW_TEMPLATE_ID, openedTemplateId.get())
@@ -106,6 +116,7 @@ class TemplateListScreenTest {
                     snackbarHostState = SnackbarHostState(),
                     onBack = {},
                     onOpenEditor = {},
+                    onAddTemplates = {},
                     onDeleteTemplate = {},
                     onDismissDeleteConfirmation = {},
                     onUpdateTagFilter = {},
@@ -636,6 +647,7 @@ class TemplateListScreenTest {
                         viewModel = viewModel,
                         onBack = {},
                         onOpenEditor = { openedTemplateId.set(it) },
+                        onAddTemplates = { openedAddPages += it },
                         onTemplateChosen = { templatesChosen.incrementAndGet() },
                     )
                 }

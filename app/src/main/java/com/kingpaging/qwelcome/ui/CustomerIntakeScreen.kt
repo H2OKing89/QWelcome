@@ -109,6 +109,7 @@ internal fun CustomerIntakeScreen(
     actions: CustomerIntakeActions,
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
+    onPasteTemplate: () -> Unit = {},
 ) {
     val hapticFeedback = rememberHapticFeedback()
     val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
@@ -236,6 +237,11 @@ internal fun CustomerIntakeScreen(
                         templateUiState = templateUiState,
                         expanded = templateDropdownExpanded,
                         onExpandedChange = { templateDropdownExpanded = it },
+                        onPasteTemplate = {
+                            hapticFeedback()
+                            templateDropdownExpanded = false
+                            onPasteTemplate()
+                        },
                         onTemplateSelected = {
                             hapticFeedback()
                             actions.onTemplateSelected(it)

@@ -31,11 +31,13 @@ import com.kingpaging.qwelcome.ui.CustomerIntakeRoute
 import com.kingpaging.qwelcome.ui.export.ExportRoute
 import com.kingpaging.qwelcome.ui.import_pkg.ImportRoute
 import com.kingpaging.qwelcome.ui.settings.SettingsRoute
+import com.kingpaging.qwelcome.ui.templates.AddTemplatesRoute
 import com.kingpaging.qwelcome.ui.templates.TemplateEditorRoute
 import com.kingpaging.qwelcome.ui.templates.TemplateListRoute
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
+import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 
@@ -45,6 +47,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
  * Navigation flow:
  * - Main -> Settings -> Export/Import/TemplateList
  * - Main -> TemplateList (from template dropdown)
+ * - Main and TemplateList -> AddTemplates
  *
  * Declare every destination with [screen]: on Back the old screen lies on top until it has faded out,
  * and without it a tap in that time would act on that old screen.
@@ -52,6 +55,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
  * Every back callback pops its own route. TalkBack and keyboards press buttons without touching, so a
  * plain popBackStack() on a second press would also remove the screen below and leave the app blank.
  */
+@Suppress("LongMethod")
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
@@ -70,6 +74,7 @@ fun AppNavGraph(
             CustomerIntakeRoute(
                 onOpenSettings = { navController.open(Routes.Settings) },
                 onOpenTemplates = { navController.open(Routes.TemplateList) },
+                onPasteTemplate = { navController.open(Routes.AddTemplates(fromClipboard = true)) },
             )
         }
 
@@ -106,7 +111,17 @@ fun AppNavGraph(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
                 onOpenEditor = navController::openEditor,
+                onAddTemplates = { fromClipboard -> navController.open(Routes.AddTemplates(fromClipboard)) },
                 onTemplateChosen = customerIntakeViewModel::recordUserActivity,
+            )
+        }
+
+        screen<Routes.AddTemplates>(navController) { entry ->
+            val addTemplatesViewModel: AddTemplatesViewModel = destinationViewModel(appContainer)
+            AddTemplatesRoute(
+                viewModel = addTemplatesViewModel,
+                fromClipboard = entry.toRoute<Routes.AddTemplates>().fromClipboard,
+                onClose = { navController.popBackStack<Routes.AddTemplates>(inclusive = true) },
             )
         }
 
@@ -130,9 +145,9 @@ private fun arriveFrom(offset: Int): EnterTransition =
 /** A destination whose screen stops taking touches as soon as it is left. Use it for every new screen too. */
 private inline fun <reified T : Any> NavGraphBuilder.screen(
     navController: NavController,
-    noinline content: @Composable () -> Unit,
+    noinline content: @Composable (NavBackStackEntry) -> Unit,
 ) = composable<T> { entry ->
-    Box(Modifier.fillMaxSize().ignoreTouchesOnceLeft(navController, entry)) { content() }
+    Box(Modifier.fillMaxSize().ignoreTouchesOnceLeft(navController, entry)) { content(entry) }
 }
 
 /**

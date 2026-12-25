@@ -193,17 +193,6 @@ class DestinationViewModelScopeTest {
     }
 
     @Test
-    fun twoQuickTapsOnNewTemplate_openOneEditor() {
-        navigateTo(Routes.TemplateList)
-
-        tapTwice(NEW_TEMPLATE_BUTTON, gapMillis = ONE_FRAME_MILLIS)
-        assertCurrentDestination<Routes.TemplateEditor>()
-        returnToPreviousDestination()
-
-        assertCurrentDestination<Routes.TemplateList>()
-    }
-
-    @Test
     fun backPressedTwiceWithoutTouch_leavesOneScreenOnly() {
         navigateTo(Routes.TemplateList)
         navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
@@ -231,7 +220,8 @@ class DestinationViewModelScopeTest {
         assertCurrentDestination<Routes.Main>()
 
         navigateTo(Routes.TemplateList)
-        pressTwiceWithoutTouch(NEW_TEMPLATE_BUTTON)
+        composeRule.onNodeWithContentDescription(ADD_TEMPLATE_BUTTON).performClick()
+        pressTwiceWithoutTouch(composeRule.onNodeWithText(WRITE_TEMPLATE_ENTRY))
         assertCurrentDestination<Routes.TemplateEditor>()
         returnToPreviousDestination()
         assertCurrentDestination<Routes.TemplateList>()
@@ -309,10 +299,12 @@ class DestinationViewModelScopeTest {
     private fun pressBack() = composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
 
     /** As TalkBack and keyboards do it. Touches would not get here twice, because a screen that was left ignores them. */
-    private fun pressTwiceWithoutTouch(contentDescription: String) {
+    private fun pressTwiceWithoutTouch(contentDescription: String) =
+        pressTwiceWithoutTouch(composeRule.onNodeWithContentDescription(contentDescription))
+
+    private fun pressTwiceWithoutTouch(button: SemanticsNodeInteraction) {
         val press =
-            composeRule
-                .onNodeWithContentDescription(contentDescription)
+            button
                 .fetchSemanticsNode()
                 .config[SemanticsActions.OnClick]
                 .action
@@ -437,7 +429,8 @@ private const val ONE_FRAME_MILLIS = 16L
 // Written out because these tests also run on the shrunk build, which has no R class to read them from.
 private const val BACK_ARROW = "Back"
 private const val SETTINGS_BUTTON = "Settings"
-private const val NEW_TEMPLATE_BUTTON = "New template"
+private const val ADD_TEMPLATE_BUTTON = "Add a template"
+private const val WRITE_TEMPLATE_ENTRY = "Write a new template"
 private const val TEMPLATES_ROW = "Message templates"
 
 private val TAP_DELAYS_MILLIS = listOf(100L, 300L, 500L)

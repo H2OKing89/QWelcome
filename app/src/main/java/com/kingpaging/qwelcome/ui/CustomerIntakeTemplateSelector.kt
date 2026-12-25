@@ -25,11 +25,13 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonDropdownMenuBox
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 
+@Suppress("LongMethod")
 @Composable
 internal fun CustomerIntakeTemplateSelector(
     templateUiState: TemplateSelectionUiState,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    onPasteTemplate: () -> Unit,
     onTemplateSelected: (String) -> Unit,
     onManageTemplates: () -> Unit,
 ) {
@@ -50,6 +52,19 @@ internal fun CustomerIntakeTemplateSelector(
         label = { Text(stringResource(R.string.label_template)) },
         modifier = Modifier.fillMaxWidth(),
     ) {
+        // First, because below a long list nobody would see it. Shared messages name this entry.
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringResource(R.string.action_paste_template),
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            },
+            onClick = onPasteTemplate,
+        )
+
+        HorizontalDivider()
+
         templateUiState.templates.forEach { template ->
             key(template.id) {
                 DropdownMenuItem(
@@ -58,7 +73,13 @@ internal fun CustomerIntakeTemplateSelector(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(template.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // Two lines, or the "(2)" that tells two templates apart is cut off.
+                            Text(
+                                template.name,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
                             if (template.id == templateUiState.activeTemplateId) {
                                 Icon(
                                     Icons.Filled.Check,

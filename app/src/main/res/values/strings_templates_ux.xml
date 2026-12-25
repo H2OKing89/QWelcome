@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ux_template_library_hint">Choose a message for your next visit.</string>
-    <string name="ux_template_new_short">New</string>
     <string name="ux_template_active">In use</string>
     <string name="ux_template_view_message">View message</string>
     <string name="ux_template_editor_help">Make it yours. Customer and WiFi variables fill in automatically for each visit.</string>

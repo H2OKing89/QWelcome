@@ -30,6 +30,7 @@ fun TemplateListRoute(
     viewModel: TemplateListViewModel,
     onBack: () -> Unit,
     onOpenEditor: (String) -> Unit,
+    onAddTemplates: (fromClipboard: Boolean) -> Unit,
     onTemplateChosen: () -> Unit,
 ) {
     val soundPlayer = LocalSoundPlayer.current
@@ -48,6 +49,7 @@ fun TemplateListRoute(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onOpenEditor = onOpenEditor,
+        onAddTemplates = onAddTemplates,
         onDeleteTemplate = viewModel::deleteTemplate,
         onDismissDeleteConfirmation = viewModel::dismissDeleteConfirmation,
         onUpdateTagFilter = viewModel::updateTagFilter,

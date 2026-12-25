@@ -27,6 +27,12 @@ object Routes {
     @Serializable
     object TemplateList
 
+    /** Templates that somebody shared, from the clipboard or from a file that is picked. */
+    @Serializable
+    data class AddTemplates(
+        val fromClipboard: Boolean,
+    )
+
     /** Full-screen template editor for an existing template or [NEW_TEMPLATE_ID]. */
     @Serializable
     data class TemplateEditor(

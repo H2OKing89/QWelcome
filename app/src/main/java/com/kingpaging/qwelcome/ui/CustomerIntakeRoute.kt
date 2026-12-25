@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 fun CustomerIntakeRoute(
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
+    onPasteTemplate: () -> Unit = {},
 ) {
     val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
     val templateSelectionViewModel = LocalTemplateSelectionViewModel.current
@@ -174,6 +175,7 @@ fun CustomerIntakeRoute(
             ),
         onOpenSettings = onOpenSettings,
         onOpenTemplates = onOpenTemplates,
+        onPasteTemplate = onPasteTemplate,
     )
 }
 

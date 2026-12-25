@@ -92,6 +92,7 @@ class UiDraftRestorationTest {
                     snackbarHostState = SnackbarHostState(),
                     onBack = {},
                     onOpenEditor = {},
+                    onAddTemplates = {},
                     onDeleteTemplate = {},
                     onDismissDeleteConfirmation = {},
                     onUpdateTagFilter = {},

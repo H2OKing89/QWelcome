@@ -20,9 +20,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -44,8 +49,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
@@ -83,6 +90,7 @@ fun TemplateListScreen(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onOpenEditor: (String) -> Unit,
+    onAddTemplates: (fromClipboard: Boolean) -> Unit,
     onDeleteTemplate: (String) -> Unit,
     onDismissDeleteConfirmation: () -> Unit,
     onUpdateTagFilter: (String) -> Unit,
@@ -173,20 +181,11 @@ fun TemplateListScreen(
                         }
                     },
                     actions = {
-                        FilledTonalButton(onClick = {
-                            haptic()
-                            onOpenEditor(NEW_TEMPLATE_ID)
-                        }) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(R.string.action_new_template),
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.ux_template_new_short),
-                                modifier = Modifier.padding(start = 6.dp),
-                            )
-                        }
+                        AddTemplateMenu(
+                            onWrite = { onOpenEditor(NEW_TEMPLATE_ID) },
+                            onPaste = { onAddTemplates(true) },
+                            onOpenFile = { onAddTemplates(false) },
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
@@ -367,6 +366,53 @@ fun TemplateListScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AddTemplateMenu(
+    onWrite: () -> Unit,
+    onPaste: () -> Unit,
+    onOpenFile: () -> Unit,
+) {
+    val haptic = rememberHapticFeedback()
+    var expanded by remember { mutableStateOf(false) }
+
+    @Composable
+    fun Entry(
+        labelResId: Int,
+        icon: ImageVector,
+        onClick: () -> Unit,
+    ) = DropdownMenuItem(
+        text = { Text(stringResource(labelResId)) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        onClick = {
+            haptic()
+            expanded = false
+            onClick()
+        },
+    )
+
+    Box {
+        FilledTonalButton(onClick = {
+            haptic()
+            expanded = true
+        }) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(R.string.content_desc_add_template),
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.action_add_short),
+                modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics {},
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            Entry(R.string.action_write_template, Icons.Default.Edit, onWrite)
+            Entry(R.string.action_paste_template, Icons.Default.ContentPaste, onPaste)
+            Entry(R.string.action_open_template_file, Icons.Default.FileOpen, onOpenFile)
         }
     }
 }
