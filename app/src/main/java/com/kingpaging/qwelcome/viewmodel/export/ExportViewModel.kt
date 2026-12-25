@@ -294,10 +294,8 @@ class ExportViewModel(
                         content = currentState.lastExportedJson,
                         type = currentState.lastExportType,
                     )
-                if (!pendingFileExport.compareAndSet(expect = null, update = pendingExport)) {
-                    _events.emit(ExportEvent.FileSaveFailed("Another file save is already pending"))
-                    return@launch
-                }
+                // A second tap while the file picker opens changes nothing.
+                if (!pendingFileExport.compareAndSet(expect = null, update = pendingExport)) return@launch
                 val filename = generateFileNameForExport(currentState.lastExportType)
                 _events.emit(ExportEvent.RequestFileSave(filename))
             }

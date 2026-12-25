@@ -342,7 +342,7 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun `overlapping save request is rejected without replacing pending export`() =
+    fun `overlapping save request is ignored without replacing pending export`() =
         runTest {
             coEvery { mockRepo.exportFullBackup() } returns
                 ExportResult.Success(json = "{\"backup\":true}", templateCount = 1)
@@ -367,8 +367,7 @@ class ExportViewModelTest {
                 awaitItem()
                 vm.onSaveToFileRequested()
                 advanceUntilIdle()
-
-                assertTrue(awaitItem() is ExportEvent.FileSaveFailed)
+                expectNoEvents()
 
                 vm.savePendingFileExport(uri)
                 advanceUntilIdle()
