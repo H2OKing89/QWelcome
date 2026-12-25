@@ -78,4 +78,5 @@ layout with `imePadding()`.
   customer's details would go with it. It appears as a toast instead.
 - Ignore a repeat tap without a message when the first tap has already worked.
 - When the app removes something by itself, say so where it was and keep the message until the next
-  entry. A toast sent while the app is coming back is lost before anyone sees it.
+  entry. A toast sent while the app is coming back is lost before anyone sees it. Leftover Wi-Fi options are
+  the exception: they are reset without a message, because nothing of a customer was removed.
