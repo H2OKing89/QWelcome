@@ -3,7 +3,7 @@ package com.kingpaging.qwelcome.util
 object StringUtils {
     /**
      * Converts a string to Title Case.
-     * "QUENTIN KING" -> "Quentin King"
+     * "JORDAN EXAMPLE" -> "Jordan Example"
      * "john doe" -> "John Doe"
      * "mary-jane watson" -> "Mary-Jane Watson"
      */

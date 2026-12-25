@@ -13,7 +13,6 @@ class ExportedTechProfileTest {
 
     @Test
     fun `deserialize full backup with techProfile`() {
-        // This is the exact JSON structure the user is importing
         val jsonString =
             """
             {
@@ -22,9 +21,9 @@ class ExportedTechProfileTest {
                 "exportedAt": "2026-02-02T12:23:01.510063Z",
                 "appVersion": "2.3.0",
                 "techProfile": {
-                    "name": "Quentin King",
-                    "title": "Installation Technician 1",
-                    "dept": "ALLO Fiber | Residential"
+                    "name": "Jordan Example",
+                    "title": "Field Tech",
+                    "dept": "Example Fiber"
                 },
                 "templates": [],
                 "defaults": {
@@ -37,10 +36,10 @@ class ExportedTechProfileTest {
 
         val backup = json.decodeFromString<FullBackup>(jsonString)
 
-        assertEquals("Quentin King", backup.techProfile.name)
-        assertEquals("Installation Technician 1", backup.techProfile.title)
-        assertEquals("ALLO Fiber | Residential", backup.techProfile.dept)
-        assertEquals("ALLO Fiber | Residential", backup.techProfile.getDepartment())
+        assertEquals("Jordan Example", backup.techProfile.name)
+        assertEquals("Field Tech", backup.techProfile.title)
+        assertEquals("Example Fiber", backup.techProfile.dept)
+        assertEquals("Example Fiber", backup.techProfile.getDepartment())
     }
 
     @Test
@@ -53,9 +52,9 @@ class ExportedTechProfileTest {
                 "exportedAt": "2026-02-10T08:00:00Z",
                 "appVersion": "2.4.0",
                 "techProfile": {
-                    "name": "Quentin King",
-                    "title": "Installation Technician 1",
-                    "dept": "ALLO Fiber | Residential"
+                    "name": "Jordan Example",
+                    "title": "Field Tech",
+                    "dept": "Example Fiber"
                 },
                 "templates": [],
                 "loadouts": [
@@ -74,7 +73,7 @@ class ExportedTechProfileTest {
 
         val backup = json.decodeFromString<FullBackup>(jsonString)
 
-        assertEquals("Quentin King", backup.techProfile.name)
+        assertEquals("Jordan Example", backup.techProfile.name)
         assertEquals("template-1", backup.getEffectiveDefaultTemplateId())
     }
 
