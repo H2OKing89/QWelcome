@@ -43,7 +43,7 @@ After a significant change to `proto/src/main/proto/user_preferences.proto`, cle
 ./gradlew :proto:build :app:assembleDebug
 ```
 
-Keep field numbers stable. Add removed field numbers to `reserved`; reusing them can misinterpret persisted user data. If a migration test fails, run `:app:testDebugUnitTest` and the focused `PreferencesToProtoMigrationTest` before modifying production migration logic.
+Keep field numbers stable. Add removed field numbers to `reserved`; reusing them can misinterpret persisted user data. `StoredSettingsTest` opens settings files that released versions saved. If it fails, correct the schema, never the files: the ones on the phones stay as they are.
 
 ## Connected Device and Emulator Tests
 

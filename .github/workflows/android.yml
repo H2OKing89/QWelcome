@@ -136,7 +136,6 @@ jobs:
           com.kingpaging.qwelcome.ui.CustomerIntakePrivacyNoteTest
           com.kingpaging.qwelcome.ui.templates.TemplateListScreenTest
           com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest
-          com.kingpaging.qwelcome.data.PreferencesToProtoMigrationTest
           com.kingpaging.qwelcome.data.QrCodeImageServiceTest
           com.kingpaging.qwelcome.ui.StartupRecoveryScreenTest
           com.kingpaging.qwelcome.ui.UiDraftRestorationTest

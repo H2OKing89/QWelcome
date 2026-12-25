@@ -12,48 +12,32 @@ internal sealed interface AppStartupState {
 
     data object Ready : AppStartupState
 
-    data class Failed(
-        val canRecoverLegacyTemplates: Boolean,
-    ) : AppStartupState
+    data object Failed : AppStartupState
 }
 
-/** Gates feature collectors until persistence can be read, including legacy migration. */
+/** Gates feature collectors until persistence can be read. */
 internal class StartupCoordinator(
     private val scope: CoroutineScope,
     private val initialize: suspend () -> Unit,
-    private val recoverLegacyTemplates: suspend () -> Unit,
 ) {
     private val mutableState = MutableStateFlow<AppStartupState>(AppStartupState.Loading)
     val state = mutableState.asStateFlow()
     private var job: Job? = null
 
-    fun retry() {
-        start(recover = false)
-    }
-
-    fun continueWithoutLegacyTemplates() {
-        if ((state.value as? AppStartupState.Failed)?.canRecoverLegacyTemplates != true) return
-        start(recover = true)
-    }
-
     // Every initialization failure must keep feature collectors gated behind the recovery UI.
     @Suppress("TooGenericExceptionCaught")
-    private fun start(recover: Boolean) {
+    fun retry() {
         if (job?.isActive == true) return
         mutableState.value = AppStartupState.Loading
         job =
             scope.launch {
                 try {
-                    if (recover) recoverLegacyTemplates()
                     initialize()
                     mutableState.value = AppStartupState.Ready
                 } catch (exception: CancellationException) {
                     throw exception
-                } catch (exception: Exception) {
-                    mutableState.value =
-                        AppStartupState.Failed(
-                            canRecoverLegacyTemplates = exception is TemplatesMigrationException,
-                        )
+                } catch (_: Exception) {
+                    mutableState.value = AppStartupState.Failed
                 }
             }
     }

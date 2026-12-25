@@ -10,43 +10,17 @@ import java.io.IOException
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartupCoordinatorTest {
     @Test
-    fun `malformed legacy templates show recovery and retry can succeed`() =
-        runTest {
-            var corrupted = true
-            val coordinator =
-                StartupCoordinator(
-                    scope = backgroundScope,
-                    initialize = {
-                        if (corrupted) throw TemplatesMigrationException("{invalid", IllegalArgumentException())
-                    },
-                    recoverLegacyTemplates = { corrupted = false },
-                )
-
-            coordinator.retry()
-            runCurrent()
-            assertEquals(AppStartupState.Failed(true), coordinator.state.value)
-            coordinator.continueWithoutLegacyTemplates()
-            runCurrent()
-            assertEquals(AppStartupState.Ready, coordinator.state.value)
-        }
-
-    @Test
-    fun `ordinary IO failures allow retry without offering destructive recovery`() =
+    fun `settings that could not be read can be tried again`() =
         runTest {
             var attempts = 0
-            var resetCalls = 0
             val coordinator =
                 StartupCoordinator(
                     scope = backgroundScope,
                     initialize = { if (attempts++ == 0) throw IOException("temporarily unavailable") },
-                    recoverLegacyTemplates = { resetCalls++ },
                 )
             coordinator.retry()
             runCurrent()
-            assertEquals(AppStartupState.Failed(false), coordinator.state.value)
-            coordinator.continueWithoutLegacyTemplates()
-            runCurrent()
-            assertEquals(0, resetCalls)
+            assertEquals(AppStartupState.Failed, coordinator.state.value)
             coordinator.retry()
             runCurrent()
             assertEquals(AppStartupState.Ready, coordinator.state.value)
