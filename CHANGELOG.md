@@ -7,7 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+**Phones with Android 9 or 10 need this version once by hand:** open the release page on the phone and install the app from there. After that, updates work from inside the app again.
+
+### Added
+
+- **Screen Stays On While Scanning** - The phone no longer goes dark for the first five minutes while the QR code is open.
+- **Hint About Invisible Characters** - If a pasted network name or password contains a special space or a character you cannot see, the app points it out. It never changes the value by itself.
+- **Start Again After a Damaged File** - If the saved settings are ever damaged, you can start with default settings and import a backup, instead of being locked out. Screenshots are blocked after such a start until you allow them in Settings.
+
+### Changed
+
+- **Faster Screens** - Moving between screens takes 0.2 seconds instead of 0.7.
+- **Easier to Read Wi-Fi Details** - Network name and password use a fixed-width font, so I, l and 1 look different. A field with an error has a red outline instead of a red block.
+- **Save the Sign With One Tap** - The question before saving is gone. A line above the buttons says that the sign shows the password and that pictures may be copied to your photo backup.
+- **New Customer Clears the Copied Message** - If the last thing you copied is a message from Hello, New customer removes it from the clipboard. Whatever you copied in other apps stays.
+- **Clear Words About Import and Backup** - Importing templates says that they are added, that one you already have is replaced, and that nothing else is deleted. The Backup page reminds you to save a backup before you change phones.
+- **Before You Install an Update** - The page names the version and says that installing clears the customer on the form. The download notification goes away when the file is there; come back to About & updates to install.
+- **Release Notes and Download** - The button in About & updates opens the latest release.
+- **Smaller Download** - The app is about 0.3 MB smaller.
+
+### Fixed
+
+- **Customer Passwords Stay Out of Your Password Manager** - The phone no longer offers to save a customer's Wi-Fi password as if it were your own login.
+- **The Right Message After Back** - A quick tap right after Back can no longer choose another message without you noticing.
+- **Whole Backups** - Saving a backup over an older, longer file no longer damages it. A file that was damaged this way before stays damaged: open yours once with Import, up to the review page, and save a new one if it fails.
+- **Updates on Android 9 and 10** - The app accepts its own update there again.
+- **Android Says Whether an Update Worked** - From the next update on, you see "App installed" or the reason why not.
+- **Safer Settings** - Losing power right after saving can no longer destroy your templates and profile.
+- **Pasted Text Shows the Way It Goes Out** - Line breaks and tabs from a copied name, phone or account number become a space. Around a network name or password they are dropped; inside one, the app shows an error instead of sending something that does not work.
+- **Names Stay As Typed** - The keyboard no longer corrects customer names by itself.
+- **App Switcher on Android 12 and Older** - It no longer shows a customer's details. On these phones a filled-in form cannot be photographed or recorded.
+- **Saving the Sign Always Answers** - You see whether the sign was saved, also if you close the QR code or turn the phone right after tapping Save.
+- **One Form Only** - Opening the app from the installer and later from the home screen no longer shows a second, empty form on Android 13 and older.
 
 ## [2.8.0] - 2026-12-24
 
