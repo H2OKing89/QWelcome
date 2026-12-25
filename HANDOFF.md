@@ -50,7 +50,7 @@ Start reading at `viewmodel/SavedIntakeForm.kt`, then `CustomerIntakeViewModel.k
 
 ## Waiting for the owner
 
-- **GitHub billing lock.** The signed app is built by GitHub Actions, and GitHub refused its last run on 21 December. No release is possible until the lock is cleared or the release build moves to GitLab. No automation runs the phone tests at the moment either; GitLab only compiles them.
+- **Release secrets.** GitLab now builds and publishes the signed app, but the owner has to add five variables first, see "Release Secrets" in `docs/RELEASE_GUIDE.md`. GitHub does not show its stored copies again. No automation runs the phone tests; GitLab only compiles them.
 - **Android 12 or older in the crew?** On those versions the card in Recents can show the form with a readable Wi-Fi password, unless Screen capture protection is on. A possible fix is to set `FLAG_SECURE` while the app is in the background; it needs a test on such a phone.
 
 ## Easy to break

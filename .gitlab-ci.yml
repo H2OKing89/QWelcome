@@ -8,7 +8,7 @@ workflow:
 default:
   interruptible: true
 
-stages: [test, maintenance]
+stages: [test, release, maintenance]
 
 .checks:
   stage: test
@@ -95,6 +95,35 @@ semgrep:
     entrypoint: [""]
   script:
     - semgrep scan --config p/default --severity ERROR --metrics off --disable-version-check --jobs 2 --error app/src/main
+
+# Builds the signed app for a protected vX.Y.Z tag and publishes it on GitHub, where every installed
+# phone looks for updates. The secrets only exist in the "release" environment, see docs/RELEASE_GUIDE.md.
+release:
+  stage: release
+  image: eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
+  timeout: 45 minutes
+  interruptible: false
+  resource_group: release
+  environment:
+    name: release
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v/'
+  variables:
+    ANDROID_HOME: "$CI_PROJECT_DIR/.android-sdk"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-ci"
+    GIT_DEPTH: "0"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends curl git jq unzip
+  script:
+    - scripts/release.sh check
+    # No cache here: other pipelines must not be able to put anything into the signed app.
+    - bash scripts/setup-android-ci.sh
+    - scripts/release.sh build
+    - scripts/release.sh publish
+  artifacts:
+    access: developer
+    expire_in: 1 year
+    paths: [release/]
 
 renovate:
   stage: maintenance
