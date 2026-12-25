@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.8.0] - 2026-12-24
+
 ### Added
 
 - **Wi-Fi Sign to Print** - The QR code now comes as a finished sign with the network name and password. Print it, save it as a PDF or picture, or share it.
