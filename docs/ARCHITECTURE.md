@@ -75,7 +75,7 @@ Navigation routes are type-safe Kotlin serialization types in `navigation/Routes
 
 `SettingsStore` is the single wrapper around the `user_preferences.pb` Proto DataStore document. The schema in `proto/src/main/proto/user_preferences.proto` contains privacy settings, technician profile, user templates, active-template selection, recent share targets, and template recency data.
 
-On first use, `PreferencesToProtoMigration` migrates the legacy preferences store into Proto DataStore. `StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. A malformed legacy template payload opens a recovery screen with retry, recovery-copy export, and an explicit confirmation to continue without old templates. That recovery atomically archives the original JSON in legacy preferences before removing active template keys; the technician profile still migrates.
+`StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. If it fails, a recovery screen offers to try again. Only when the content of the file is damaged (`CorruptionException`), it also offers, with a confirmation, to start with default settings: the damaged file stays beside the new one as `user_preferences.damaged.pb`, and screen capture protection is on. `UserPreferencesSerializer` reads all bytes before it parses them, so a failed read of a healthy file never counts as damage.
 
 Template rules are enforced at the data boundary:
 

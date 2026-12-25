@@ -28,7 +28,6 @@
     <ID>MagicNumber:SoundManager.kt:SoundManager$50</ID>
     <ID>MagicNumber:Template.kt:Template.Companion$8</ID>
     <ID>MagicNumber:UpdateChecker.kt:UpdateChecker$10_000</ID>
-    <ID>MaxLineLength:PreferencesToProtoMigration.kt:PreferencesToProtoMigration$"Template migration failed; preserving legacy preferences for manual recovery. JSON length: ${e.rawTemplatesJson.length}"</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportFullBackup: ExportResult</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportTemplatePack: ExportResult</ID>
     <ID>ReturnCount:ExportViewModel.kt:ExportViewModel$private fun resolveRecentShareTarget: RecentShareTargetUi?</ID>

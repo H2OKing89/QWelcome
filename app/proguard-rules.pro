@@ -45,9 +45,6 @@
 # Protobuf-lite generated classes
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
 
-# DataStore
--keep class androidx.datastore.** { *; }
-
 # Compose runtime - rely on library's consumer rules, only suppress warnings
 -dontwarn androidx.compose.**
 
