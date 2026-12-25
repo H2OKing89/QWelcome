@@ -45,25 +45,34 @@ After a significant change to `proto/src/main/proto/user_preferences.proto`, cle
 
 Keep field numbers stable. Add removed field numbers to `reserved`; reusing them can misinterpret persisted user data. If a migration test fails, run `:app:testDebugUnitTest` and the focused `PreferencesToProtoMigrationTest` before modifying production migration logic.
 
-## Connected Device and Emulator Tests
+## Device Tests
 
-Check that a device or emulator is visible before running instrumentation tests:
+These tests need a phone or an emulator. GitLab compiles them but does not run them, so somebody has to start them: all of them before every release, and the matching class after a change to a screen, to navigation or to saved data. They run in the debug or smoke app, which is removed afterwards together with everything it had saved. The real app beside it is not touched.
+
+Always name the phone. Without `--serial` the tests start on every connected device. This lists the serials:
 
 ```bash
-adb devices
-./gradlew :app:connectedDebugAndroidTest
+adb devices -l
 ```
 
-CI runs a focused emulator smoke suite on pull requests and pushes, while scheduled or manually dispatched runs execute the full suite. Test reports are uploaded as workflow artifacts after every CI test job.
+All tests:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest --serial <serial>
+```
+
+The tests of the shrunk build, which is the app as users get it:
+
+```bash
+./gradlew :app:connectedSmokeAndroidTest -PtestBuildType=smoke --serial <serial> \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.smoke.ReleaseSmokeTest,com.kingpaging.qwelcome.navigation.DestinationViewModelScopeTest,com.kingpaging.qwelcome.data.QrCodeImageServiceTest
+```
+
+For a single class, add its name to the first command, for example `-Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest`. When many tests in one run fail on a Samsung phone, run the failed classes again one by one before you look for a fault in the app.
+
+The report is in `app/build/reports/androidTests/connected/`.
 
 Connected tests install `androidx.test.services:test-services` temporarily through the `androidTestUtil` configuration. AGP's Unified Test Platform grants this package `MANAGE_EXTERNAL_STORAGE` during setup and removes the utility APK during cleanup. Keep its version aligned with the `androidx.test.services:storage` version resolved by AndroidX Test Runner. If the dependency is removed or mismatched, physical-device runs can print `No UID for androidx.test.services in user 0` before otherwise successful tests.
-
-If an individual Compose test is unstable on a physical device, run its class in a fresh instrumentation process before treating it as a code regression. The Gradle task supports test filtering:
-
-```bash
-./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest
-```
 
 ## Installation and Signing Problems
 

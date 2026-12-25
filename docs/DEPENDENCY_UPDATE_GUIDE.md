@@ -27,12 +27,7 @@ Dependencies are intentionally updated through reviewable pull requests. Dependa
   :app:assembleDebug
 ```
 
-1. Run connected tests when the update affects AndroidX, Compose, navigation, DataStore, or test tooling:
-
-```bash
-./gradlew :app:connectedDebugAndroidTest
-```
-
+1. Run the [device tests](TROUBLESHOOTING.md#device-tests) when the update affects AndroidX, Compose, navigation, DataStore, or test tooling.
 1. Record user-visible behavior or compatibility changes in `CHANGELOG.md` under `Unreleased`.
 
 ## Compatibility-Sensitive Groups

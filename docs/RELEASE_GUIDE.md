@@ -212,6 +212,8 @@ git diff master..HEAD --name-only
 ### Testing
 - [ ] `./gradlew test` passes
 - [ ] `./gradlew lintDebug` passes
+- [ ] All device tests pass, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests) (phone, Android version, result)
+- [ ] The device tests of the shrunk build pass, same section (phone, Android version, result)
 - [ ] Verified dark mode
 - [ ] Verified light mode
 
@@ -223,6 +225,8 @@ git diff master..HEAD --name-only
 ```
 
 > **Key rule:** The AI agent must check the appropriate boxes in "Type of Change" and "Testing" based on what was actually done (e.g., if tests were run and passed, check those boxes). Leave unchecked only items that were not verified.
+
+GitLab does not run the device tests. Run both commands from [Device Tests](TROUBLESHOOTING.md#device-tests) before merging and tagging. A fault found here costs one commit, after publishing it costs a new version.
 
 ### Phase 6 — Merge & Retag on Master & Push the Tag
 

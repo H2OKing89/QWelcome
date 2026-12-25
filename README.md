@@ -114,12 +114,11 @@ The Gradle tasks below are tested with JDK 17.
 # Run unit tests (JVM)
 ./gradlew test
 
-# Run connected Android instrumented tests (on a device or emulator)
-./gradlew connectedAndroidTest
-
 # Run Android Lint (all variants)
 ./gradlew lint
 ```
+
+Other tests need a phone or an emulator: see [Device Tests](docs/TROUBLESHOOTING.md#device-tests).
 
 ### Gradle Daemon JVM Metadata
 

@@ -317,9 +317,9 @@ The intake inactivity timer is coordinated by Activity lifecycle callbacks and V
 
 #### 13. Run instrumentation tests in automation
 
-**Status:** Complete 2026-08-10
+**Status:** Complete 2026-08-10, switched off since the move to GitLab. GitLab compiles these tests but does not run them, see [Device Tests](TROUBLESHOOTING.md#device-tests).
 
-`android.yml` now runs a four-class emulator smoke suite for pull requests and default-branch pushes. Scheduled and manually dispatched workflow runs execute the complete instrumentation suite. Both jobs upload connected-test reports after every workflow run.
+`android.yml` ran a four-class emulator smoke suite for pull requests and default-branch pushes. Scheduled and manually dispatched workflow runs executed the complete instrumentation suite.
 
 **Plan:**
 
@@ -517,11 +517,7 @@ Run focused checks while developing, followed by the full local gate before merg
 ./gradlew :app:assembleDebug
 ```
 
-Run device tests when an emulator or device is available:
-
-```bash
-./gradlew :app:connectedDebugAndroidTest
-```
+Run the [device tests](TROUBLESHOOTING.md#device-tests) when an emulator or device is available.
 
 ## Progress Log
 
