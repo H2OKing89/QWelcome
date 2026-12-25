@@ -78,9 +78,6 @@ internal class SharedTemplateReader(
             cleanSharedTemplates(templates, nameIfMissing)?.let(SharedRead::Templates) ?: SharedRead.Unusable.DAMAGED
         }
 
-    /** From the first brace to the last, so that a name in front or a signature behind does no harm. */
-    private fun String.fromFirstToLastBrace(): String = "{" + substringAfter('{', "").substringBeforeLast('}', "") + "}"
-
     /** Some chat apps turn the spaces of the indent into non-breaking ones, which JSON does not allow. */
     private inline fun <reified T> decode(text: String): T? =
         tryDecode<T>(text) ?: tryDecode<T>(text.replace('\u00A0', ' '))
@@ -93,3 +90,6 @@ internal class SharedTemplateReader(
             null
         }
 }
+
+/** From the first brace to the last, so that a name in front or a signature behind does no harm. */
+internal fun String.fromFirstToLastBrace(): String = "{" + substringAfter('{', "").substringBeforeLast('}', "") + "}"

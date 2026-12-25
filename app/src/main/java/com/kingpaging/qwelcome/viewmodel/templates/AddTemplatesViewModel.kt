@@ -59,6 +59,15 @@ class AddTemplatesViewModel(
     /** For each shared ID, the own template as it was shown when Replace was chosen. */
     private var replace = emptyMap<String, Template>()
 
+    /** Templates that were already found, by Import in Settings. */
+    fun show(read: SharedRead.Templates) {
+        hasStarted = true
+        work?.cancel()
+        replace = emptyMap()
+        _uiState.value = AddTemplatesUiState.Reading
+        work = viewModelScope.launch { _uiState.value = reviewOf(read) }
+    }
+
     @Suppress("TooGenericExceptionCaught") // A file comes from another app, which may throw anything.
     fun load(readText: suspend () -> String?) {
         hasStarted = true
@@ -83,17 +92,19 @@ class AddTemplatesViewModel(
 
     private suspend fun review(text: String): AddTemplatesUiState =
         when (val read = repository.readShared(text)) {
-            is SharedRead.Templates ->
-                AddTemplatesUiState.Review(
-                    read = read,
-                    outcomes = repository.planShared(read.templates),
-                    inUseId = repository.templateInUse().id,
-                )
+            is SharedRead.Templates -> reviewOf(read)
             SharedRead.Unusable.NOT_FOUND -> AddTemplatesUiState.Unusable.NOT_FOUND
             SharedRead.Unusable.DAMAGED -> AddTemplatesUiState.Unusable.DAMAGED
             SharedRead.Unusable.NEWER -> AddTemplatesUiState.Unusable.NEWER
             SharedRead.Unusable.TOO_BIG -> AddTemplatesUiState.Unusable.TOO_BIG
         }
+
+    private suspend fun reviewOf(read: SharedRead.Templates) =
+        AddTemplatesUiState.Review(
+            read = read,
+            outcomes = repository.planShared(read.templates),
+            inUseId = repository.templateInUse().id,
+        )
 
     fun chooseReplace(
         outcome: SharedOutcome.Changed,

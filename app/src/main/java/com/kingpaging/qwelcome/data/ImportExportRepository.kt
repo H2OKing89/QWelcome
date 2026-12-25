@@ -97,24 +97,16 @@ class ImportExportRepository(
     suspend fun validateImport(jsonString: String): ImportValidationResult =
         withContext(computationDispatcher) { importValidationService.validateImport(jsonString) }
 
-    suspend fun applyTemplatePack(
-        pack: TemplatePack,
-        resolutions: Map<String, ConflictResolution> = emptyMap(),
-    ): ImportApplyResult =
-        withContext(computationDispatcher) { importApplyService.applyTemplatePack(pack, resolutions) }
-
     suspend fun applyFullBackup(
         backup: FullBackup,
         importTechProfile: Boolean = false,
         importDefaultTemplate: Boolean = true,
-        resolutions: Map<String, ConflictResolution> = emptyMap(),
     ): ImportApplyResult =
         withContext(computationDispatcher) {
             importApplyService.applyFullBackup(
                 backup = backup,
                 importTechProfile = importTechProfile,
                 importDefaultTemplate = importDefaultTemplate,
-                resolutions = resolutions,
             )
         }
 }
@@ -139,14 +131,10 @@ sealed class ExportResult {
  * Result of validating an import.
  */
 sealed class ImportValidationResult {
-    data class ValidTemplatePack(
-        val pack: TemplatePack,
-        val conflicts: List<TemplateConflict>,
-        val warnings: List<ImportWarning>,
-    ) : ImportValidationResult() {
-        val hasConflicts: Boolean get() = conflicts.isNotEmpty()
-        val hasWarnings: Boolean get() = warnings.isNotEmpty()
-    }
+    /** Not a backup. Shown on the page for shared templates, where nothing is replaced unasked. */
+    data class SharedTemplates(
+        val read: SharedRead.Templates,
+    ) : ImportValidationResult()
 
     data class ValidFullBackup(
         val backup: FullBackup,
@@ -186,20 +174,6 @@ data class TemplateConflict(
 ) {
     val templateId: String get() = importedTemplate.id
     val templateName: String get() = importedTemplate.name
-}
-
-/**
- * How to resolve a template conflict.
- */
-enum class ConflictResolution {
-    /** Replace the existing template with the imported one */
-    REPLACE,
-
-    /** Keep the existing template, skip the imported one */
-    KEEP_EXISTING,
-
-    /** Save the imported template as a new copy with a new ID */
-    SAVE_AS_COPY,
 }
 
 /**

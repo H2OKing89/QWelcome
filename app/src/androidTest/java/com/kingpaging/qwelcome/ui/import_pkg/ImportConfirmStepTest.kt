@@ -11,7 +11,6 @@ import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
-import com.kingpaging.qwelcome.data.TemplatePack
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import org.junit.Assert.assertTrue
@@ -24,23 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ImportConfirmStepTest {
     @get:Rule
     val composeRule = createComposeRule()
-
-    @Test
-    fun templatePackReview_saysThatNothingElseIsDeleted() {
-        setReview(
-            ImportValidationResult.ValidTemplatePack(
-                pack = TemplatePack(templates = emptyList()),
-                conflicts = emptyList(),
-                warnings = emptyList(),
-            ),
-        )
-
-        composeRule
-            .onNodeWithText(
-                "The templates in this file are added. A template you already have is replaced by the version in " +
-                    "this file. Nothing else is deleted.",
-            ).assertIsDisplayed()
-    }
 
     @Test
     fun fullBackupReview_saysThatProfileAndMessageInUseAreReplaced() {
@@ -66,8 +48,8 @@ class ImportConfirmStepTest {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
-                        ImportValidationResult.ValidTemplatePack(
-                            pack = TemplatePack(templates = emptyList()),
+                        ImportValidationResult.ValidFullBackup(
+                            backup = FullBackup(techProfile = ExportedTechProfile(), templates = emptyList()),
                             conflicts = emptyList(),
                             warnings =
                                 listOf(
@@ -89,7 +71,7 @@ class ImportConfirmStepTest {
     }
 
     @Test
-    fun confirmAction_invokesCallbackForTemplatePack() {
+    fun confirmAction_invokesCallback() {
         val confirmInvoked = AtomicBoolean(false)
 
         composeRule.setContent {
@@ -97,8 +79,8 @@ class ImportConfirmStepTest {
                 ImportConfirmStep(
                     isLoading = false,
                     validationResult =
-                        ImportValidationResult.ValidTemplatePack(
-                            pack = TemplatePack(templates = emptyList()),
+                        ImportValidationResult.ValidFullBackup(
+                            backup = FullBackup(techProfile = ExportedTechProfile(), templates = emptyList()),
                             conflicts = emptyList(),
                             warnings = emptyList(),
                         ),

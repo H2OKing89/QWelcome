@@ -37,15 +37,16 @@ internal class ImportValidationService(
             )
         }
 
+        // Words around the text, such as a sender's name, do no harm.
+        val backupJson = trimmedJson.fromFirstToLastBrace()
         val metadata =
             try {
-                json.decodeFromString<ExportMetadata>(trimmedJson)
+                json.decodeFromString<ExportMetadata>(backupJson)
             } catch (e: SerializationException) {
-                Log.e(TAG, "Failed to parse export metadata", e)
-                return ImportValidationResult.Invalid(
-                    resourceProvider.getString(R.string.error_import_invalid_json_format, e.message ?: ""),
-                )
+                Log.i(TAG, "Not an export: ${e.javaClass.simpleName}")
+                null
             }
+        if (metadata?.kind != ExportKind.FULL_BACKUP) return readSharedTemplates(trimmedJson)
 
         val warnings = mutableListOf<ImportWarning>()
         if (metadata.schemaVersion > MAX_SUPPORTED_SCHEMA_VERSION) {
@@ -56,53 +57,24 @@ internal class ImportValidationService(
                 ),
             )
         }
-
-        return when (metadata.kind) {
-            ExportKind.TEMPLATE_PACK -> parseTemplatePack(trimmedJson, warnings)
-            ExportKind.FULL_BACKUP -> parseFullBackup(trimmedJson, warnings)
-            else ->
-                ImportValidationResult.Invalid(
-                    resourceProvider.getString(R.string.error_import_unknown_export_kind, metadata.kind),
-                )
-        }
+        return parseFullBackup(backupJson, warnings)
     }
 
-    private suspend fun parseTemplatePack(
-        jsonString: String,
-        warnings: MutableList<ImportWarning>,
-    ): ImportValidationResult {
-        val pack =
-            try {
-                json.decodeFromString<TemplatePack>(jsonString)
-            } catch (e: SerializationException) {
-                Log.e(TAG, "Failed to parse template pack", e)
-                return ImportValidationResult.Invalid(
-                    resourceProvider.getString(
-                        R.string.error_import_invalid_template_pack_format,
-                        e.message ?: "",
-                    ),
-                )
+    /** Everything but a full backup is somebody's templates, and those have a review page of their own. */
+    private fun readSharedTemplates(text: String): ImportValidationResult {
+        val reader = SharedTemplateReader(json, resourceProvider.getString(R.string.shared_template_name))
+        val messageResId =
+            when (val read = reader.read(text)) {
+                is SharedRead.Templates -> {
+                    if (!read.fromFullBackup) return ImportValidationResult.SharedTemplates(read)
+                    R.string.error_import_damaged
+                }
+                SharedRead.Unusable.NOT_FOUND -> R.string.error_import_nothing_found
+                SharedRead.Unusable.DAMAGED -> R.string.error_import_damaged
+                SharedRead.Unusable.NEWER -> R.string.error_import_newer
+                SharedRead.Unusable.TOO_BIG -> R.string.error_import_too_big
             }
-
-        TemplateStructureValidation.findError(pack.templates)?.let { error ->
-            return ImportValidationResult.Invalid(resourceProvider.getString(error.messageResId))
-        }
-        warnings.addAll(validateTemplates(pack.templates))
-
-        if (pack.templates.isEmpty()) {
-            return ImportValidationResult.Invalid(
-                resourceProvider.getString(R.string.error_import_template_pack_empty),
-            )
-        }
-
-        val existingTemplates = settingsStore.getUserTemplates()
-        val conflicts = detectConflicts(pack.templates, existingTemplates)
-
-        return ImportValidationResult.ValidTemplatePack(
-            pack = pack,
-            conflicts = conflicts,
-            warnings = warnings,
-        )
+        return ImportValidationResult.Invalid(resourceProvider.getString(messageResId))
     }
 
     private suspend fun parseFullBackup(

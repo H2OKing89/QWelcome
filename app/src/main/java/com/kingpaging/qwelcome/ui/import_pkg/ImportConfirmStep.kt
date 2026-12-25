@@ -53,9 +53,10 @@ internal fun ImportConfirmStep(
 @Composable
 private fun ImportValidationDetails(validationResult: ImportValidationResult) {
     when (validationResult) {
-        is ImportValidationResult.ValidTemplatePack -> ImportTemplatePackDetails(validationResult)
         is ImportValidationResult.ValidFullBackup -> ImportFullBackupDetails(validationResult)
-        is ImportValidationResult.Invalid ->
+        is ImportValidationResult.SharedTemplates,
+        is ImportValidationResult.Invalid,
+        ->
             Text(
                 stringResource(R.string.error_invalid_import_data),
                 color = MaterialTheme.colorScheme.error,
@@ -74,20 +75,6 @@ private fun ImportReviewText(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-}
-
-@Composable
-private fun ImportTemplatePackDetails(result: ImportValidationResult.ValidTemplatePack) {
-    ImportReviewText(R.string.text_import_review_template_pack)
-    InfoRow(stringResource(R.string.label_backup_type), stringResource(R.string.export_type_template_pack))
-    InfoRow(
-        stringResource(R.string.label_template_count),
-        result.pack.templates.size
-            .toString(),
-    )
-    InfoRow(stringResource(R.string.label_tech_profile), stringResource(R.string.label_not_included))
-    ImportConflictInfo(result.hasConflicts, result.conflicts.size)
-    ImportWarnings(result.warnings)
 }
 
 @Composable

@@ -104,7 +104,6 @@ private fun ExportResultHeader(
 ) {
     val typeName =
         when (exportType) {
-            ExportType.TEMPLATE_PACK -> stringResource(R.string.export_type_template_pack)
             ExportType.FULL_BACKUP -> stringResource(R.string.export_type_full_backup)
             null -> ""
         }

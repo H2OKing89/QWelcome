@@ -56,15 +56,15 @@ class ExportViewModelTest {
         assertFalse(state.isExporting)
         assertNull(state.lastExportedJson)
         assertNull(state.lastExportType)
-        assertFalse(state.showTemplateSelectionDialog)
     }
 
     @Test
     fun `new destination instance does not restore staged export`() =
         runTest {
-            vm.onTemplatePackRequested()
+            coEvery { mockRepo.exportFullBackup() } returns ExportResult.Success(json = "{}", templateCount = 1)
+            vm.exportFullBackup()
             advanceUntilIdle()
-            assertTrue(vm.uiState.value.showTemplateSelectionDialog)
+            assertNotNull(vm.uiState.value.lastExportedJson)
 
             val restoredViewModel =
                 ExportViewModel(
@@ -75,104 +75,7 @@ class ExportViewModelTest {
             advanceUntilIdle()
 
             val restoredState = restoredViewModel.uiState.value
-            assertFalse(restoredState.showTemplateSelectionDialog)
-            assertTrue(restoredState.selectedTemplateIds.isEmpty())
             assertNull(restoredState.lastExportedJson)
-        }
-
-    @Test
-    fun `onTemplatePackRequested loads templates and shows dialog`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            val state = vm.uiState.value
-            assertTrue(state.showTemplateSelectionDialog)
-            assertEquals(2, state.availableTemplates.size)
-            assertEquals(setOf("t1", "t2"), state.selectedTemplateIds)
-        }
-
-    @Test
-    fun `onTemplatePackRequested with no templates emits error`() =
-        runTest {
-            coEvery { mockStore.getUserTemplates() } returns emptyList()
-
-            vm.events.test {
-                vm.onTemplatePackRequested()
-                advanceUntilIdle()
-
-                val event = awaitItem()
-                assertTrue(event is ExportEvent.ExportError)
-            }
-        }
-
-    @Test
-    fun `toggleTemplateSelection toggles a template`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            vm.toggleTemplateSelection("t1")
-
-            assertEquals(setOf("t2"), vm.uiState.value.selectedTemplateIds)
-        }
-
-    @Test
-    fun `toggleTemplateSelection re-adds removed template`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            vm.toggleTemplateSelection("t1")
-            vm.toggleTemplateSelection("t1")
-
-            assertEquals(setOf("t1", "t2"), vm.uiState.value.selectedTemplateIds)
-        }
-
-    @Test
-    fun `toggleSelectAll deselects all when all selected`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            vm.toggleSelectAll()
-
-            assertTrue(
-                vm.uiState.value.selectedTemplateIds
-                    .isEmpty(),
-            )
-        }
-
-    @Test
-    fun `toggleSelectAll selects all when none selected`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            vm.toggleSelectAll() // Deselect all
-            vm.toggleSelectAll() // Select all again
-
-            assertEquals(setOf("t1", "t2"), vm.uiState.value.selectedTemplateIds)
-        }
-
-    @Test
-    fun `exportSelectedTemplates shows success state`() =
-        runTest {
-            coEvery { mockRepo.exportTemplatePack(any()) } returns
-                ExportResult.Success(json = "{\"templates\":[]}", templateCount = 2)
-
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            vm.exportSelectedTemplates()
-            advanceUntilIdle()
-
-            val state = vm.uiState.value
-            assertFalse(state.isExporting)
-            assertFalse(state.showTemplateSelectionDialog)
-            assertNotNull(state.lastExportedJson)
-            assertEquals(ExportType.TEMPLATE_PACK, state.lastExportType)
-            assertEquals(2, state.templateCount)
         }
 
     @Test
@@ -378,10 +281,11 @@ class ExportViewModelTest {
     @Test
     fun `overlapping save request is ignored without replacing pending export`() =
         runTest {
-            coEvery { mockRepo.exportFullBackup() } returns
-                ExportResult.Success(json = "{\"backup\":true}", templateCount = 1)
-            coEvery { mockRepo.exportTemplatePack(any()) } returns
-                ExportResult.Success(json = "{\"templates\":[]}", templateCount = 2)
+            coEvery { mockRepo.exportFullBackup() } returnsMany
+                listOf(
+                    ExportResult.Success(json = "{\"backup\":true}", templateCount = 1),
+                    ExportResult.Success(json = "{\"later\":true}", templateCount = 2),
+                )
             val uri = mockk<Uri>()
             val output = ByteArrayOutputStream()
             every { mockContentResolver.openOutputStream(uri, "wt") } returns output
@@ -394,9 +298,7 @@ class ExportViewModelTest {
                 advanceUntilIdle()
                 awaitItem()
 
-                vm.onTemplatePackRequested()
-                advanceUntilIdle()
-                vm.exportSelectedTemplates()
+                vm.exportFullBackup()
                 advanceUntilIdle()
                 awaitItem()
                 vm.onSaveToFileRequested()
@@ -434,18 +336,5 @@ class ExportViewModelTest {
                 advanceUntilIdle()
                 assertTrue(awaitItem() is ExportEvent.RequestFileSave)
             }
-        }
-
-    @Test
-    fun `dismissTemplateSelection hides dialog`() =
-        runTest {
-            vm.onTemplatePackRequested()
-            advanceUntilIdle()
-
-            assertTrue(vm.uiState.value.showTemplateSelectionDialog)
-
-            vm.dismissTemplateSelection()
-
-            assertFalse(vm.uiState.value.showTemplateSelectionDialog)
         }
 }

@@ -112,7 +112,6 @@ fun ExportRoute(
         actions =
             ExportActions(
                 onBack = onBack,
-                onTemplatePackRequested = viewModel::onTemplatePackRequested,
                 onFullBackupRequested = viewModel::exportFullBackup,
                 onShareToPackageRequested = viewModel::onShareToPackageRequested,
                 onCopy = {
@@ -127,16 +126,11 @@ fun ExportRoute(
                 },
                 onShareRequested = viewModel::onShareRequested,
                 onSaveToFileRequested = viewModel::onSaveToFileRequested,
-                onToggleTemplateSelection = viewModel::toggleTemplateSelection,
-                onToggleSelectAll = viewModel::toggleSelectAll,
-                onDismissTemplateSelection = viewModel::dismissTemplateSelection,
-                onExportSelectedTemplates = viewModel::exportSelectedTemplates,
             ),
     )
 }
 
 private fun ExportType.labelRes(): Int =
     when (this) {
-        ExportType.TEMPLATE_PACK -> R.string.export_type_template_pack
         ExportType.FULL_BACKUP -> R.string.export_type_full_backup
     }

@@ -99,6 +99,7 @@ fun AppNavGraph(
             val importViewModel: ImportViewModel = destinationViewModel(appContainer)
             ImportRoute(
                 viewModel = importViewModel,
+                addTemplatesViewModel = destinationViewModel(appContainer),
                 onBack = { navController.popBackStack<Routes.Import>(inclusive = true) },
                 onImportComplete = { navController.popBackStack<Routes.Import>(inclusive = true) },
             )

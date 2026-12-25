@@ -6,11 +6,12 @@ import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportApplyResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.ImportValidationResult
+import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.data.Template
-import com.kingpaging.qwelcome.data.TemplatePack
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -30,21 +31,9 @@ class ImportViewModelTest {
     private val mockRepo = mockk<ImportExportRepository>(relaxed = true)
     private lateinit var vm: ImportViewModel
 
-    private val validPack =
-        TemplatePack(
-            templates =
-                listOf(
-                    Template(
-                        id = "t1",
-                        name = "Template 1",
-                        content = "Hello {{ customer_name }}",
-                    ),
-                ),
-        )
-
     private val validResult =
-        ImportValidationResult.ValidTemplatePack(
-            pack = validPack,
+        ImportValidationResult.ValidFullBackup(
+            backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
             conflicts = emptyList(),
             warnings = emptyList(),
         )
@@ -90,6 +79,21 @@ class ImportViewModelTest {
         }
 
     @Test
+    fun `shared templates go to their own page and are never applied here`() =
+        runTest {
+            val read = SharedRead.Templates(listOf(Template(name = "Welcome", content = "{{ customer_name }}")))
+            coEvery { mockRepo.validateImport(any()) } returns ImportValidationResult.SharedTemplates(read)
+
+            vm.onPasteContent("text")
+            advanceUntilIdle()
+            assertEquals(ImportStep.Shared(read), vm.uiState.value.step)
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any()) }
+        }
+
+    @Test
     fun `invalid JSON sets error and stays Idle`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns
@@ -106,7 +110,7 @@ class ImportViewModelTest {
     fun `confirm import transitions to Complete and emits success event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyTemplatePack(any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 1, techProfileImported = false)
 
             vm.onJsonContentReceived("{}")
@@ -134,7 +138,7 @@ class ImportViewModelTest {
                     conflicts = emptyList(),
                     warnings = emptyList(),
                 )
-            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 0, techProfileImported = true)
 
             vm.onJsonContentReceived("{}")
@@ -149,7 +153,7 @@ class ImportViewModelTest {
     fun `apply error resets to Idle and emits failure event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyTemplatePack(any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
                 ImportApplyResult.Error("Write failed")
 
             vm.onJsonContentReceived("{}")

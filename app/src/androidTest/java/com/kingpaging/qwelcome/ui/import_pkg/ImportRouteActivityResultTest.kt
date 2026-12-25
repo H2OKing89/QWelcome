@@ -29,6 +29,7 @@ import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
+import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -41,6 +42,7 @@ class ImportRouteActivityResultTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var importViewModel: ImportViewModel
+    private lateinit var addTemplatesViewModel: AddTemplatesViewModel
 
     @Before
     fun setUp() {
@@ -51,6 +53,7 @@ class ImportRouteActivityResultTest {
                 repository = container.importExportRepository,
                 resourceProvider = container.resourceProvider,
             )
+        addTemplatesViewModel = AddTemplatesViewModel(container.importExportRepository)
         init()
 
         composeRule.setContent {
@@ -58,6 +61,7 @@ class ImportRouteActivityResultTest {
                 CompositionLocalProvider(LocalSoundPlayer provides FakeSoundPlayer()) {
                     ImportRoute(
                         viewModel = importViewModel,
+                        addTemplatesViewModel = addTemplatesViewModel,
                         onBack = {},
                         onImportComplete = {},
                     )
@@ -72,8 +76,8 @@ class ImportRouteActivityResultTest {
     }
 
     @Test
-    fun selectedFileUri_isReadAndPresentedForConfirmation() {
-        intending(hasAction(Intent.ACTION_GET_CONTENT))
+    fun selectedFileUri_isReadAndItsTemplatesAreShown() {
+        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
             .respondWith(
                 ActivityResult(
                     Activity.RESULT_OK,
@@ -89,18 +93,18 @@ class ImportRouteActivityResultTest {
         composeRule.onNodeWithText(context.getString(R.string.action_select_file)).performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule
-                .onAllNodesWithText(context.getString(R.string.title_ready_to_import))
+                .onAllNodesWithText("Fixture Template")
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.title_ready_to_import)).assertIsDisplayed()
-        intended(hasAction(Intent.ACTION_GET_CONTENT), times(1))
+        composeRule.onNodeWithText("Fixture Template").assertIsDisplayed()
+        intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
     }
 
     @Test
     fun stoppedRoute_consumesPendingPickerRequestOnlyOnceAfterRestart() {
-        intending(hasAction(Intent.ACTION_GET_CONTENT))
+        intending(hasAction(Intent.ACTION_OPEN_DOCUMENT))
             .respondWith(ActivityResult(Activity.RESULT_CANCELED, null))
 
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
@@ -112,6 +116,6 @@ class ImportRouteActivityResultTest {
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         composeRule.waitForIdle()
 
-        intended(hasAction(Intent.ACTION_GET_CONTENT), times(1))
+        intended(hasAction(Intent.ACTION_OPEN_DOCUMENT), times(1))
     }
 }
