@@ -115,6 +115,20 @@ class GitHubAppUpdaterTest {
         }
 
     @Test
+    fun `download from an untrusted address never starts`() =
+        runTest {
+            val downloadManager = mockk<DownloadManager>(relaxed = true)
+            val updater = createUpdater(downloadManager)
+
+            listOf("http://github.com/app.apk", "https://evilgithub.com/app.apk").forEach { address ->
+                val result = updater.enqueueDownload(updateMetadata(downloadUrl = address))
+
+                assertTrue(address, result is DownloadEnqueueResult.Failed)
+            }
+            verify(exactly = 0) { downloadManager.enqueue(any()) }
+        }
+
+    @Test
     fun `enqueueDownload returns Started with download id`() =
         runTest {
             val downloadManager = mockk<DownloadManager>(relaxed = true)

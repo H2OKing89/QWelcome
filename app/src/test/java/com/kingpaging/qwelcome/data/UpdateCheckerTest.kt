@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +79,20 @@ class UpdateCheckerTest {
         val result = UpdateChecker.parseUpdateResponse(response, currentVersionName = "2.5.0")
         assertTrue(result is UpdateCheckResult.Error)
         assertTrue((result as UpdateCheckResult.Error).message.contains("Invalid release URL"))
+    }
+
+    @Test
+    fun `only https addresses on GitHub itself are trusted`() {
+        assertTrue(UpdateChecker.isTrustedHttpsUrl("https://github.com/app.apk"))
+
+        listOf(
+            "http://github.com/app.apk",
+            "https://evilgithub.com/app.apk",
+            "https://github.com.evil.example/app.apk",
+            "https://github.com@evil.example/app.apk",
+        ).forEach { address ->
+            assertFalse(address, UpdateChecker.isTrustedHttpsUrl(address))
+        }
     }
 
     @Test
