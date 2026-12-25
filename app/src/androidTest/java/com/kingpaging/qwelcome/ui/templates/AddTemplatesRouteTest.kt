@@ -44,7 +44,6 @@ class AddTemplatesRouteTest {
 
     private val application: QWelcomeApplication = ApplicationProvider.getApplicationContext()
     private val store: SettingsStore = application.appContainer.settingsStore
-    private val clipboard = application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private val restoration by lazy { StateRestorationTester(composeRule) }
     private val mine =
         Template(
@@ -68,13 +67,19 @@ class AddTemplatesRouteTest {
     fun clear() =
         runBlocking {
             store.resetToDefaultTemplate()
-            clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            copy(ClipData.newPlainText("", ""))
+        }
+
+    /** Android 8 hands out the clipboard only on the main thread. */
+    private fun copy(clip: ClipData) =
+        composeRule.runOnUiThread {
+            (application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         }
 
     private fun newViewModel() = AddTemplatesViewModel(application.appContainer.importExportRepository)
 
     private fun paste(clip: ClipData) {
-        composeRule.runOnUiThread { clipboard.setPrimaryClip(clip) }
+        copy(clip)
         restoration.setContent {
             CyberpunkTheme {
                 CompositionLocalProvider(LocalSoundPlayer provides FakeSoundPlayer()) {
