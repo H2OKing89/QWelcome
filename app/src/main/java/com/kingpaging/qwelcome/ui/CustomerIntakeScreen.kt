@@ -68,6 +68,15 @@ internal class CustomerFormFocusTargets {
     val password = FormFieldFocusTarget()
     val accountNumber = FormFieldFocusTarget()
 
+    fun of(field: IntakeField): FormFieldFocusTarget =
+        when (field) {
+            IntakeField.CUSTOMER_NAME -> customerName
+            IntakeField.CUSTOMER_PHONE -> customerPhone
+            IntakeField.ACCOUNT_NUMBER -> accountNumber
+            IntakeField.SSID -> ssid
+            IntakeField.PASSWORD -> password
+        }
+
     fun firstInvalid(uiState: CustomerIntakeUiState): FormFieldFocusTarget? =
         when {
             uiState.customerNameError != null -> customerName
@@ -91,6 +100,7 @@ internal data class CustomerIntakeActions(
     val onPasswordChanged: (String) -> Unit,
     val onPasswordVisibilityToggle: () -> Unit,
     val onAccountNumberChanged: (String) -> Unit,
+    val onPasted: (IntakeField) -> Unit,
     val onSmsClick: () -> Unit,
     val onShareClick: () -> Unit,
     val onCopyClick: () -> Unit,
@@ -288,6 +298,7 @@ internal fun CustomerIntakeScreen(
                             actions.onPasswordVisibilityToggle()
                         },
                         onAccountNumberChanged = actions.onAccountNumberChanged,
+                        onPasted = actions.onPasted,
                         onShowQrClick = {
                             hapticFeedback()
                             actions.onShowQr()

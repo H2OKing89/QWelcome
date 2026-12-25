@@ -10,7 +10,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.graphics.Color
@@ -19,6 +25,7 @@ import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
@@ -31,6 +38,7 @@ import androidx.compose.ui.unit.dp
  */
 internal fun Modifier.withoutAutofill(): Modifier = semantics { contentDataType = ContentDataType.None }
 
+/** @param onPasted runs after [onValueChange] when an empty field got its whole text in one step. */
 @Composable
 fun NeonOutlinedField(
     value: String,
@@ -47,12 +55,26 @@ fun NeonOutlinedField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onPasted: () -> Unit = {},
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    // The same bookkeeping as in the text field that takes a String. That one keeps to itself whether
+    // the keyboard is still composing a word, the only difference between a swiped word and a pasted one.
+    var lastFieldValue by remember { mutableStateOf(TextFieldValue(value)) }
+    val fieldValue = lastFieldValue.copy(text = value)
+    SideEffect { lastFieldValue = fieldValue }
+    var lastText by remember(value) { mutableStateOf(value) }
 
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        value = fieldValue,
+        onValueChange = { newValue ->
+            val oldText = lastText
+            lastFieldValue = newValue
+            lastText = newValue.text
+            if (newValue.text != oldText) {
+                onValueChange(newValue.text)
+                if (oldText.isEmpty() && newValue.composition == null && newValue.text.length > 1) onPasted()
+            }
+        },
         label = label,
         enabled = enabled,
         singleLine = singleLine,
@@ -83,22 +105,27 @@ fun NeonOutlinedField(
                 .withoutAutofill()
                 .then(modifier)
                 .fillMaxWidth(),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = accentColor,
-                focusedLabelColor = accentColor,
-                focusedTextColor = colorScheme.onSurface,
-                cursorColor = accentColor,
-                unfocusedBorderColor = colorScheme.outline,
-                unfocusedLabelColor = colorScheme.onSurfaceVariant,
-                unfocusedTextColor = colorScheme.onSurface,
-                disabledBorderColor = colorScheme.outlineVariant,
-                disabledLabelColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                disabledTextColor = colorScheme.onSurface.copy(alpha = 0.5f),
-                disabledSupportingTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                errorBorderColor = colorScheme.error,
-                errorLabelColor = colorScheme.error,
-                errorCursorColor = colorScheme.error,
-            ),
+        colors = neonFieldColors(accentColor),
+    )
+}
+
+@Composable
+private fun neonFieldColors(accentColor: Color): TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+    return OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = accentColor,
+        focusedLabelColor = accentColor,
+        focusedTextColor = colorScheme.onSurface,
+        cursorColor = accentColor,
+        unfocusedBorderColor = colorScheme.outline,
+        unfocusedLabelColor = colorScheme.onSurfaceVariant,
+        unfocusedTextColor = colorScheme.onSurface,
+        disabledBorderColor = colorScheme.outlineVariant,
+        disabledLabelColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        disabledTextColor = colorScheme.onSurface.copy(alpha = 0.5f),
+        disabledSupportingTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        errorBorderColor = colorScheme.error,
+        errorLabelColor = colorScheme.error,
+        errorCursorColor = colorScheme.error,
     )
 }

@@ -5,6 +5,9 @@ import com.kingpaging.qwelcome.util.StringUtils
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.util.hasHiddenCharacter
 
+/** The text fields of the form, from top to bottom. */
+enum class IntakeField { CUSTOMER_NAME, CUSTOMER_PHONE, ACCOUNT_NUMBER, SSID, PASSWORD }
+
 /**
  * UI state for the Customer Intake form.
  *
@@ -91,6 +94,45 @@ data class CustomerIntakeUiState(
         get() = !isOpenNetwork && password.hasHiddenCharacter()
 
     /**
+     * Where the cursor goes after a whole value landed in [pasted]: the next empty field, and after the
+     * last one the first empty field from the top. Null means it stays, because every field is filled or
+     * because the pasted value needs a look.
+     */
+    fun fieldToFillAfter(pasted: IntakeField): IntakeField? {
+        if (!looksComplete(pasted)) return null
+        val fields = IntakeField.entries
+        return (fields.drop(pasted.ordinal + 1) + fields.take(pasted.ordinal)).firstOrNull { field ->
+            valueOf(field).isBlank() && !(field == IntakeField.PASSWORD && isOpenNetwork)
+        }
+    }
+
+    private fun looksComplete(field: IntakeField): Boolean {
+        val value = valueOf(field)
+        if (value.isBlank()) return false
+        return when (field) {
+            IntakeField.CUSTOMER_NAME -> customerNameError == null && !value.isSuggestedWord()
+            IntakeField.CUSTOMER_PHONE -> customerPhoneError == null
+            IntakeField.ACCOUNT_NUMBER -> accountNumberError == null && value.trim().length >= MIN_ACCOUNT_NUMBER_LENGTH
+            IntakeField.SSID -> ssidError == null && !ssidHasOuterSpace && !ssidHasHiddenCharacter
+            // In a password field, keyboards hand over a swiped word in the same way as a pasted text.
+            IntakeField.PASSWORD ->
+                passwordError == null &&
+                    !passwordHasOuterSpace &&
+                    !passwordHasHiddenCharacter &&
+                    !value.all(Char::isLetter)
+        }
+    }
+
+    private fun valueOf(field: IntakeField): String =
+        when (field) {
+            IntakeField.CUSTOMER_NAME -> customerName
+            IntakeField.CUSTOMER_PHONE -> customerPhone
+            IntakeField.ACCOUNT_NUMBER -> accountNumber
+            IntakeField.SSID -> ssid
+            IntakeField.PASSWORD -> password
+        }
+
+    /**
      * Converts the UI state to a [CustomerData] instance.
      *
      * This mapper function bridges the UI layer (CustomerIntakeUiState) and
@@ -120,3 +162,8 @@ data class CustomerIntakeUiState(
         )
     }
 }
+
+private const val MIN_ACCOUNT_NUMBER_LENGTH = 4
+
+/** Keyboards put a space behind a word that is picked from their suggestions, ready for the next word. */
+private fun String.isSuggestedWord(): Boolean = endsWith(' ') && ' ' !in trim()
