@@ -1,9 +1,12 @@
 package com.kingpaging.qwelcome.viewmodel.factory
 
+import android.os.Bundle
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
@@ -29,9 +32,12 @@ class AppViewModelProvider(
     ): T =
         when {
             modelClass.isAssignableFrom(CustomerIntakeViewModel::class.java) -> {
-                val savedStateHandle = extras.createSavedStateHandle()
+                // AndroidX starts a new handle with the extras of the launch intent. Any app can send
+                // those, and they would fill the form with details nobody typed.
+                val withoutIntentExtras =
+                    MutableCreationExtras(extras).apply { set(DEFAULT_ARGS_KEY, Bundle()) }
                 CustomerIntakeViewModel(
-                    savedStateHandle = savedStateHandle,
+                    savedStateHandle = withoutIntentExtras.createSavedStateHandle(),
                     settingsStore = container.settingsStore,
                     resourceProvider = container.resourceProvider,
                 ) as T

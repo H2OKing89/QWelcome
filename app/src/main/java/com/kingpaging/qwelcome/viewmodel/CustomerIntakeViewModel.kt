@@ -57,17 +57,22 @@ private data class HandoffStamp(
 )
 
 class CustomerIntakeViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val settingsStore: SettingsStore,
     private val resourceProvider: ResourceProvider,
     private val timeProvider: TimeProvider = SystemTimeProvider(),
     private val enableForegroundInactivityTimer: Boolean = true,
 ) : ViewModel() {
     companion object {
+        // The note on the form (intake_privacy_note_rule) names this number too.
         private const val AUTO_CLEAR_TIMEOUT_MINUTES = 10
         private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
         private const val REPEAT_TAP_WINDOW_MS = 2000L
-        private const val KEY_LAST_ACTIVITY_TIMESTAMP = "last_activity_timestamp"
+
+        // Longer than any valid phone number, network name or password, so their messages about length
+        // still appear. A name or account number is just cut. Android gets the saved form in one
+        // message, and an endless paste would close the app.
+        private const val MAX_FIELD_LENGTH = 256
 
         // Regex for stripping non-digits from phone numbers - reused to avoid allocation
         private val NON_DIGIT_REGEX = Regex("\\D")
@@ -151,6 +156,8 @@ class CustomerIntakeViewModel(
         }
     }
 
+    private val savedForm = SavedIntakeForm(savedStateHandle)
+
     private val _uiState = MutableStateFlow(CustomerIntakeUiState())
     val uiState: StateFlow<CustomerIntakeUiState> = _uiState.asStateFlow()
 
@@ -166,6 +173,19 @@ class CustomerIntakeViewModel(
     private var clearedFormState: CustomerIntakeUiState? = null
     private var clearedFormToken: Long? = null
     private var nextClearedFormToken = 0L
+
+    init {
+        // Android may have closed the app in the background. Reading the form back is not activity, so
+        // the 10 minutes keep running, and details past them are gone before anything is drawn.
+        val form = savedForm.read()
+        _uiState.value =
+            form.copy(
+                customerPhoneError = livePhoneError(form.customerPhone),
+                ssidError = liveSsidError(form.ssid),
+                passwordError = livePasswordError(form.password),
+            )
+        checkInactivityTimeout()
+    }
 
     /**
      * Wraps [MutableStateFlow.update] with an automatic guard:
@@ -193,20 +213,7 @@ class CustomerIntakeViewModel(
     fun onResume() {
         // Back from the other app, so the next tap is a new request and not a double tap.
         lastHandoffs.clear()
-        val lastActivityTimestamp = savedStateHandle.get<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
-        if (lastActivityTimestamp != null) {
-            val elapsed = timeProvider.elapsedRealtime() - lastActivityTimestamp
-            if (elapsed < 0L || elapsed >= AUTO_CLEAR_TIMEOUT_MS) {
-                clearForm()
-            } else if (_uiState.value.hasCustomerData && enableForegroundInactivityTimer) {
-                scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS - elapsed)
-            }
-        }
-    }
-
-    fun clearForm() {
-        dropClearedForm()
-        clearForm(emitToast = true)
+        checkInactivityTimeout()
     }
 
     /**
@@ -217,7 +224,7 @@ class CustomerIntakeViewModel(
      */
     fun clearFormWithUndo(): Long? {
         val clearedForm = _uiState.value.takeIf { it.hasCustomerData }
-        clearForm(emitToast = false)
+        startEmptyForm(clearedForPrivacy = false)
         if (clearedForm == null) return null
         val token = ++nextClearedFormToken
         clearedFormState = clearedForm
@@ -243,62 +250,68 @@ class CustomerIntakeViewModel(
         return true
     }
 
-    private fun clearForm(emitToast: Boolean) {
+    private fun startEmptyForm(clearedForPrivacy: Boolean) {
         inactivityJob?.cancel()
         inactivityJob = null
-        savedStateHandle.remove<Long>(KEY_LAST_ACTIVITY_TIMESTAMP)
         formRevision++
-        _uiState.update { CustomerIntakeUiState() }
-        if (emitToast) {
-            viewModelScope.launch {
-                _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_form_cleared)))
-            }
-        }
+        val emptyForm = CustomerIntakeUiState(clearedForPrivacy = clearedForPrivacy)
+        _uiState.value = emptyForm
+        savedForm.write(emptyForm, lastActivityAt = null)
     }
 
     fun onCustomerNameChanged(name: String) {
-        _uiState.update { it.copy(customerName = name, customerNameError = null) }
+        _uiState.update { it.copy(customerName = name.take(MAX_FIELD_LENGTH), customerNameError = null) }
         onFormEdited()
     }
 
     fun onCustomerPhoneChanged(phone: String) {
-        // Real-time validation with progressive feedback
-        val error = validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
-        _uiState.update { it.copy(customerPhone = phone, customerPhoneError = error) }
+        val value = phone.take(MAX_FIELD_LENGTH)
+        _uiState.update { it.copy(customerPhone = value, customerPhoneError = livePhoneError(value)) }
         onFormEdited()
     }
 
     fun onSsidChanged(ssid: String) {
-        // Real-time validation for SSID byte length (WiFi spec: max 32 bytes UTF-8)
-        val error = if (ssid.isEmpty()) null else getWifiErrorMessage(WifiQrGenerator.validateSsid(ssid))
-        updateState { it.copy(ssid = ssid, ssidError = error) }
+        val value = ssid.take(MAX_FIELD_LENGTH)
+        updateState { it.copy(ssid = value, ssidError = liveSsidError(value)) }
         onFormEdited()
     }
 
     fun onPasswordChanged(password: String) {
-        // Real-time validation feedback for WiFi password (WPA/WPA2: 8-63 chars)
-        val error =
-            when {
-                password.isEmpty() -> null // Don't show error for empty (show on submit)
-                WifiValidationRules.isPasswordTooShort(password) ->
-                    resourceProvider.getString(
-                        R.string.error_password_partial,
-                        password.length,
-                    )
-                else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
-            }
-        updateState { it.copy(password = password, passwordError = error) }
+        val value = password.take(MAX_FIELD_LENGTH)
+        updateState { it.copy(password = value, passwordError = livePasswordError(value)) }
         onFormEdited()
     }
 
+    /** The eye button is not an edit, but the choice to hide the password has to be saved as well. */
     fun onPasswordVisibilityToggled() {
         _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+        recordUserActivity()
     }
 
     fun onAccountNumberChanged(accountNumber: String) {
-        _uiState.update { it.copy(accountNumber = accountNumber, accountNumberError = null) }
+        _uiState.update {
+            it.copy(accountNumber = accountNumber.take(MAX_FIELD_LENGTH), accountNumberError = null)
+        }
         onFormEdited()
     }
+
+    // Messages shown while typing. An empty field is only pointed out when the message is sent.
+
+    private fun livePhoneError(phone: String): String? =
+        validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
+
+    /** WiFi spec: max 32 bytes UTF-8. */
+    private fun liveSsidError(ssid: String): String? =
+        if (ssid.isEmpty()) null else getWifiErrorMessage(WifiQrGenerator.validateSsid(ssid))
+
+    /** WPA/WPA2: 8-63 characters. */
+    private fun livePasswordError(password: String): String? =
+        when {
+            password.isEmpty() -> null
+            WifiValidationRules.isPasswordTooShort(password) ->
+                resourceProvider.getString(R.string.error_password_partial, password.length)
+            else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
+        }
 
     /**
      * Toggles open network mode. When enabled, password validation is skipped
@@ -337,18 +350,23 @@ class CustomerIntakeViewModel(
         recordUserActivity()
     }
 
+    /** Saves the form as it is now, and starts the 10 minutes again. */
     fun recordUserActivity() {
-        if (!_uiState.value.hasCustomerData) return
-        // Once the next customer has details, Undo must never be able to replace them.
-        dropClearedForm()
-        savedStateHandle[KEY_LAST_ACTIVITY_TIMESTAMP] = timeProvider.elapsedRealtime()
-        if (enableForegroundInactivityTimer) {
-            scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS)
+        val hasDetails = _uiState.value.hasCustomerData
+        if (hasDetails) {
+            // Once the next customer has details, Undo must never be able to replace them. An empty
+            // form keeps the copy, because it is also empty right after New customer.
+            dropClearedForm()
+            _uiState.update { it.copy(clearedForPrivacy = false) }
         }
+        // An empty form gets the time too, or its Wi-Fi options would wait for the next customer.
+        savedForm.write(_uiState.value, lastActivityAt = timeProvider.elapsedRealtime())
+        if (hasDetails) scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS) else inactivityJob?.cancel()
     }
 
     private fun scheduleInactivityClear(delayMillis: Long) {
         inactivityJob?.cancel()
+        if (!enableForegroundInactivityTimer) return
         inactivityJob =
             viewModelScope.launch {
                 delay(delayMillis)
@@ -356,12 +374,19 @@ class CustomerIntakeViewModel(
             }
     }
 
+    /**
+     * Empties the form when the 10 minutes are over, and otherwise waits for the rest of them. Without
+     * customer details nothing waits: options alone must not change back while someone looks at them.
+     */
     internal fun checkInactivityTimeout() {
-        val lastActivityTimestamp = savedStateHandle.get<Long>(KEY_LAST_ACTIVITY_TIMESTAMP) ?: return
-        val elapsed = timeProvider.elapsedRealtime() - lastActivityTimestamp
+        val lastActivityAt = savedForm.lastActivityAt ?: return
+        val form = _uiState.value
+        val elapsed = timeProvider.elapsedRealtime() - lastActivityAt
         if (elapsed < 0L || elapsed >= AUTO_CLEAR_TIMEOUT_MS) {
-            clearForm()
-        } else {
+            dropClearedForm()
+            // The note is only for details that were taken away.
+            startEmptyForm(clearedForPrivacy = form.hasCustomerData || form.clearedForPrivacy)
+        } else if (form.hasCustomerData) {
             scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS - elapsed)
         }
     }

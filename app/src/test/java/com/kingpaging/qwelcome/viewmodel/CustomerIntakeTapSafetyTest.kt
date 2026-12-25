@@ -279,6 +279,22 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `undo still works after taps on the empty form`() =
+        runTest {
+            fillValidFields()
+            val token = checkNotNull(vm.clearFormWithUndo())
+
+            vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)
+            vm.onHiddenNetworkChanged(true)
+            vm.onPasswordVisibilityToggled()
+            vm.onSmsClicked(FakeNavigator())
+            advanceUntilIdle()
+
+            assertTrue(vm.undoClearForm(token))
+            assertEquals("Alice", vm.uiState.value.customerName)
+        }
+
+    @Test
     fun `clearFormWithUndo restores the manually cleared form`() {
         fillValidFields()
         vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.WPA3_SAE)

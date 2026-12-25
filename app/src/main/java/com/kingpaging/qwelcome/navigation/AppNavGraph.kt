@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.kingpaging.qwelcome.di.AppContainer
+import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.ui.CustomerIntakeRoute
 import com.kingpaging.qwelcome.ui.export.ExportRoute
 import com.kingpaging.qwelcome.ui.import_pkg.ImportRoute
@@ -76,10 +77,12 @@ fun AppNavGraph(
 
         composable<Routes.TemplateList> {
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
+            val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
             TemplateListRoute(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
                 onOpenEditor = navController::openEditor,
+                onTemplateChosen = customerIntakeViewModel::recordUserActivity,
             )
         }
 

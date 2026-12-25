@@ -7,15 +7,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,7 +29,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -43,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
@@ -62,6 +70,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -86,6 +95,9 @@ class CustomerIntakeScreenTest {
     fun setup() {
         settingsOpened.set(false)
         keyboardVisible.set(false)
+        // After a key press from adb, Android gives a cleared focus to the next field, and the keyboard
+        // stays open. Technicians use the app by touch.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         // The same window as MainActivity. Without it Android 9 never reports the keyboard to the test.
         composeRule.runOnUiThread {
             composeRule.activity.enableEdgeToEdge()
@@ -310,6 +322,51 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
+    fun privacyNote_showsAtTheTopWithoutAKeyboard() {
+        // The field with the cursor is filled: it scrolls itself back into view when it is emptied.
+        val uiState = mutableStateOf(CustomerIntakeUiState(ssid = "HomeNet"))
+        setSuppliedScreenContent(uiState = uiState, onKeyboardVisibility = keyboardVisible::set)
+        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
+        ssidField.performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+        composeRule.onNode(hasScrollAction()).assert(!isScrolledToTop)
+
+        composeRule.runOnIdle { uiState.value = CustomerIntakeUiState(clearedForPrivacy = true) }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { !keyboardVisible.get() }
+        ssidField.assertIsNotFocused()
+        composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
+        privacyNote()
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun privacyNote_leavesWithoutMovingTheFieldThatIsTypedIn() {
+        val uiState = mutableStateOf(CustomerIntakeUiState(clearedForPrivacy = true))
+        val actions =
+            noOpCustomerIntakeActions().copy(onSsidChanged = { uiState.value = CustomerIntakeUiState(ssid = it) })
+        setSuppliedScreenContent(
+            uiState = uiState,
+            // The full height, because the keyboard takes its share of it.
+            size = Modifier.width(320.dp).fillMaxHeight(),
+            fontScale = 2f,
+            onKeyboardVisibility = keyboardVisible::set,
+            actions = actions,
+        )
+        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
+        ssidField.performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+        privacyNote().assertIsNotDisplayed()
+        val topBefore = ssidField.getUnclippedBoundsInRoot().top
+
+        ssidField.performTextInput("H")
+
+        privacyNote().assertDoesNotExist()
+        assertEquals(topBefore.value, ssidField.getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    @Test
     fun newCustomer_startsAtTheTopWithTheDefaultView() {
         setScreenContent()
         val hidePassword = appContext.getString(R.string.content_desc_hide_password)
@@ -390,6 +447,8 @@ class CustomerIntakeScreenTest {
 
     private fun undoButton() = composeRule.onNodeWithText(appContext.getString(R.string.action_undo))
 
+    private fun privacyNote() = composeRule.onNodeWithText(appContext.getString(R.string.intake_privacy_note_title))
+
     private fun tapNewCustomer() {
         composeRule
             .onNodeWithContentDescription(appContext.getString(R.string.content_desc_new_customer))
@@ -409,6 +468,8 @@ class CustomerIntakeScreenTest {
     }
 
     private fun setSuppliedScreenContent(
+        uiState: State<CustomerIntakeUiState> = mutableStateOf(CustomerIntakeUiState()),
+        size: Modifier = Modifier.width(320.dp).height(560.dp),
         fontScale: Float = 1f,
         onKeyboardVisibility: (Boolean) -> Unit = {},
         actions: CustomerIntakeActions = noOpCustomerIntakeActions(),
@@ -419,9 +480,9 @@ class CustomerIntakeScreenTest {
                 val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 SideEffect { onKeyboardVisibility(keyboardVisible) }
                 CyberpunkTheme {
-                    Box(modifier = Modifier.width(320.dp).height(560.dp)) {
+                    Box(modifier = size) {
                         CustomerIntakeScreen(
-                            uiState = CustomerIntakeUiState(),
+                            uiState = uiState.value,
                             templateUiState = TemplateSelectionUiState(isLoading = false),
                             snackbarHostState = remember { SnackbarHostState() },
                             formFocusTargets = remember { CustomerFormFocusTargets() },

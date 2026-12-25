@@ -44,6 +44,8 @@ meaning require a localized content description.
 - Use `NeonOutlinedField` for string-backed form fields. Stateful multiline
   editors may use `BasicTextField` with the shared editor chrome.
 - Use `NeonDiscardDialog` for unsaved-change confirmation.
+- Use `NeonNote` for calm information about something the app did by itself. It leaves when the
+  user carries on, so it has no close button. `NeonWarningBanner` is for things that need attention.
 - Raw Material components remain appropriate for structural controls such as
   app bars, icon buttons, checkboxes, switches, chips, dropdown items, and
   dialog containers.
@@ -75,3 +77,5 @@ layout with `imePadding()`.
 - On the intake form, a message never takes the place of the Undo bar, because the previous
   customer's details would go with it. It appears as a toast instead.
 - Ignore a repeat tap without a message when the first tap has already worked.
+- When the app removes something by itself, say so where it was and keep the message until the next
+  entry. A toast sent while the app is coming back is lost before anyone sees it.

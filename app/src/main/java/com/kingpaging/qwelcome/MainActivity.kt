@@ -121,6 +121,9 @@ class MainActivity : ComponentActivity() {
                         val observer =
                             LifecycleEventObserver { _, event ->
                                 when (event) {
+                                    // ON_RESUME waits while a share sheet is still in front of the
+                                    // form, and old details would show behind it until then.
+                                    Lifecycle.Event.ON_START -> customerIntakeViewModel.checkInactivityTimeout()
                                     Lifecycle.Event.ON_PAUSE -> customerIntakeViewModel.onPause()
                                     Lifecycle.Event.ON_RESUME -> customerIntakeViewModel.onResume()
                                     else -> {}

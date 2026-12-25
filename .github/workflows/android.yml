@@ -132,6 +132,8 @@ jobs:
           for test_class in
           com.kingpaging.qwelcome.ui.CustomerIntakeScreenTest
           com.kingpaging.qwelcome.ui.CustomerIntakeLeavingTest
+          com.kingpaging.qwelcome.ui.CustomerIntakeSavedStateTest
+          com.kingpaging.qwelcome.ui.CustomerIntakePrivacyNoteTest
           com.kingpaging.qwelcome.ui.templates.TemplateListScreenTest
           com.kingpaging.qwelcome.ui.templates.TemplateEditorScreenTest
           com.kingpaging.qwelcome.data.PreferencesToProtoMigrationTest

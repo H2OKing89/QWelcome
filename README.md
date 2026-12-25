@@ -17,7 +17,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
-- **Privacy-Focused** — Customer data is stored on-device; after 10 minutes of inactivity, only the active intake form and its entered data are cleared. Crash reporting can be enabled or disabled in Settings
+- **Privacy-Focused** — Customer data is stored on-device. The intake form is cleared after 10 minutes of inactivity, at the latest when the app is opened again, and a note on the form says so. Until then it comes back even if Android closed the app in the background. Crash reporting can be enabled or disabled in Settings
 - **Input Validation** — Real-time validation with helpful error messages
 
 ## Requirements

@@ -155,6 +155,8 @@ fun CustomerIntakeRoute(
                     }
                 },
                 onTemplateSelected = {
+                    // Choosing a template is part of filling in the form, here and in the library.
+                    customerIntakeViewModel.recordUserActivity()
                     templateSelectionViewModel.selectTemplate(it)
                 },
                 onCustomerNameChanged = customerIntakeViewModel::onCustomerNameChanged,
