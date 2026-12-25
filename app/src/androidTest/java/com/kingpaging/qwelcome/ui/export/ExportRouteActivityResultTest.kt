@@ -28,6 +28,7 @@ import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +40,7 @@ class ExportRouteActivityResultTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var exportViewModel: ExportViewModel
+    private val soundPlayer = FakeSoundPlayer()
 
     @Before
     fun setUp() {
@@ -57,7 +59,7 @@ class ExportRouteActivityResultTest {
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalNavigator provides FakeNavigator(),
-                    LocalSoundPlayer provides FakeSoundPlayer(),
+                    LocalSoundPlayer provides soundPlayer,
                 ) {
                     ExportRoute(
                         viewModel = exportViewModel,
@@ -88,6 +90,34 @@ class ExportRouteActivityResultTest {
         }
         composeRule.onNodeWithText(context.getString(R.string.action_save_to_file)).assertIsDisplayed().performClick()
         composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(context.getString(R.string.action_save_to_file)).performClick()
+        composeRule.waitForIdle()
+
+        intended(hasAction(Intent.ACTION_CREATE_DOCUMENT), times(2))
+    }
+
+    @Test
+    fun secondSaveRequestBeforeThePickerOpens_opensItOnceWithoutAnError() {
+        intending(hasAction(Intent.ACTION_CREATE_DOCUMENT))
+            .respondWith(ActivityResult(Activity.RESULT_CANCELED, null))
+
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        composeRule.onNodeWithText(context.getString(R.string.export_type_full_backup)).performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule
+                .onAllNodesWithText(context.getString(R.string.action_save_to_file))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeRule.runOnIdle {
+            exportViewModel.onSaveToFileRequested()
+            exportViewModel.onSaveToFileRequested()
+        }
+        composeRule.waitForIdle()
+
+        intended(hasAction(Intent.ACTION_CREATE_DOCUMENT), times(1))
+        assertEquals(0, soundPlayer.beepCount)
 
         composeRule.onNodeWithText(context.getString(R.string.action_save_to_file)).performClick()
         composeRule.waitForIdle()

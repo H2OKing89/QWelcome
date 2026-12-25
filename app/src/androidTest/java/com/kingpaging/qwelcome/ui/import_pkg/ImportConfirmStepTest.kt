@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.ExportedTechProfile
+import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.data.TemplatePack
@@ -21,6 +23,40 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ImportConfirmStepTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun templatePackReview_saysThatNothingElseIsDeleted() {
+        setReview(
+            ImportValidationResult.ValidTemplatePack(
+                pack = TemplatePack(templates = emptyList()),
+                conflicts = emptyList(),
+                warnings = emptyList(),
+            ),
+        )
+
+        composeRule
+            .onNodeWithText(
+                "The templates in this file are added. A template you already have is replaced by the version in " +
+                    "this file. Nothing else is deleted.",
+            ).assertIsDisplayed()
+    }
+
+    @Test
+    fun fullBackupReview_saysThatProfileAndMessageInUseAreReplaced() {
+        setReview(
+            ImportValidationResult.ValidFullBackup(
+                backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
+                conflicts = emptyList(),
+                warnings = emptyList(),
+            ),
+        )
+
+        composeRule
+            .onNodeWithText(
+                "The templates in this file are added. A template you already have is replaced by the version in " +
+                    "this file. Your profile and the message in use are replaced too. Nothing else is deleted.",
+            ).assertIsDisplayed()
+    }
 
     @Test
     fun validationWarnings_areShownBeforeConfirming() {
@@ -75,5 +111,18 @@ class ImportConfirmStepTest {
         composeRule.onNodeWithText(context.getString(R.string.action_confirm)).performClick()
 
         assertTrue(confirmInvoked.get())
+    }
+
+    private fun setReview(validationResult: ImportValidationResult) {
+        composeRule.setContent {
+            CyberpunkTheme {
+                ImportConfirmStep(
+                    isLoading = false,
+                    validationResult = validationResult,
+                    onConfirm = {},
+                    onCancel = {},
+                )
+            }
+        }
     }
 }

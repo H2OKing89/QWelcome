@@ -99,7 +99,7 @@ fun ExportRoute(
                 }
                 is ExportEvent.FileSaveFailed -> {
                     soundPlayer.playBeep()
-                    showSaveError(context, event.message)
+                    Toast.makeText(context, R.string.toast_failed_save_file, Toast.LENGTH_LONG).show()
                 }
             }
         } finally {
@@ -140,15 +140,3 @@ private fun ExportType.labelRes(): Int =
         ExportType.TEMPLATE_PACK -> R.string.export_type_template_pack
         ExportType.FULL_BACKUP -> R.string.export_type_full_backup
     }
-
-private fun showSaveError(
-    context: android.content.Context,
-    message: String?,
-) {
-    Toast
-        .makeText(
-            context,
-            context.getString(R.string.toast_failed_save_file, message),
-            Toast.LENGTH_LONG,
-        ).show()
-}

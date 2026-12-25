@@ -2,6 +2,7 @@
 
 package com.kingpaging.qwelcome.ui.import_pkg
 
+import android.content.res.Resources
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -105,22 +106,7 @@ fun ImportRoute(
         val event = eventEmission?.event ?: return@LaunchedEffect
         try {
             when (event) {
-                is ImportEvent.ImportSuccess -> {
-                    val message =
-                        buildString {
-                            append(
-                                resources.getQuantityString(
-                                    R.plurals.import_success,
-                                    event.templatesImported,
-                                    event.templatesImported,
-                                ),
-                            )
-                            if (event.techProfileImported) {
-                                append(resources.getString(R.string.import_success_with_profile))
-                            }
-                        }
-                    showToast(context, message)
-                }
+                is ImportEvent.ImportSuccess -> showToast(context, importSuccessMessage(resources, event))
                 is ImportEvent.ImportFailed -> {
                     soundPlayer.playBeep()
                     showToast(context, event.message)
@@ -177,6 +163,16 @@ fun ImportRoute(
         onCancel = viewModel::reset,
     )
 }
+
+internal fun importSuccessMessage(
+    resources: Resources,
+    event: ImportEvent.ImportSuccess,
+): String =
+    resources.getQuantityString(
+        if (event.techProfileImported) R.plurals.import_success_with_profile else R.plurals.import_success,
+        event.templatesImported,
+        event.templatesImported,
+    )
 
 private class InputTooLargeException(
     maxBytes: Int,

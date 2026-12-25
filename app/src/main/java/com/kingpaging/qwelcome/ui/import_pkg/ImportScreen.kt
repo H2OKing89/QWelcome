@@ -89,7 +89,7 @@ fun ImportScreen(
                             )
                         }
                         is ImportStep.Complete -> {
-                            ImportCompleteStep(onDone = onImportComplete)
+                            ImportCompleteStep(profileImported = step.profileImported, onDone = onImportComplete)
                         }
                     }
                 }

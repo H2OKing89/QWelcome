@@ -49,6 +49,10 @@ public final class ImportFixtureProvider extends ContentProvider {
         if (!contentUri(getContext()).equals(uri)) {
             throw new IllegalArgumentException("Unexpected URI: " + uri);
         }
+        if (!"r".equals(mode)) {
+            // How a storage app refuses a mode it does not support, see DocumentsProvider.openDocument.
+            throw new UnsupportedOperationException("Unsupported mode: " + mode);
+        }
 
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();

@@ -115,6 +115,15 @@ class SettingsDetailSectionsTest {
         composeRule.runOnIdle { assertEquals(1, exports) }
     }
 
+    @Test
+    fun backupPage_warnsBeforeAPhoneChange() {
+        setBackupContent(hasUnsavedChanges = false)
+
+        composeRule
+            .onNodeWithText("Save a backup before you change or reset this one.", substring = true)
+            .assertIsDisplayed()
+    }
+
     private fun setPrivacyContent(
         settings: PrivacySettings?,
         onCrashChange: (Boolean) -> Unit = {},

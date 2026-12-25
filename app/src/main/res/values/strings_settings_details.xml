@@ -6,7 +6,7 @@
     <string name="settings_status_on">On</string>
     <string name="settings_status_off">Off</string>
     <string name="settings_status_loading">Loading settings…</string>
-    <string name="settings_backup_intro">Keep a copy of your templates and profile, or bring in a file shared by your team.</string>
+    <string name="settings_backup_intro">Android may not bring your templates and profile to a new phone. Save a backup before you change or reset this one.</string>
     <string name="settings_backup_export_title">Export backup</string>
     <string name="settings_backup_export_summary">Choose templates and profile details to save or share.</string>
     <string name="settings_backup_import_title">Import a file</string>

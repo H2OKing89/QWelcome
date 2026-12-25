@@ -153,17 +153,19 @@ private fun ProfileSignatureExample(
                         MaterialTheme.colorScheme.onSurface
                     },
             )
-            Text(
-                stringResource(
-                    if (hasUnsavedChanges) {
-                        R.string.settings_profile_signature_draft
-                    } else {
-                        R.string.settings_profile_signature_saved
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (signature.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        if (hasUnsavedChanges) {
+                            R.string.settings_profile_signature_draft
+                        } else {
+                            R.string.settings_profile_signature_saved
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

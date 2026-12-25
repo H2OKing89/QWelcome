@@ -77,6 +77,29 @@ class SettingsProfileSectionTest {
     }
 
     @Test
+    fun emptyProfile_doesNotSpeakOfASavedSignature() {
+        composeRule.setContent {
+            CyberpunkTheme {
+                CenteredFormColumn(padding = PaddingValues()) {
+                    SettingsProfileSection(
+                        name = "",
+                        title = "",
+                        department = "",
+                        hasUnsavedChanges = false,
+                        onNameChange = {},
+                        onTitleChange = {},
+                        onDepartmentChange = {},
+                        onSaveProfile = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_signature_empty)).assertExists()
+        composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_signature_saved)).assertDoesNotExist()
+    }
+
+    @Test
     fun signatureExample_tracksDraft_andSaveUpdatesStatus() {
         composeRule.setContent {
             CyberpunkTheme {
