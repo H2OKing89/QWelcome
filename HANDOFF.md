@@ -9,6 +9,7 @@ This file is for whoever continues the work. Delete it before the branch is merg
 | `fix/customer-safety` | !15 into `master` | Ready to merge, GitLab green |
 | `rebrand/hello-by-qking` | !16, on top of !15 | Ready to merge, GitLab green. Contains the chosen logo (option D, an h inside a Q) |
 | `fix/keep-half-filled-form` | none yet, on top of !16 | Finished, reviewed and pushed. This handoff is about this branch |
+| `fix/intake-older-bugs` | none yet, on top of `fix/keep-half-filled-form` | Finished, only on the owner's computer. Three older points from the review: Ctrl+Z brought back the previous customer, expired details showed for one frame after a rotation in the background, and no timer ran in split screen on Android 8 and 9 (not seen on such a phone). 385 unit tests pass, and on the Galaxy A14 174 of 175 device tests (one is for Android 11 and older) and all 19 on the optimized build |
 
 Merge in this order, each with a normal merge commit and without squash. After !15 is merged, check that !16 points at `master`.
 
@@ -44,10 +45,7 @@ Start reading at `viewmodel/SavedIntakeForm.kt`, then `CustomerIntakeViewModel.k
 
 1. Open a merge request for this branch. Target `rebrand/hello-by-qking` while !16 is open, `master` after that. The owner has not asked for it yet. The review bot only looks at merge requests into `master`.
 2. After the merges, prepare the release. See "Waiting for the owner".
-3. Three small older points from the review, for a separate change:
-   - Ctrl+Z on an attached keyboard can bring back the previous customer's text after New customer or the limit, because the text field keeps its own history. Giving the fields a new `key` each time the form is emptied fixes it.
-   - When the phone rotates or changes theme in the background, details past the limit show for one frame on return. Checking the limit in `MainActivity` before the form is drawn fixes it.
-   - On Android 8 and 9 no timer runs while the app is visible but not active in split screen. `onPause` cancels it.
+3. Merge `fix/intake-older-bugs` after this branch, see the table.
 4. The rest of the review list, in order: https://claude.ai/artifact/TNPADyCw6zXA4Pqb6R41FQ (private to the owner).
 
 ## Waiting for the owner

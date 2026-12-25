@@ -47,6 +47,7 @@ fun CustomerIntakeRoute(
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by customerIntakeViewModel.uiState.collectAsStateWithLifecycle()
+    val formNumber by customerIntakeViewModel.formNumber.collectAsStateWithLifecycle()
     val templateUiState by templateSelectionViewModel.uiState.collectAsStateWithLifecycle()
     val formFocusTargets = remember { CustomerFormFocusTargets() }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -174,6 +175,7 @@ fun CustomerIntakeRoute(
             ),
         onOpenSettings = onOpenSettings,
         onOpenTemplates = onOpenTemplates,
+        formNumber = formNumber,
     )
 }
 

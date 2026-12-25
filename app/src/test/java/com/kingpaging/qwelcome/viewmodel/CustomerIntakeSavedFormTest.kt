@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -145,6 +146,18 @@ class CustomerIntakeSavedFormTest {
         }
 
     @Test
+    fun `typed details also leave while another app is in front`() =
+        runTest {
+            vm = startApp(virtualClock(), withTimer = true)
+            fillForm()
+            vm.onPause()
+
+            advanceTimeBy(PRIVACY_LIMIT_MILLIS + 1)
+
+            assertFormIsEmptyAndSaysWhy()
+        }
+
+    @Test
     fun `opening the QR code and sending start the ten minutes again`() {
         val uses =
             listOf<CustomerIntakeViewModel.() -> Unit>(
@@ -244,6 +257,19 @@ class CustomerIntakeSavedFormTest {
         reopenAfterAndroidClosedTheApp()
 
         assertEquals(CustomerIntakeUiState(), vm.uiState.value)
+    }
+
+    /** A text field remembers what was typed, and Ctrl+Z would bring it back. */
+    @Test
+    fun `New customer and the limit both ask for new text fields`() {
+        val atFirst = vm.formNumber.value
+        fillForm()
+        vm.clearFormWithUndo()
+        val afterNewCustomer = vm.formNumber.value
+        assertNotEquals(atFirst, afterNewCustomer)
+
+        clearFormByTimeLimit()
+        assertNotEquals(afterNewCustomer, vm.formNumber.value)
     }
 
     @Test

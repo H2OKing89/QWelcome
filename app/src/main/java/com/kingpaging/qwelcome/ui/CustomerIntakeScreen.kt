@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,6 +108,7 @@ internal fun CustomerIntakeScreen(
     actions: CustomerIntakeActions,
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
+    formNumber: Int = 0,
 ) {
     val hapticFeedback = rememberHapticFeedback()
     val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
@@ -127,8 +129,8 @@ internal fun CustomerIntakeScreen(
             securityDropdownExpanded = false
             templateDropdownExpanded = false
             scrollState.scrollTo(0)
-            // Once more a frame later: the field that had the cursor scrolls itself into view after it
-            // was emptied, and would take the note off the screen.
+            // Once more a frame later: without touch, Android gives the cleared focus to another field.
+            // That field scrolls itself into view, and would take the note off the screen.
             withFrameNanos {}
             scrollState.scrollTo(0)
         }
@@ -247,45 +249,49 @@ internal fun CustomerIntakeScreen(
                     )
                 }
 
-                CustomerFormFields(
-                    uiState = uiState,
-                    focusTargets = formFocusTargets,
-                    passwordVisible = uiState.isPasswordVisible,
-                    onCustomerNameChanged = actions.onCustomerNameChanged,
-                    onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
-                    onSsidChanged = actions.onSsidChanged,
-                    advancedWifiOptionsExpanded = advancedWifiOptionsExpanded,
-                    onAdvancedWifiOptionsExpandedChange = { expanded ->
-                        hapticFeedback()
-                        advancedWifiOptionsExpanded = expanded
-                        if (!expanded) securityDropdownExpanded = false
-                    },
-                    securityType = uiState.securityType,
-                    securityDropdownExpanded = securityDropdownExpanded,
-                    onSecurityDropdownExpandedChange = { securityDropdownExpanded = it },
-                    onSecurityTypeChanged = {
-                        hapticFeedback()
-                        actions.onSecurityTypeChanged(it)
-                    },
-                    isHiddenNetwork = uiState.isHiddenNetwork,
-                    onHiddenNetworkChanged = {
-                        hapticFeedback()
-                        actions.onHiddenNetworkChanged(it)
-                    },
-                    onPasswordChanged = actions.onPasswordChanged,
-                    onPasswordVisibilityToggle = {
-                        hapticFeedback()
-                        actions.onPasswordVisibilityToggle()
-                    },
-                    onAccountNumberChanged = actions.onAccountNumberChanged,
-                    onShowQrClick = {
-                        hapticFeedback()
-                        actions.onShowQr()
-                    },
-                    requiresAccount =
-                        MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_ACCOUNT_NUMBER),
-                    requiresPassword = MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_PASSWORD),
-                )
+                // Ctrl+Z would bring the previous customer back into a field that is used again.
+                key(formNumber) {
+                    CustomerFormFields(
+                        uiState = uiState,
+                        focusTargets = formFocusTargets,
+                        passwordVisible = uiState.isPasswordVisible,
+                        onCustomerNameChanged = actions.onCustomerNameChanged,
+                        onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
+                        onSsidChanged = actions.onSsidChanged,
+                        advancedWifiOptionsExpanded = advancedWifiOptionsExpanded,
+                        onAdvancedWifiOptionsExpandedChange = { expanded ->
+                            hapticFeedback()
+                            advancedWifiOptionsExpanded = expanded
+                            if (!expanded) securityDropdownExpanded = false
+                        },
+                        securityType = uiState.securityType,
+                        securityDropdownExpanded = securityDropdownExpanded,
+                        onSecurityDropdownExpandedChange = { securityDropdownExpanded = it },
+                        onSecurityTypeChanged = {
+                            hapticFeedback()
+                            actions.onSecurityTypeChanged(it)
+                        },
+                        isHiddenNetwork = uiState.isHiddenNetwork,
+                        onHiddenNetworkChanged = {
+                            hapticFeedback()
+                            actions.onHiddenNetworkChanged(it)
+                        },
+                        onPasswordChanged = actions.onPasswordChanged,
+                        onPasswordVisibilityToggle = {
+                            hapticFeedback()
+                            actions.onPasswordVisibilityToggle()
+                        },
+                        onAccountNumberChanged = actions.onAccountNumberChanged,
+                        onShowQrClick = {
+                            hapticFeedback()
+                            actions.onShowQr()
+                        },
+                        requiresAccount =
+                            MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_ACCOUNT_NUMBER),
+                        requiresPassword =
+                            MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_PASSWORD),
+                    )
+                }
             }
         }
     }

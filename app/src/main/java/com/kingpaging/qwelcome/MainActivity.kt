@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -78,10 +80,7 @@ class MainActivity : ComponentActivity() {
             val appViewModelFactory = remember(appContainer) { AppViewModelProvider(appContainer) }
 
             // Create ViewModels at Activity level for proper scoping
-            val customerIntakeViewModel: CustomerIntakeViewModel =
-                viewModel(
-                    factory = appViewModelFactory,
-                )
+            val customerIntakeViewModel = checkedIntakeViewModel(appViewModelFactory)
             val settingsViewModel: SettingsViewModel =
                 viewModel(
                     factory = appViewModelFactory,
@@ -142,4 +141,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/**
+ * The intake ViewModel without details past the privacy limit. When the phone was turned or changed
+ * theme in the background, a new screen gets the old ViewModel and reads its details before the
+ * ON_START check above runs.
+ */
+@Composable
+internal fun checkedIntakeViewModel(factory: ViewModelProvider.Factory): CustomerIntakeViewModel {
+    val viewModel: CustomerIntakeViewModel = viewModel(factory = factory)
+    return remember(viewModel) { viewModel.also { it.checkInactivityTimeout() } }
 }

@@ -161,6 +161,10 @@ class CustomerIntakeViewModel(
     private val _uiState = MutableStateFlow(CustomerIntakeUiState())
     val uiState: StateFlow<CustomerIntakeUiState> = _uiState.asStateFlow()
 
+    /** Goes up each time the form is emptied. A text field remembers what was typed, so each form needs new ones. */
+    private val _formNumber = MutableStateFlow(0)
+    val formNumber: StateFlow<Int> = _formNumber.asStateFlow()
+
     // One-shot UI events (Toasts, navigation, etc.)
     private val _uiEvent = MutableSharedFlow<UiEvent>()
     val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
@@ -204,11 +208,8 @@ class CustomerIntakeViewModel(
         if (show) recordUserActivity()
     }
 
-    fun onPause() {
-        inactivityJob?.cancel()
-        inactivityJob = null
-        dropClearedForm()
-    }
+    /** The timer keeps running: a paused app can still be in view, for example in split screen. */
+    fun onPause() = dropClearedForm()
 
     fun onResume() {
         // Back from the other app, so the next tap is a new request and not a double tap.
@@ -256,6 +257,7 @@ class CustomerIntakeViewModel(
         formRevision++
         val emptyForm = CustomerIntakeUiState(clearedForPrivacy = clearedForPrivacy)
         _uiState.value = emptyForm
+        _formNumber.update { it + 1 }
         savedForm.write(emptyForm, lastActivityAt = null)
     }
 

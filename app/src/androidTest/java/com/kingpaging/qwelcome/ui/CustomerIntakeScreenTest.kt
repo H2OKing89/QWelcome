@@ -18,6 +18,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -42,9 +43,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
@@ -322,16 +326,27 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
-    fun privacyNote_showsAtTheTopWithoutAKeyboard() {
-        // The field with the cursor is filled: it scrolls itself back into view when it is emptied.
-        val uiState = mutableStateOf(CustomerIntakeUiState(ssid = "HomeNet"))
-        setSuppliedScreenContent(uiState = uiState, onKeyboardVisibility = keyboardVisible::set)
-        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
-        ssidField.performScrollTo().performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
-        composeRule.onNode(hasScrollAction()).assert(!isScrolledToTop)
+    fun undoKey_doesNotBringBackThePreviousCustomer() {
+        setScreenContent()
+        val password = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_password)))
+        password.performScrollTo().performClick()
+        password.performTextInput("sunny-lake-42")
+        // A cursor key makes the field remember the text at once, instead of after five seconds.
+        password.performKeyInput { pressKey(Key.MoveHome) }
+        password.assert(hasText("sunny-lake-42", substring = true))
+        tapNewCustomer()
 
-        composeRule.runOnIdle { uiState.value = CustomerIntakeUiState(clearedForPrivacy = true) }
+        // A tap would miss while the keyboard slides out, and Ctrl+Z would then go nowhere.
+        password.performSemanticsAction(SemanticsActions.RequestFocus)
+        password.assertIsFocused()
+        password.performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Z) } }
+
+        composeRule.runOnIdle { assertEquals("", customerIntakeViewModel.uiState.value.password) }
+    }
+
+    @Test
+    fun privacyNote_showsAtTheTopWithoutAKeyboard() {
+        val ssidField = reachTheLimitWhileTypingTheNetworkName()
 
         composeRule.waitUntil(timeoutMillis = 5_000) { !keyboardVisible.get() }
         ssidField.assertIsNotFocused()
@@ -339,6 +354,42 @@ class CustomerIntakeScreenTest {
         privacyNote()
             .assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun privacyNote_showsAtTheTopWhenTheAppIsUsedByKeys() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(false)
+        try {
+            reachTheLimitWhileTypingTheNetworkName()
+
+            composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
+            privacyNote().assertIsDisplayed()
+        } finally {
+            instrumentation.setInTouchMode(true)
+        }
+    }
+
+    /** Ends with an empty form and new text fields, as the ViewModel leaves it. */
+    private fun reachTheLimitWhileTypingTheNetworkName(): SemanticsNodeInteraction {
+        val uiState = mutableStateOf(CustomerIntakeUiState(ssid = "HomeNet"))
+        val formNumber = mutableStateOf(0)
+        setSuppliedScreenContent(
+            uiState = uiState,
+            formNumber = formNumber,
+            onKeyboardVisibility = keyboardVisible::set,
+        )
+        val ssidField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_wifi_ssid)))
+        ssidField.performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+        composeRule.onNode(hasScrollAction()).assert(!isScrolledToTop)
+
+        composeRule.runOnIdle {
+            uiState.value = CustomerIntakeUiState(clearedForPrivacy = true)
+            formNumber.value++
+        }
+        composeRule.waitForIdle()
+        return ssidField
     }
 
     @Test
@@ -469,6 +520,7 @@ class CustomerIntakeScreenTest {
 
     private fun setSuppliedScreenContent(
         uiState: State<CustomerIntakeUiState> = mutableStateOf(CustomerIntakeUiState()),
+        formNumber: State<Int> = mutableStateOf(0),
         size: Modifier = Modifier.width(320.dp).height(560.dp),
         fontScale: Float = 1f,
         onKeyboardVisibility: (Boolean) -> Unit = {},
@@ -489,6 +541,7 @@ class CustomerIntakeScreenTest {
                             copySuccess = false,
                             actions = actions,
                             onOpenSettings = {},
+                            formNumber = formNumber.value,
                         )
                     }
                 }
