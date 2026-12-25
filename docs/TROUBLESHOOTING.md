@@ -36,11 +36,10 @@ If `processDebugGoogleServices` or `processReleaseGoogleServices` fails:
 
 ## Proto DataStore and Generated Sources
 
-After a significant change to `proto/src/main/proto/user_preferences.proto`, clear generated outputs before compiling:
+Gradle generates the Proto classes again by itself after a change to `proto/src/main/proto/user_preferences.proto`. Only when the generated code looks wrong, try a clean build:
 
 ```bash
-./gradlew clean
-./gradlew :proto:build :app:assembleDebug
+./gradlew clean :proto:build :app:assembleDebug
 ```
 
 Keep field numbers stable. Add removed field numbers to `reserved`; reusing them can misinterpret persisted user data. If a migration test fails, run `:app:testDebugUnitTest` and the focused `PreferencesToProtoMigrationTest` before modifying production migration logic.

@@ -58,7 +58,6 @@ Run a connected test after changing this group. Without the matching utility APK
 The repository uses the `com.google.protobuf` Gradle plugin and a checked-in `.proto` schema. For a major schema or plugin change:
 
 ```bash
-./gradlew clean
 ./gradlew :proto:build :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
 ```
 

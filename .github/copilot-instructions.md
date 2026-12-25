@@ -17,8 +17,8 @@ Android app for fiber technicians to send WiFi welcome messages. Kotlin + Jetpac
 - Text input (template editor): use `TextFieldState` / `rememberTextFieldState` / `BasicTextField`; never nest editors in a parent `verticalScroll`; use `Dialog` + `Modifier.imePadding()`.
 
 ## Workflows
-- Build: `./gradlew assembleDebug`, `./gradlew assembleRelease` (signing needed), `./gradlew test`, `./gradlew connectedAndroidTest`, `./gradlew lintDebug`.
-- Proto changes: run `./gradlew clean` before major `.proto` edits.
+- Rules, checks and build commands: read `CLAUDE.md` first. Its blocks "Never" and "Before You Finish" apply here too.
+- Proto changes: never change or reuse a field number in `user_preferences.proto`; add removed numbers to `reserved`.
 - Versioning: single source of truth in `version.properties`; release with `scripts/bump-version.sh <major|minor|patch>` which updates `CHANGELOG.md`, commits, and tags.
 - Releases: complete workflow documented in `docs/RELEASE_GUIDE.md` — covers branch strategy, PR creation, changelog formatting, tag pushing, and GitHub Release automation.
 - Git hooks: `scripts/git-hooks/pre-commit` blocks commits directly to `master`/`main` unless `--no-verify`.
