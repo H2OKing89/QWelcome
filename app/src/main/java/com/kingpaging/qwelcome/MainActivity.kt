@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     StartupRecoveryScreen(
                         state = startupState,
                         onRetry = startup::retry,
+                        onStartWithDefaults = startup::startWithDefaultSettings,
                     )
                 }
                 return@setContent

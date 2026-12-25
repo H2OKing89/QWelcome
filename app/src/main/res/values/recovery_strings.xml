@@ -3,6 +3,12 @@
     <string name="startup_loading">Loading your settings…</string>
     <string name="startup_failed_title">Unable to load your settings</string>
     <string name="startup_failed_body">Your saved settings could not be opened. Try again. Your data has been kept.</string>
+    <string name="startup_damaged_body">Your settings file is damaged. Your own templates, your technician profile and your choices in Settings cannot be read. You can start with default settings and import a backup afterwards.</string>
     <string name="startup_retry">Try again</string>
+    <string name="startup_use_defaults">Start with default settings</string>
+    <string name="startup_confirm_title">Start with default settings?</string>
+    <string name="startup_confirm_body">Your own templates, your technician profile and your choices in Settings will be gone from the app. If you exported a backup, you can import it in Settings.\n\nScreenshots are blocked until you switch off screen capture protection in Settings.\n\nThe damaged file stays on this phone.</string>
+    <string name="startup_confirm_continue">Continue</string>
+    <string name="startup_cancel">Cancel</string>
     <string name="error_message_action_failed">Unable to prepare the message. Please try again.</string>
 </resources>
