@@ -101,8 +101,13 @@ class SharedTemplateReaderTest {
         val read = templates(TemplateText.write(template("a", "techProfile", content)))
         assertEquals(listOf("techProfile" to content), read.templates.map { it.name to it.content })
 
-        val untitled = "Hi {{ customer_name }} {{ ssid }}. {\"templates\":\"example\"}"
-        assertEquals(untitled, templates(untitled).templates.single().content)
+        val untitled =
+            listOf(
+                "Hi {{ customer_name }} {{ ssid }}. {\"templates\":\"example\"}",
+                "The template-pack is ready for {{ customer_name }} on {{ ssid }}.",
+                "Our \"templates\" are ready, {{ customer_name }}: {{ ssid }}",
+            )
+        untitled.forEach { assertEquals(it, templates(it).templates.single().content) }
         val message = TemplateText.write(mine)
         val chat = "{\"note\": \"see templates\"}\n$message"
         assertEquals(listOf(mine.content), templates(chat).templates.map { it.content })
@@ -115,6 +120,13 @@ class SharedTemplateReaderTest {
             assertEquals(SharedRead.Unusable.DAMAGED, reader.read(withoutVersion))
             assertEquals(SharedRead.Unusable.DAMAGED, reader.read(export.trimStart().drop(1)))
         }
+    }
+
+    @Test
+    fun a_title_inside_a_broken_export_does_not_make_it_a_message() {
+        val titled = mine.copy(name = "Hello by QKing template: Visit")
+        val export = json.encodeToString(TemplatePack.create(listOf(titled)))
+        assertEquals(SharedRead.Unusable.DAMAGED, reader.read(export.drop(1)))
     }
 
     @Test

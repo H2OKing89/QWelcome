@@ -4,9 +4,12 @@ import kotlinx.serialization.json.Json
 
 internal const val MAX_SHARED_LENGTH = 1024 * 1024
 
-/** Names that only an export has. Quotes may have become curly ones on the way. */
-private val EXPORT_NAME =
-    Regex("schemaVersion|techProfile|template-pack|full-backup|[\"\u201C\u201D](kind|templates)[\"\u201C\u201D]")
+/** A field of an export, with its colon. Quotes may have become curly ones on the way. */
+private val EXPORT_FIELD =
+    Regex(
+        "(schemaVersion|[\"\u201C\u201D](schemaVersion|kind|templates|techProfile)[\"\u201C\u201D])" +
+            "[${MessageTemplate.SPACES}\r\n]*:",
+    )
 
 /** What a pasted text or a file holds. Nothing is stored yet. */
 sealed interface SharedRead {
@@ -35,16 +38,19 @@ internal class SharedTemplateReader(
         val metadata = decode<ExportMetadata>(export)
         return when {
             metadata != null -> readExport(export, metadata)
-            !TemplateText.hasTitle(text) && isBrokenExport(text) -> SharedRead.Unusable.DAMAGED
+            isBrokenExport(text) -> SharedRead.Unusable.DAMAGED
             else -> readMessage(text)
         }
     }
 
-    /** In an export its names stand before the first message. A message may use the same words further down. */
+    /**
+     * In an export the first field stands before every message. After a title line or a detail it is only
+     * part of a message, but a title further down belongs to a template in the export.
+     */
     private fun isBrokenExport(text: String): Boolean {
-        val name = EXPORT_NAME.find(text)?.range?.first ?: return false
-        val firstDetail = text.indexOf("{{")
-        return firstDetail < 0 || name < firstDetail
+        val field = EXPORT_FIELD.find(text)?.range?.first ?: return false
+        val before = text.substring(0, field)
+        return "{{" !in before && !TemplateText.hasTitle(before)
     }
 
     @Suppress("ReturnCount")

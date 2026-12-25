@@ -77,7 +77,8 @@ internal fun planSharedTemplates(
     inUseId: String,
     replace: Map<String, Template> = emptyMap(),
 ): List<SharedOutcome> {
-    val byText = mine.associateBy { TemplateText.comparable(it.content) }.toMutableMap()
+    // Two of mine can have the same text, so replacing one of them leaves the other.
+    val byText = mine.groupBy { TemplateText.comparable(it.content) }.toMutableMap()
     val takenNames = mine.mapTo(mutableSetOf()) { TemplateText.nameKey(it.name) }
     val finder = OwnVersionFinder(incoming, mine, inUseId)
     val outcomes =
@@ -85,12 +86,13 @@ internal fun planSharedTemplates(
             .map { it to TemplateText.comparable(it.content) }
             .distinctBy { (_, text) -> text }
             .map { (template, text) ->
-                byText[text]?.let { return@map SharedOutcome.AlreadyThere(template, it) }
+                byText[text]?.lastOrNull()?.let { return@map SharedOutcome.AlreadyThere(template, it) }
                 val match = finder.find(template)
                 val canReplace =
                     match != null && finder.claim(match, template) && TemplateProblems.of(template.content).isEmpty
                 if (match != null && canReplace && replace[template.id] == match) {
-                    byText -= TemplateText.comparable(match.content)
+                    val replacedText = TemplateText.comparable(match.content)
+                    byText[replacedText] = byText[replacedText].orEmpty() - match
                     val stored = match.copy(content = template.content, modifiedAt = template.modifiedAt)
                     return@map SharedOutcome.Changed(template, match, stored, replacesMine = true, canReplace = true)
                 }
@@ -110,10 +112,13 @@ internal fun planSharedTemplates(
                 it is SharedOutcome.Changed && it.replacesMine
             }.mapNotNull { it.toStore?.id }
             .toSet()
-    val remaining = mine.filter { it.id !in replacedIds }.associateBy { TemplateText.comparable(it.content) }
     return outcomes.map { outcome ->
         if (outcome !is SharedOutcome.AlreadyThere || outcome.mine.id !in replacedIds) return@map outcome
-        remaining[TemplateText.comparable(outcome.incoming.content)]?.let { return@map outcome.copy(mine = it) }
+        byText[
+            TemplateText.comparable(
+                outcome.incoming.content,
+            ),
+        ]?.lastOrNull()?.let { return@map outcome.copy(mine = it) }
         val name = freeTemplateName(outcome.incoming.name, takenNames) { " ($it)" }
         takenNames += TemplateText.nameKey(name)
         val stored = outcome.incoming.copy(id = UUID.randomUUID().toString(), name = name)

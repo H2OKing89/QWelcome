@@ -148,8 +148,10 @@ class SharedTemplatesTest {
 
         val copy = template(ID_OTHER, "Copy", TEXT)
         for (library in listOf(listOf(copy, one), listOf(one, copy))) {
-            val stillThere = plan(listOf(sameAsOne, newer), library, replace = mapOf(ID_ONE to one))[0]
-            assertEquals(copy, (stillThere as SharedOutcome.AlreadyThere).mine)
+            for (incoming in listOf(listOf(sameAsOne, newer), listOf(newer, sameAsOne))) {
+                val outcomes = plan(incoming, library, replace = mapOf(ID_ONE to one))
+                assertEquals(copy, outcomes.filterIsInstance<SharedOutcome.AlreadyThere>().single().mine)
+            }
         }
     }
 
