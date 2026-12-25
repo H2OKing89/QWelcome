@@ -123,13 +123,31 @@ class CustomerIntakePasteTest {
 
     @Test
     fun oneEmoji_keepsTheCursor() {
-        // The second one is four characters long: a hand and its colour.
-        listOf("\uD83D\uDE00", "\uD83D\uDC4D\uD83C\uDFFD").forEach { emoji ->
+        // A face, a hand with its colour, and the key 1. They are two, four and three characters long.
+        listOf("\uD83D\uDE00", "\uD83D\uDC4D\uD83C\uDFFD", "1\uFE0F\u20E3").forEach { emoji ->
             field(R.string.label_wifi_ssid).performScrollTo().performClick()
             keyboard { commitText(emoji, 1) }
+            assertText(R.string.label_wifi_ssid, emoji)
             field(R.string.label_wifi_ssid).assertIsFocused()
             keyboard { deleteSurroundingText(emoji.length, 0) }
         }
+    }
+
+    @Test
+    fun aNameOfSymbols_countsAsPasted() {
+        field(R.string.label_wifi_ssid).performScrollTo().performClick()
+        keyboard { commitText("---", 1) }
+        field(R.string.label_wifi_password).assertIsFocused()
+    }
+
+    @Test
+    fun aLoneLineBreak_doesNotHideTheNextPaste() {
+        field(R.string.label_wifi_ssid).performScrollTo().performClick()
+        keyboard { commitText("\n", 1) }
+        field(R.string.label_wifi_ssid).assertIsFocused()
+        keyboard { commitText("Example-Home-5G", 1) }
+        field(R.string.label_wifi_password).assertIsFocused()
+        assertText(R.string.label_wifi_ssid, "Example-Home-5G")
     }
 
     @Test

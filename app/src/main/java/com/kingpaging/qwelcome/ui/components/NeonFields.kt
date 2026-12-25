@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import java.text.BreakIterator
 
 /**
  * Keeps the phone's password manager away from a text field. It would take a customer's Wi-Fi password
@@ -61,8 +62,12 @@ fun NeonOutlinedField(
     // the keyboard is still composing a word, the only difference between a swiped word and a pasted one.
     var lastFieldValue by remember { mutableStateOf(TextFieldValue(value)) }
     val fieldValue = lastFieldValue.copy(text = value)
-    SideEffect { lastFieldValue = fieldValue }
-    var lastText by remember(value) { mutableStateOf(value) }
+    var lastText by remember { mutableStateOf(value) }
+    SideEffect {
+        lastFieldValue = fieldValue
+        // What the field shows. It differs from what came in when the form drops a pasted line break.
+        lastText = value
+    }
 
     OutlinedTextField(
         value = fieldValue,
@@ -110,7 +115,11 @@ fun NeonOutlinedField(
 }
 
 /** One emoji can be several characters long, but it is still one tap on the keyboard. */
-private fun String.isMoreThanOneKey(): Boolean = length > 1 && any(Char::isLetterOrDigit)
+private fun String.isMoreThanOneKey(): Boolean {
+    val visibleCharacters = BreakIterator.getCharacterInstance()
+    visibleCharacters.setText(this)
+    return visibleCharacters.next() in 1 until length
+}
 
 @Composable
 private fun neonFieldColors(accentColor: Color): TextFieldColors {
