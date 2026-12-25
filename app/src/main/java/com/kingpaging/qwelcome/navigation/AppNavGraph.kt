@@ -1,10 +1,26 @@
 package com.kingpaging.qwelcome.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,26 +46,34 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
  * - Main -> Settings -> Export/Import/TemplateList
  * - Main -> TemplateList (from template dropdown)
  *
- * Every back callback pops its own route. A screen that is fading out still takes taps, so a plain
- * popBackStack() on a second tap would also remove the screen below it and leave the app blank.
+ * Declare every destination with [screen]: on Back the old screen lies on top until it has faded out,
+ * and without it a tap in that time would act on that old screen.
+ *
+ * Every back callback pops its own route. TalkBack and keyboards press buttons without touching, so a
+ * plain popBackStack() on a second press would also remove the screen below and leave the app blank.
  */
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
     appContainer: AppContainer,
 ) {
+    val slide = with(LocalDensity.current) { 24.dp.roundToPx() }
     NavHost(
         navController = navController,
         startDestination = Routes.Main,
+        enterTransition = { arriveFrom(slide) },
+        exitTransition = { fadeOut(tween(durationMillis = 60)) },
+        popEnterTransition = { arriveFrom(-slide) },
+        popExitTransition = { fadeOut(tween(durationMillis = 60)) },
     ) {
-        composable<Routes.Main> {
+        screen<Routes.Main>(navController) {
             CustomerIntakeRoute(
                 onOpenSettings = { navController.open(Routes.Settings) },
                 onOpenTemplates = { navController.open(Routes.TemplateList) },
             )
         }
 
-        composable<Routes.Settings> {
+        screen<Routes.Settings>(navController) {
             SettingsRoute(
                 onBack = { navController.popBackStack<Routes.Settings>(inclusive = true) },
                 onOpenExport = { navController.open(Routes.Export) },
@@ -58,7 +82,7 @@ fun AppNavGraph(
             )
         }
 
-        composable<Routes.Export> {
+        screen<Routes.Export>(navController) {
             val exportViewModel: ExportViewModel = destinationViewModel(appContainer)
             ExportRoute(
                 viewModel = exportViewModel,
@@ -66,7 +90,7 @@ fun AppNavGraph(
             )
         }
 
-        composable<Routes.Import> {
+        screen<Routes.Import>(navController) {
             val importViewModel: ImportViewModel = destinationViewModel(appContainer)
             ImportRoute(
                 viewModel = importViewModel,
@@ -75,7 +99,7 @@ fun AppNavGraph(
             )
         }
 
-        composable<Routes.TemplateList> {
+        screen<Routes.TemplateList>(navController) {
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
             val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
             TemplateListRoute(
@@ -86,7 +110,7 @@ fun AppNavGraph(
             )
         }
 
-        composable<Routes.TemplateEditor> {
+        screen<Routes.TemplateEditor>(navController) {
             // Required because the editor needs the NavBackStackEntry-scoped SavedStateHandle,
             // which the process-wide CompositionLocal cannot provide.
             val editorViewModel: TemplateEditorViewModel = destinationViewModel(appContainer)
@@ -94,6 +118,36 @@ fun AppNavGraph(
                 viewModel = editorViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateEditor>(inclusive = true) },
             )
+        }
+    }
+}
+
+/** The new screen is in place after 200 ms and starts to show while the old one is still fading out. */
+private fun arriveFrom(offset: Int): EnterTransition =
+    fadeIn(tween(durationMillis = 140, delayMillis = 40, easing = LinearOutSlowInEasing)) +
+        slideInHorizontally(tween(durationMillis = 200, easing = LinearOutSlowInEasing)) { offset }
+
+/** A destination whose screen stops taking touches as soon as it is left. Use it for every new screen too. */
+private inline fun <reified T : Any> NavGraphBuilder.screen(
+    navController: NavController,
+    noinline content: @Composable () -> Unit,
+) = composable<T> { entry ->
+    Box(Modifier.fillMaxSize().ignoreTouchesOnceLeft(navController, entry)) { content() }
+}
+
+/**
+ * Swallows every touch, also of a finger that is already down, once [entry] is no longer the current one.
+ * Asks the back stack and not the transition, which turns to PostExit only a frame or two after Back.
+ * While Back is swiped but not finished, the screen is still current and keeps working.
+ */
+private fun Modifier.ignoreTouchesOnceLeft(
+    navController: NavController,
+    entry: NavBackStackEntry,
+) = pointerInput(navController, entry.id) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (navController.currentBackStackEntry?.id != entry.id) event.changes.forEach { it.consume() }
         }
     }
 }
