@@ -93,7 +93,7 @@ git diff $LAST_TAG..HEAD --stat
 git diff $LAST_TAG..HEAD
 ```
 
-Using the review above, write comprehensive changelog entries under `## [Unreleased]` in `CHANGELOG.md`:
+Using the review above, write changelog entries under `## [Unreleased]` in `CHANGELOG.md`:
 
 ```markdown
 ## [Unreleased]
@@ -117,7 +117,7 @@ Using the review above, write comprehensive changelog entries under `## [Unrelea
 - Group by `Added`, `Changed`, `Fixed`, `Removed` (omit empty groups)
 - Write from a user perspective, not implementation details
 - Reference issue numbers where applicable
-- Every meaningful code change must be represented — do not skip files
+- Only what a user can notice. Everything else stays in the commit messages, because this text appears on the page where users download the app
 
 ### Phase 3 — Run the Bump Script
 

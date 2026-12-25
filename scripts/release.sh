@@ -170,8 +170,8 @@ $(changelog)
 
 ### Installation
 1. Download \`$(basename "$APK")\`
-2. Enable "Install from unknown sources" on your Android device
-3. Install the APK
+2. Open the file. If Android asks, allow your browser or file app to install unknown apps, then go back
+3. Tap **Install**
 EOF
 }
 

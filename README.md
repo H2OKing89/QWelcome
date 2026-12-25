@@ -31,8 +31,8 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 1. Go to [Releases](https://github.com/H2OKing89/QWelcome/releases)
 2. Download the APK from the latest release
-3. Enable "Install from unknown sources" if prompted
-4. Install and enjoy!
+3. Open the file. If Android asks, allow your browser or file app to install unknown apps, then go back
+4. Tap **Install**
 
 ### Option B: Build from Source
 
