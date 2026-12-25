@@ -88,49 +88,9 @@ Reference: [SigningInfo](https://developer.android.com/reference/android/content
 
 ### Installer handoff and retry
 
-The installer intent is launched through the activity-result API. Removing NEW_TASK allows that result contract to work. Lifecycle resume is a fallback for installers that do not reliably return a result. Recovery only changes Installing; returning from unknown-source settings leaves PermissionRequired available for the existing explicit retry action.
+The installer opens with `startActivity` in a task of its own (`FLAG_ACTIVITY_NEW_TASK`) and shows its own result. Version 2.8.0 used the activity-result API with `EXTRA_RETURN_RESULT` instead: Android then hands the result back without showing it, so nobody saw "App installed" or why an installation failed. On Android 10 and older the separate task is needed as well, because Android closes the app's whole task while it replaces the app.
 
-```diff
---- a/app/src/main/java/com/kingpaging/qwelcome/data/GitHubAppUpdater.kt
-+++ b/app/src/main/java/com/kingpaging/qwelcome/data/GitHubAppUpdater.kt
-@@
-                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
--                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-+                putExtra(Intent.EXTRA_RETURN_RESULT, true)
---- a/app/src/main/java/com/kingpaging/qwelcome/viewmodel/settings/SettingsViewModel.kt
-+++ b/app/src/main/java/com/kingpaging/qwelcome/viewmodel/settings/SettingsViewModel.kt
-@@
--            _updateState.value = UpdateState.Installing(version)
-+            _updateState.value = UpdateState.Installing(version, apkPath)
-@@
-     data class Installing(
-         val version: String,
-+        val apkPath: String,
-     ) : UpdateState()
-@@
-+    fun onInstallerReturned() {
-+        val installing = _updateState.value as? UpdateState.Installing ?: return
-+        _updateState.value = UpdateState.ReadyToInstall(installing.version, installing.apkPath)
-+    }
---- a/app/src/main/java/com/kingpaging/qwelcome/ui/settings/SettingsRoute.kt
-+++ b/app/src/main/java/com/kingpaging/qwelcome/ui/settings/SettingsRoute.kt
-@@
-+    val installerLauncher =
-+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-+            viewModel.onInstallerReturned()
-+        }
-@@
--                        launchIntent(context, event.intent, launchIntentFailedMessage)
-+                        try {
-+                            installerLauncher.launch(event.intent)
-+                        } catch (_: ActivityNotFoundException) {
-+                            viewModel.onInstallerLaunchFailed()
-+                        } catch (_: SecurityException) {
-+                            viewModel.onInstallerLaunchFailed()
-+                        } catch (_: IllegalArgumentException) {
-+                            viewModel.onInstallerLaunchFailed()
-+                        }
-```
+Coming back to the settings page, for example after a cancellation, returns Installing to ReadyToInstall. Returning from unknown-source settings leaves PermissionRequired available for the existing explicit retry action. `MainActivity` is `singleTop`, because on Android 13 and older the home screen icon would otherwise put a second, empty form on top of an app that was started with the installer's Open button.
 
 The ViewModel also ignores update-check/dismiss callbacks during checking, downloading, verification, and installation, and marks download work queued before launching its coroutine to prevent duplicate requests.
 

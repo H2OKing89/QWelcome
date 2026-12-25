@@ -1,6 +1,8 @@
 package com.kingpaging.qwelcome.data
 
 import android.content.Context
+import android.content.Intent
+import android.os.Environment
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -53,6 +55,21 @@ class GitHubAppUpdaterInstrumentedTest {
             assertEquals(VerificationResult.Failed("Signature verification failed"), result)
             assertFalse(apk.exists())
         }
+
+    @Test
+    fun installer_opensInItsOwnTaskAndShowsItsResult() {
+        val updates = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "updates")
+        updates.mkdirs()
+        val apk = File.createTempFile("test", ".apk", updates)
+        try {
+            val intent = requireNotNull(updater.createInstallIntent(apk.absolutePath))
+
+            assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+            assertFalse(intent.hasExtra(Intent.EXTRA_RETURN_RESULT))
+        } finally {
+            apk.delete()
+        }
+    }
 
     private fun download(content: InputStream): File =
         folder.newFile("update.apk").apply {

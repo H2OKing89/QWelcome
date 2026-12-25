@@ -266,7 +266,9 @@ class GitHubAppUpdater internal constructor(
             .apply {
                 setDataAndType(uri, APK_MIME_TYPE)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                putExtra(Intent.EXTRA_RETURN_RESULT, true)
+                // Android 10 and older close the app's whole task while replacing the app. The installer
+                // needs a task of its own to stay and say whether it worked.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }.takeIf { installIntent ->
                 installIntent.resolveActivity(appContext.packageManager) != null
             }

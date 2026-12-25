@@ -147,7 +147,7 @@ class SettingsViewModel(
         }
     }
 
-    /** Return from an installer, including cancellation or an OEM installer with no result. */
+    /** The page is in front again, so the installer was cancelled or has said why it failed. */
     fun onInstallerReturned() {
         val installing = _updateState.value as? UpdateState.Installing ?: return
         _updateState.value = UpdateState.ReadyToInstall(installing.download)
