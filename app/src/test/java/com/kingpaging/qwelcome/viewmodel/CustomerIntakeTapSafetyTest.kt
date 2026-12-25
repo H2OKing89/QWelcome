@@ -114,6 +114,23 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `New customer takes the copied message off the clipboard, also from an empty form`() =
+        runTest {
+            val navigator = FakeNavigator()
+            fillValidFields()
+            vm.onCopyClicked(navigator)
+            advanceUntilIdle()
+            val label = navigator.copyCalls.single().label
+
+            assertNotNull(vm.onNewCustomerClicked(navigator))
+            assertEquals(listOf(label), navigator.clearedLabels)
+
+            // The privacy limit may have emptied the form before, and it cannot reach the clipboard.
+            assertNull(vm.onNewCustomerClicked(navigator))
+            assertEquals(listOf(label, label), navigator.clearedLabels)
+        }
+
+    @Test
     fun `SMS works right after Copy`() =
         runTest {
             val navigator = FakeNavigator()

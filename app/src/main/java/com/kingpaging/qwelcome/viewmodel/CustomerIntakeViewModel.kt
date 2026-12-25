@@ -80,6 +80,9 @@ class CustomerIntakeViewModel(
         // message, and an endless paste would close the app.
         private const val MAX_FIELD_LENGTH = 256
 
+        // Names the app, because New customer finds its own message on the clipboard by this label.
+        private const val MESSAGE_CLIP_LABEL = "Hello by QKing customer message"
+
         // Regex for stripping non-digits from phone numbers - reused to avoid allocation
         private val NON_DIGIT_REGEX = Regex("\\D")
 
@@ -222,6 +225,16 @@ class CustomerIntakeViewModel(
         // Back from the other app, so the next tap is a new request and not a double tap.
         lastHandoffs.clear()
         checkInactivityTimeout()
+    }
+
+    /**
+     * Starts the next customer, and takes a copied message of the last one off the clipboard, where it
+     * could be pasted to the wrong person. The privacy limit cannot do that: Android keeps the
+     * clipboard from apps in the background. Returns the token for [undoClearForm].
+     */
+    fun onNewCustomerClicked(navigator: Navigator): Long? {
+        navigator.clearFromClipboard(MESSAGE_CLIP_LABEL)
+        return clearFormWithUndo()
     }
 
     /**
@@ -441,7 +454,7 @@ class CustomerIntakeViewModel(
 
     fun onCopyClicked(navigator: Navigator) =
         launchMessageAction(handoff = null, requirePhone = false) { _, message ->
-            if (navigator.copyToClipboard("Customer Message", message)) {
+            if (navigator.copyToClipboard(MESSAGE_CLIP_LABEL, message)) {
                 _uiEvent.emit(UiEvent.CopySuccess)
             } else {
                 _uiEvent.emit(UiEvent.ActionFailed)

@@ -69,6 +69,12 @@ interface Navigator {
         label: String,
         text: String,
     ): Boolean
+
+    /**
+     * Empties the system clipboard, but only when what is on it was copied with this label. Text from
+     * other apps stays: technicians copy the next customer's details there.
+     */
+    fun clearFromClipboard(label: String)
 }
 
 private const val TAG = "AndroidNavigator"
@@ -241,6 +247,21 @@ class AndroidNavigator(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to copy to clipboard: ${e::class.java.simpleName}", e)
             false
+        }
+    }
+
+    override fun clearFromClipboard(label: String) {
+        try {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            // Only the description is read. Reading text of another app would show a note about it.
+            if (clipboard?.primaryClipDescription?.label?.toString() != label) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                clipboard.clearPrimaryClip()
+            } else {
+                clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to clear clipboard: ${e::class.java.simpleName}", e)
         }
     }
 }

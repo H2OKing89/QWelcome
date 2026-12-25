@@ -135,7 +135,7 @@ fun CustomerIntakeRoute(
             CustomerIntakeActions(
                 onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
                 onClearForm = {
-                    customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
+                    customerIntakeViewModel.onNewCustomerClicked(navigator)?.let { undoToken ->
                         undoJob?.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
                         undoJob =
