@@ -92,17 +92,13 @@ fun NeonOutlinedField(
                 unfocusedBorderColor = colorScheme.outline,
                 unfocusedLabelColor = colorScheme.onSurfaceVariant,
                 unfocusedTextColor = colorScheme.onSurface,
-                focusedContainerColor = colorScheme.surfaceContainerLow,
-                unfocusedContainerColor = colorScheme.surfaceContainerLow,
                 disabledBorderColor = colorScheme.outlineVariant,
                 disabledLabelColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 disabledTextColor = colorScheme.onSurface.copy(alpha = 0.5f),
-                disabledContainerColor = colorScheme.surfaceContainer,
                 disabledSupportingTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 errorBorderColor = colorScheme.error,
                 errorLabelColor = colorScheme.error,
                 errorCursorColor = colorScheme.error,
-                errorContainerColor = colorScheme.errorContainer,
             ),
     )
 }
