@@ -9,11 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Wi-Fi Sign to Print** - The QR code now comes as a finished sign with the network name and password. Print it, save it as a PDF or picture, or share it.
+- **WPA3, WPA2 and Hidden Networks** - Advanced options on the intake form set the security type and mark a hidden network, so the QR code fits the customer's router.
+- **Undo for New Customer** - New customer can be undone for 10 seconds.
+- **Privacy & Protection** - A new page in Settings. Screen capture protection hides the app in screenshots, recordings and Recents. Crash reporting is off until you switch it on.
+- **Review Before Importing** - Before a backup or template file is imported, the app names each template that lacks something and says what it is.
+- **Settings Recovery** - If the saved settings or old templates cannot be opened, the app says so and offers to try again or save a recovery copy, instead of starting empty.
 - **Tap-First Template Library** - Added whole-card template selection, long-press previews, compact overflow actions, tag filtering, search, Rename, and a clear active-template indicator for faster field use.
 - **Template Selection Test Coverage** - Added persistence and Compose coverage for recency ordering, Undo, invalid templates, tags, Rename, IME focus, and lifecycle event ownership.
 
 ### Changed
 
+- **Settings in Sections** - Profile, templates, backup, privacy and updates each have their own page, with a preview of your signature and a warning before unsaved changes are lost.
 - **New Name: Hello by QKing** - Q Welcome is now Hello by QKing, with a new mark on the home screen, the splash screen and the app bar. Look for it under H in the app list. Installed copies update as before and keep their profile and templates. New QR images are saved in Pictures/Hello by QKing; earlier ones stay in Pictures/QWelcome.
 - **Readable Wi-Fi Password** - The password on the intake form is now shown while you type, with the eye button to hide it. The keyboard starts names with a capital letter, spaces around the name and account number are dropped, and a network name or password that starts or ends with a space is pointed out. On Android 13 and newer, the app's card in Recents no longer shows the form.
 - **Fresh Start for Each Customer** - New customer now returns to the top of the form, closes Advanced options, and sits a little further from the Settings button.
@@ -27,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cleared Form Explained** - The form is still cleared after 10 minutes of inactivity, and choosing a template now counts as activity. A note at the top says that the form was cleared, the keyboard closes and the form starts at the top.
 - **Cleared Details Stay Cleared** - Ctrl+Z on an attached keyboard no longer brings back the previous customer's text. Details past the 10 minutes no longer flash up when the phone was turned in the background, and they are also cleared while another app is used in split screen on Android 8 and 9.
 - **QR Code Stays Open While Scanning** - An open QR code no longer closes after 10 minutes. The form is kept for up to 30 minutes while the code is open, and closing it starts the normal 10 minutes again.
-- **Crash Reports Arrive** - Earlier versions were built without a working connection, so their crash reports never reached anyone. Crash reporting is off until you switch it on in Settings.
+- **Crash Reports Arrive** - Earlier versions were built without a working connection, so their crash reports never reached anyone.
 - **Undo After New Customer** - The Undo bar closes after 10 seconds or as soon as the next customer is typed, and can no longer replace the new customer with the previous one.
 - **Blank Screen After a Double Tap on Back** - Two quick taps on a back arrow no longer close the main screen as well.
 - **SMS Right After Copy** - SMS, Share and Copy no longer block each other for two seconds, and a repeat tap is ignored without an error message. The extra "copied" pop-up over the SMS button is gone.
