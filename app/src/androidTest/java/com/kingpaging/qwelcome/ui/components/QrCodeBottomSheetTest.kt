@@ -2,8 +2,12 @@ package com.kingpaging.qwelcome.ui.components
 
 import android.content.Context
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
@@ -43,6 +47,14 @@ class QrCodeBottomSheetTest {
 
         composeRule.mainClock.advanceTimeBy(MINUTE_MILLIS)
         assertFalse(keepsScreenOn())
+    }
+
+    @Test
+    fun handleHasANameAndRoomForAFinger() {
+        composeRule
+            .onNodeWithContentDescription("Drag handle")
+            .assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp)
     }
 
     /** What the sheet's window asks Android for. */
