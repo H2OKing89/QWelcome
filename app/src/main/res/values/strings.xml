@@ -71,8 +71,6 @@
     <string name="toast_failed_create_temp">Failed to create temporary file</string>
     <string name="toast_failed_share">Failed to share: %1$s</string>
     <string name="chooser_share_wifi_qr">Share WiFi QR Code</string>
-    <string name="title_save_qr_warning">Save WiFi QR code?</string>
-    <string name="action_save_anyway">Save Anyway</string>
 
     <!-- Template list -->
     <string name="toast_template_created">Created: %1$s</string>

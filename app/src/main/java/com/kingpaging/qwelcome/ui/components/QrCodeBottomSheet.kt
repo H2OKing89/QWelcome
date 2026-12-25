@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
@@ -54,7 +52,6 @@ fun QrCodeBottomSheet(
     val context = LocalContext.current
     val imageService = remember(context) { QrCodeImageService(context) }
     val scope = rememberCoroutineScope()
-    var showSaveWarning by rememberSaveable { mutableStateOf(false) }
     val request =
         remember(ssid, password, isOpenNetwork, securityType, isHiddenNetwork) {
             WifiQrImageRequest(ssid, password, isOpenNetwork, securityType, isHiddenNetwork)
@@ -92,39 +89,6 @@ fun QrCodeBottomSheet(
         }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    if (showSaveWarning) {
-        AlertDialog(
-            onDismissRequest = { showSaveWarning = false },
-            modifier = Modifier.imePadding(),
-            properties = DialogProperties(decorFitsSystemWindows = false),
-            title = { Text(stringResource(R.string.title_save_qr_warning)) },
-            text = { Text(stringResource(R.string.strings_qr_artwork_save_warning)) },
-            confirmButton = {
-                NeonButton(
-                    onClick = {
-                        showSaveWarning = false
-                        if (
-                            Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                            PackageManager.PERMISSION_GRANTED
-                        ) {
-                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        } else {
-                            saveQrCode()
-                        }
-                    },
-                    style = NeonButtonStyle.PRIMARY,
-                ) { Text(stringResource(R.string.action_save_anyway)) }
-            },
-            dismissButton = {
-                NeonButton(
-                    onClick = { showSaveWarning = false },
-                    style = NeonButtonStyle.TERTIARY,
-                ) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -147,8 +111,16 @@ fun QrCodeBottomSheet(
             isPrinting = actionController.isPrinting,
             actions =
                 QrCodeSheetActions(
-                    onRequestSave = {
-                        if (!actionController.isBusy) showSaveWarning = true
+                    onSave = {
+                        if (
+                            Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        } else {
+                            saveQrCode()
+                        }
                     },
                     onPrint = { actionController.print(request) },
                     onShare = { actionController.share(request) },
