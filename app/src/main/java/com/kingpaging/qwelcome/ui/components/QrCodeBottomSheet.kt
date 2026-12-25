@@ -83,8 +83,11 @@ fun QrCodeBottomSheet(
             QrCodeActionController(context, imageService, scope)
         }
     val saveQrCode: () -> Unit = { actionController.save(request) }
+    // Android answers a second question with no at once, while the first one is still on the screen.
+    var askingForStorage by remember { mutableStateOf(false) }
     val storagePermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            askingForStorage = false
             if (granted) {
                 saveQrCode()
             } else {
@@ -115,7 +118,10 @@ fun QrCodeBottomSheet(
                             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
                             PackageManager.PERMISSION_GRANTED
                         ) {
-                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            if (!askingForStorage) {
+                                askingForStorage = true
+                                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            }
                         } else {
                             saveQrCode()
                         }
