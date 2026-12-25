@@ -110,8 +110,10 @@ internal fun planSharedTemplates(
                 it is SharedOutcome.Changed && it.replacesMine
             }.mapNotNull { it.toStore?.id }
             .toSet()
+    val remaining = mine.filter { it.id !in replacedIds }.associateBy { TemplateText.comparable(it.content) }
     return outcomes.map { outcome ->
         if (outcome !is SharedOutcome.AlreadyThere || outcome.mine.id !in replacedIds) return@map outcome
+        remaining[TemplateText.comparable(outcome.incoming.content)]?.let { return@map outcome.copy(mine = it) }
         val name = freeTemplateName(outcome.incoming.name, takenNames) { " ($it)" }
         takenNames += TemplateText.nameKey(name)
         val stored = outcome.incoming.copy(id = UUID.randomUUID().toString(), name = name)

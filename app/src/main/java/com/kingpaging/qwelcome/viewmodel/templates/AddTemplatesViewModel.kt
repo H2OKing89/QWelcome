@@ -125,7 +125,7 @@ class AddTemplatesViewModel(
         work =
             viewModelScope.launch {
                 val outcomes = repository.planShared(review.read.templates, replace)
-                _uiState.value = review.copy(outcomes = outcomes, saveFailed = false)
+                _uiState.value = review.copy(outcomes = outcomes, isPlanning = false, saveFailed = false)
             }
     }
 

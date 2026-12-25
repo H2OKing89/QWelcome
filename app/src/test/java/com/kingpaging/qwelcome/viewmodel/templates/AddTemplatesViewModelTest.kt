@@ -100,6 +100,7 @@ class AddTemplatesViewModelTest {
                 listOf(builtIn, mine)
             }
 
+            vm.chooseReplace(changed(), isReplacing = false)
             vm.chooseReplace(changed(), isReplacing = true)
             vm.confirm()
             coVerify(exactly = 0) { store.addSharedTemplates(any(), any()) }
@@ -107,6 +108,9 @@ class AddTemplatesViewModelTest {
             advanceUntilIdle()
 
             assertTrue(changed().replacesMine && !review().isPlanning)
+            vm.confirm()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { store.addSharedTemplates(any(), any()) }
         }
 
     @Test

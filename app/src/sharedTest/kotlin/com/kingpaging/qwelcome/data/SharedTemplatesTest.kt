@@ -145,6 +145,12 @@ class SharedTemplatesTest {
         assertEquals(listOf(TEXT, newer.content), outcomes.map { it.toStore?.content })
         assertEquals("Fiber", outcomes[0].toStore?.name)
         assertNull(plan(listOf(sameAsOne, newer))[0].toStore)
+
+        val copy = template(ID_OTHER, "Copy", TEXT)
+        for (library in listOf(listOf(copy, one), listOf(one, copy))) {
+            val stillThere = plan(listOf(sameAsOne, newer), library, replace = mapOf(ID_ONE to one))[0]
+            assertEquals(copy, (stillThere as SharedOutcome.AlreadyThere).mine)
+        }
     }
 
     @Test

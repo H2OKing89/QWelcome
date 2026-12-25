@@ -4,9 +4,9 @@ import kotlinx.serialization.json.Json
 
 internal const val MAX_SHARED_LENGTH = 1024 * 1024
 
-private val EXPORT_START = Regex("\\{[${MessageTemplate.SPACES}\r\n]*[\"\u201C\u201D]")
-private val EXPORT_WORDS =
-    listOf("schemaVersion", ExportKind.TEMPLATE_PACK, ExportKind.FULL_BACKUP, "techProfile", "templates")
+/** Names that only an export has. Quotes may have become curly ones on the way. */
+private val EXPORT_NAME =
+    Regex("schemaVersion|techProfile|template-pack|full-backup|[\"\u201C\u201D](kind|templates)[\"\u201C\u201D]")
 
 /** What a pasted text or a file holds. Nothing is stored yet. */
 sealed interface SharedRead {
@@ -28,22 +28,23 @@ internal class SharedTemplateReader(
     private val json: Json,
     private val nameIfMissing: String,
 ) {
-    fun read(text: String): SharedRead =
-        when {
-            text.length > MAX_SHARED_LENGTH -> SharedRead.Unusable.TOO_BIG
-            else -> exportIn(text)?.let(::readExport) ?: readMessage(text)
+    /** An export that can be read comes first, then a message with its title line. Only then it is a guess. */
+    fun read(text: String): SharedRead {
+        if (text.length > MAX_SHARED_LENGTH) return SharedRead.Unusable.TOO_BIG
+        val export = text.fromFirstToLastBrace()
+        val metadata = decode<ExportMetadata>(export)
+        return when {
+            metadata != null -> readExport(export, metadata)
+            !TemplateText.hasTitle(text) && isBrokenExport(text) -> SharedRead.Unusable.DAMAGED
+            else -> readMessage(text)
         }
+    }
 
-    /**
-     * The export in [text], if there is one. Its brace is followed by a quoted name, a detail's by another
-     * brace. After the title line everything belongs to the message, whatever words it uses.
-     */
-    private fun exportIn(text: String): String? {
-        val start = EXPORT_START.find(text)?.range?.first ?: return null
-        val export = text.substring(start)
-        return export
-            .takeIf { EXPORT_WORDS.any(it::contains) && !TemplateText.hasTitle(text.substring(0, start)) }
-            ?.fromFirstToLastBrace()
+    /** In an export its names stand before the first message. A message may use the same words further down. */
+    private fun isBrokenExport(text: String): Boolean {
+        val name = EXPORT_NAME.find(text)?.range?.first ?: return false
+        val firstDetail = text.indexOf("{{")
+        return firstDetail < 0 || name < firstDetail
     }
 
     @Suppress("ReturnCount")
@@ -64,8 +65,10 @@ internal class SharedTemplateReader(
     }
 
     @Suppress("ReturnCount")
-    private fun readExport(text: String): SharedRead {
-        val metadata = decode<ExportMetadata>(text) ?: return SharedRead.Unusable.DAMAGED
+    private fun readExport(
+        text: String,
+        metadata: ExportMetadata,
+    ): SharedRead {
         val isNewer = metadata.schemaVersion > EXPORT_SCHEMA_VERSION
         val isBackup = metadata.kind == ExportKind.FULL_BACKUP
         val templates =

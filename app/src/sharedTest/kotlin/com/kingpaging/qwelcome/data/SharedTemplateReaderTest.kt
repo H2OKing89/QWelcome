@@ -44,6 +44,8 @@ class SharedTemplateReaderTest {
                 "signature behind" to "$pack\n--\nSent from my phone",
                 "other spaces" to pack.replace("    ", "\u00A0\u00A0\u00A0\u00A0"),
                 "mark in front" to "\uFEFF$pack",
+                "title line in front" to "Hello by QKing template: here is the file\n$pack",
+                "keys without quotes" to pack.replace(Regex("\"(\\w+)\": "), "$1: "),
                 "Windows line ends" to pack.replace("\n", "\r\n"),
             )
         texts.forEach { (what, text) ->
@@ -98,6 +100,12 @@ class SharedTemplateReaderTest {
         val content = "Hi {{ customer_name }}, {{ ssid }}. schemaVersion {\"templates\"} template-pack"
         val read = templates(TemplateText.write(template("a", "techProfile", content)))
         assertEquals(listOf("techProfile" to content), read.templates.map { it.name to it.content })
+
+        val untitled = "Hi {{ customer_name }} {{ ssid }}. {\"templates\":\"example\"}"
+        assertEquals(untitled, templates(untitled).templates.single().content)
+        val message = TemplateText.write(mine)
+        val chat = "{\"note\": \"see templates\"}\n$message"
+        assertEquals(listOf(mine.content), templates(chat).templates.map { it.content })
     }
 
     @Test
@@ -105,6 +113,7 @@ class SharedTemplateReaderTest {
         for (export in listOf(pack, backup)) {
             val withoutVersion = export.replace(Regex("\"schemaVersion\": 1,"), "")
             assertEquals(SharedRead.Unusable.DAMAGED, reader.read(withoutVersion))
+            assertEquals(SharedRead.Unusable.DAMAGED, reader.read(export.trimStart().drop(1)))
         }
     }
 
