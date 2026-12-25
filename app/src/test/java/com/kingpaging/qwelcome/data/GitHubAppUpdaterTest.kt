@@ -10,7 +10,10 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
+import io.mockk.slot
+import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -126,6 +129,24 @@ class GitHubAppUpdaterTest {
                 assertTrue(address, result is DownloadEnqueueResult.Failed)
             }
             verify(exactly = 0) { downloadManager.enqueue(any()) }
+        }
+
+    @Test
+    fun `finished download leaves no notification that opens the unchecked file`() =
+        runTest {
+            val visibility = slot<Int>()
+            mockkConstructor(DownloadManager.Request::class)
+            try {
+                every {
+                    anyConstructed<DownloadManager.Request>().setNotificationVisibility(capture(visibility))
+                } returns mockk()
+
+                createUpdater().enqueueDownload(updateMetadata())
+
+                assertEquals(DownloadManager.Request.VISIBILITY_VISIBLE, visibility.captured)
+            } finally {
+                unmockkConstructor(DownloadManager.Request::class)
+            }
         }
 
     @Test

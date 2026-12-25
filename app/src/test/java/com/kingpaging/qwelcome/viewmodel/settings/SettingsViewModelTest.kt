@@ -35,6 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
@@ -353,7 +354,7 @@ class SettingsViewModelTest {
                 advanceUntilIdle()
 
                 val state = vm.updateState.value as UpdateState.ReadyToInstall
-                assertEquals("/tmp/app.apk", state.apkPath)
+                assertEquals("/tmp/app.apk", state.download.apkPath)
                 val event = awaitItem() as SettingsEvent.ShowToastError
                 assertEquals(
                     fakeResourceProvider.getString(R.string.error_update_install_unavailable),
@@ -403,7 +404,7 @@ class SettingsViewModelTest {
                 vm.onInstallerReturned()
 
                 val ready = vm.updateState.value as UpdateState.ReadyToInstall
-                assertEquals("/tmp/app.apk", ready.apkPath)
+                assertEquals("/tmp/app.apk", ready.download.apkPath)
                 vm.retryInstallAfterPermission()
                 assertTrue(awaitItem() is SettingsEvent.LaunchIntent)
             }
@@ -421,7 +422,7 @@ class SettingsViewModelTest {
 
                 vm.onInstallerLaunchFailed()
                 assertTrue(awaitItem() is SettingsEvent.ShowToastError)
-                assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).apkPath)
+                assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).download.apkPath)
             }
         }
 
@@ -438,6 +439,48 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `file that changed after the check is not installed and can be downloaded again`() =
+        runTest {
+            prepareDownloadedUpdate()
+            fakeAppUpdater.verificationResult = VerificationResult.Failed("changed")
+
+            vm.settingsEvents.test {
+                vm.retryInstallAfterPermission()
+
+                assertTrue(awaitItem() is SettingsEvent.ShowToastError)
+                expectNoEvents()
+            }
+            assertEquals("3.0.0", (vm.updateState.value as UpdateState.Available).version)
+            assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
+        }
+
+    @Test
+    fun `file that cannot be read before installing is not installed`() =
+        runTest {
+            var readable = true
+            vm =
+                viewModel(
+                    object : AppUpdater by fakeAppUpdater {
+                        override suspend fun verifyDownloadedApk(
+                            apkPath: String,
+                            update: UpdateCheckResult.UpdateAvailable,
+                        ): VerificationResult =
+                            if (readable) VerificationResult.Success(apkPath) else throw IOException("unreadable")
+                    },
+                )
+            prepareDownloadedUpdate()
+            readable = false
+
+            vm.settingsEvents.test {
+                vm.retryInstallAfterPermission()
+
+                assertTrue(awaitItem() is SettingsEvent.ShowToastError)
+                expectNoEvents()
+            }
+            assertTrue(vm.updateState.value is UpdateState.Available)
+        }
+
+    @Test
     fun `restoration reconnects to completed download and verifies again`() =
         runTest {
             val update = availableUpdate()
@@ -451,7 +494,7 @@ class SettingsViewModelTest {
 
             assertEquals(0, fakeAppUpdater.enqueueCallCount)
             assertEquals(update, fakeAppUpdater.lastVerifiedUpdate)
-            assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).apkPath)
+            assertEquals("/tmp/app.apk", (vm.updateState.value as UpdateState.ReadyToInstall).download.apkPath)
             vm.restorePendingUpdate()
             assertEquals(1, fakeAppUpdater.restoredDownloadCount)
         }

@@ -174,7 +174,7 @@ The ViewModel also ignores update-check/dismiss callbacks during checking, downl
                  downloadPaths[downloadId] = apkPath
 ```
 
-Restoration runs once when settings is entered. It checks the installed version, reconnects to an outstanding ID, queries DownloadManager, and re-runs full APK verification before exposing Install. Failed/missing downloads are forgotten. Retention visits only direct regular APK files inside the app-specific updates directory, never directories or unrelated file types, and excludes the active path.
+Restoration runs once when settings is entered. It checks the installed version, reconnects to an outstanding ID, queries DownloadManager, and re-runs full APK verification before exposing Install. The same verification runs once more right before the installer opens. Failed/missing downloads are forgotten. Retention visits only direct regular APK files inside the app-specific updates directory, never directories or unrelated file types, and excludes the active path.
 
 There is an unavoidable small interval between enqueueing a system DownloadManager request and durably writing its ID; failure during the write cancels that request, while abrupt process termination in that interval may leave an untracked system download. It will not be installed without verification.
 

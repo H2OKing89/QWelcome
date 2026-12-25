@@ -195,6 +195,10 @@ class SettingsScreenUpdateDialogTest {
                 ),
             )
         composeRule
+            .onNodeWithText(appContext.getString(R.string.settings_updates_come_back_hint))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule
             .onNodeWithText(appContext.getString(R.string.action_check_updates))
             .performScrollTo()
             .assertIsDisplayed()

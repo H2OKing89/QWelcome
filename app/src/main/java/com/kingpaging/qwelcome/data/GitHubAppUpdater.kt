@@ -104,7 +104,9 @@ class GitHubAppUpdater internal constructor(
                         setMimeType(APK_MIME_TYPE)
                         setAllowedOverMetered(true)
                         setAllowedOverRoaming(false)
-                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        // Gone when the download is done: a tap on a finished one would open the file in
+                        // Android's installer without the check in this class.
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                         setDestinationInExternalFilesDir(
                             appContext,
                             Environment.DIRECTORY_DOWNLOADS,

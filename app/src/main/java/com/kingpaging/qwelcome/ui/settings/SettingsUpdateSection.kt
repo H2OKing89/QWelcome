@@ -204,6 +204,10 @@ private fun UpdateStatusContent(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         else -> Unit
     }
+
+    if (updateState is UpdateState.DownloadQueued || updateState is UpdateState.Downloading) {
+        UpdateStatusText(R.string.settings_updates_come_back_hint)
+    }
 }
 
 @Composable
