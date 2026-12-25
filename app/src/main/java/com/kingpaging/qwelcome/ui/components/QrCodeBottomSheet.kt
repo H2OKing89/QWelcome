@@ -3,7 +3,6 @@
 package com.kingpaging.qwelcome.ui.components
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,7 +34,9 @@ import com.kingpaging.qwelcome.data.wifiQrArtworkLabels
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -86,7 +87,7 @@ fun QrCodeBottomSheet(
             if (granted) {
                 saveQrCode()
             } else {
-                Toast.makeText(context, R.string.toast_permission_denied, Toast.LENGTH_SHORT).show()
+                showMessage(context, R.string.toast_permission_denied)
             }
         }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -156,8 +157,11 @@ fun QrCodeBottomSheet(
     }
 }
 
-/** Serializes image/print actions while keeping their busy state independent of sheet composition. */
-private class QrCodeActionController(
+/**
+ * Does one thing at a time with the sign. A save outlives the sheet: once started it is finished and
+ * reported, even when the sheet was closed or the phone was turned meanwhile.
+ */
+internal class QrCodeActionController(
     private val context: Context,
     private val imageService: QrCodeImageService,
     private val scope: CoroutineScope,
@@ -174,11 +178,14 @@ private class QrCodeActionController(
     fun save(request: WifiQrImageRequest) {
         if (isBusy) return
         isSaving = true
-        scope.launch {
+        // Undispatched, so that closing the sheet in the same moment cannot stop the save from starting.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                runQrAction(context, R.string.toast_qr_save_failed) {
-                    imageService.saveToGallery(request)
-                    Toast.makeText(context, R.string.toast_qr_saved, Toast.LENGTH_SHORT).show()
+                withContext(NonCancellable) {
+                    runQrAction(context, R.string.toast_qr_save_failed) {
+                        imageService.saveToGallery(request)
+                        showMessage(context, R.string.toast_qr_saved)
+                    }
                 }
             } finally {
                 isSaving = false
@@ -269,6 +276,8 @@ private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPrev
     return preview
 }
 
+// The gallery, the print service and other apps can pass on any error. None of them may close the app.
+@Suppress("TooGenericExceptionCaught")
 private suspend fun runQrAction(
     context: Context,
     messageRes: Int,
@@ -278,29 +287,14 @@ private suspend fun runQrAction(
         action()
     } catch (exception: CancellationException) {
         throw exception
-    } catch (exception: java.io.IOException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: SecurityException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: IllegalArgumentException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: IllegalStateException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: ActivityNotFoundException) {
-        showQrFailure(context, exception, messageRes)
+    } catch (exception: Exception) {
+        Log.e("QrCodeBottomSheet", "QR image action failed", exception)
+        showMessage(context, if (exception is SecurityException) R.string.toast_permission_denied else messageRes)
     }
 }
 
-private fun showQrFailure(
+/** Uses the app itself, because the screen may be gone by now. */
+private fun showMessage(
     context: Context,
-    exception: Exception,
     messageRes: Int,
-) {
-    Log.e("QrCodeBottomSheet", "QR image action failed", exception)
-    when (exception) {
-        is SecurityException -> Toast.makeText(context, R.string.toast_permission_denied, Toast.LENGTH_SHORT).show()
-        is ActivityNotFoundException ->
-            Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
-        else -> Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
-    }
-}
+) = Toast.makeText(context.applicationContext, messageRes, Toast.LENGTH_SHORT).show()
