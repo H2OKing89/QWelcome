@@ -12,6 +12,8 @@
 set -euo pipefail
 
 readonly GITHUB_REPOSITORY="H2OKing89/QWelcome"
+# Another address is only for trying the script on a computer. GitLab always talks to GitHub itself.
+[ -z "${CI:-}" ] || unset GITHUB_API
 readonly GITHUB_API="${GITHUB_API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
 readonly PACKAGE_ID="com.kingpaging.qwelcome"
 # The certificate of every version released so far. Phones refuse an update signed with another one.
@@ -134,7 +136,8 @@ publish() {
     # A draft is what an interrupted run leaves behind. A published version is never replaced, but it is
     # fine if it is this one: then only GitHub's last answer was lost.
     releases=$(github GET "$GITHUB_API/releases?per_page=100" |
-        jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | "\(.id) \(.draft) \(.assets[0].digest)"')
+        jq -r --arg tag "$TAG" --arg name "$(basename "$APK")" '.[] | select(.tag_name == $tag)
+            | "\(.id) \(.draft) \(first(.assets[] | select(.name == $name).digest) // "none")"')
     while read -r id draft asset; do
         [ -n "$id" ] || continue
         if [ "$draft" != true ]; then
