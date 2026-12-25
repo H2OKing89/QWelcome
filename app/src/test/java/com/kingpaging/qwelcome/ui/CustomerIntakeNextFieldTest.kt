@@ -57,10 +57,11 @@ class CustomerIntakeNextFieldTest {
     fun `a value with an error keeps the cursor`() {
         val form = CustomerIntakeUiState()
         assertNull(form.copy(customerName = "Jordan Example", customerNameError = "x").fieldToFillAfter(CUSTOMER_NAME))
-        assertNull(form.copy(customerPhone = "555", customerPhoneError = "x").fieldToFillAfter(CUSTOMER_PHONE))
+        // Too short is no error yet while the cursor is still in the field.
+        assertNull(form.copy(customerPhone = "555").fieldToFillAfter(CUSTOMER_PHONE))
+        assertNull(form.copy(password = "fiber-1").fieldToFillAfter(PASSWORD))
         assertNull(form.copy(accountNumber = "100200", accountNumberError = "x").fieldToFillAfter(ACCOUNT_NUMBER))
         assertNull(form.copy(ssid = "a\nb", ssidError = "x").fieldToFillAfter(SSID))
-        assertNull(form.copy(password = "fiber-1", passwordError = "x").fieldToFillAfter(PASSWORD))
     }
 
     @Test

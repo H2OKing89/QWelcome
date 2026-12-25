@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.kingpaging.qwelcome.R
 import kotlinx.coroutines.delay
 
@@ -48,3 +54,9 @@ internal fun rememberSpaceHint(
     }
     return hint.takeIf { isVisible }
 }
+
+/** Spoken by the screen reader as soon as it appears. */
+@Composable
+internal fun SpaceHint(
+    @StringRes hint: Int,
+) = Text(stringResource(hint), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

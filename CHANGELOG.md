@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Calm While You Type** - Phone number and password no longer turn red before you are finished. The phone number counts the digits, and a value that is too short is marked when you leave the field.
+- **Phone Numbers You Can Check** - A complete number is shown as (502) 555-0123 as soon as you leave the field.
 - **Clearer Words Under the Phone Number** - One digit too many now says so, instead of "US numbers start with 1".
 - **Open Networks** - A message now says "Password: none needed" instead of "Password: No password - open network".
 

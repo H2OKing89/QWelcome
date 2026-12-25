@@ -34,6 +34,7 @@ import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +88,7 @@ class CustomerIntakePasteTest {
         }
 
         details.forEach { (label, value) -> assertText(label, value) }
+        field(R.string.label_customer_phone).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
         field(R.string.label_wifi_password).assertIsFocused()
     }
 
@@ -163,6 +165,43 @@ class CustomerIntakePasteTest {
         }
         field(R.string.label_customer_phone).assertIsFocused()
         assertText(R.string.label_customer_phone, "502-555-0123")
+    }
+
+    @Test
+    fun typing_isCalmUntilTheFieldIsLeft() {
+        val phone = field(R.string.label_customer_phone)
+        val noError = SemanticsMatcher.keyNotDefined(SemanticsProperties.Error)
+        phone.performScrollTo().performClick()
+        val height = phone.fetchSemanticsNode().size.height
+        "502555".forEach { digit ->
+            keyboard { commitText(digit.toString(), 1) }
+            phone.assert(noError)
+            assertEquals(height, phone.fetchSemanticsNode().size.height)
+        }
+
+        field(R.string.label_customer_name).performScrollTo().performClick()
+        val partial = appContext.getString(R.string.error_phone_partial, 6)
+        phone.assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, partial))
+
+        phone.performScrollTo().performClick()
+        keyboard {
+            setSelection(6, 6)
+            commitText("0", 1)
+        }
+        phone.assert(noError)
+        "123".forEach { digit -> keyboard { commitText(digit.toString(), 1) } }
+        field(R.string.label_customer_name).performScrollTo().performClick()
+        phone.assert(noError)
+        assertText(R.string.label_customer_phone, "(502) 555-0123")
+
+        // Still ordinary text: the last digit can be replaced.
+        phone.performScrollTo().performClick()
+        keyboard {
+            setSelection(14, 14)
+            deleteSurroundingText(1, 0)
+            commitText("4", 1)
+        }
+        assertText(R.string.label_customer_phone, "(502) 555-0124")
     }
 
     @Test

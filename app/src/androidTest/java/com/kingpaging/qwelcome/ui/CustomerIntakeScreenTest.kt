@@ -604,6 +604,7 @@ class CustomerIntakeScreenTest {
             onPasswordVisibilityToggle = {},
             onAccountNumberChanged = {},
             onPasted = {},
+            onFieldLeft = {},
             onSmsClick = {},
             onShareClick = {},
             onCopyClick = {},

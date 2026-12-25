@@ -11,6 +11,7 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.PhoneUtils
 import com.kingpaging.qwelcome.util.ResourceProvider
 import com.kingpaging.qwelcome.util.SystemTimeProvider
@@ -90,9 +91,6 @@ class CustomerIntakeViewModel(
         // Names the app, because New customer finds its own message on the clipboard by this label.
         private const val MESSAGE_CLIP_LABEL = "Hello by QKing customer message"
 
-        // Regex for stripping non-digits from phone numbers - reused to avoid allocation
-        private val NON_DIGIT_REGEX = Regex("\\D")
-
         /**
          * What is wrong with a phone number, or null if nothing is. [PhoneUtils] alone decides that, so the
          * form never accepts a number that SMS then refuses.
@@ -106,26 +104,25 @@ class CustomerIntakeViewModel(
             when {
                 phone.isEmpty() || PhoneUtils.isValid(phone) -> null // Empty is handled at submit
                 PhoneUtils.isForeign(phone) -> resourceProvider.getString(R.string.error_phone_foreign)
-                progressiveMode -> phoneHint(phone.replace(NON_DIGIT_REGEX, ""), resourceProvider)
+                progressiveMode -> phoneHint(PhoneUtils.nationalDigits(phone), resourceProvider)
                 else -> resourceProvider.getString(R.string.error_phone_invalid)
             }
 
-        /** Why these digits are no US number: 10 of them or 11 with a leading 1, then area code and exchange. */
+        /** Why these digits, counted without the country code 1, are no US number. */
         private fun phoneHint(
             digits: String,
             resourceProvider: ResourceProvider,
-        ): String {
-            val national = if (digits.length == PhoneUtils.NATIONAL_DIGITS + 1) digits.removePrefix("1") else digits
-            return when {
-                national.length < PhoneUtils.NATIONAL_DIGITS ->
+        ): String =
+            when {
+                digits.length < PhoneUtils.NATIONAL_DIGITS ->
                     resourceProvider.getString(R.string.error_phone_partial, digits.length)
-                national.length > PhoneUtils.NATIONAL_DIGITS ->
+                digits.length > PhoneUtils.NATIONAL_DIGITS ->
                     resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
-                national[0] !in '2'..'9' ->
-                    resourceProvider.getString(R.string.error_phone_area_code, national[0])
-                else -> resourceProvider.getString(R.string.error_phone_exchange, national[PhoneUtils.AREA_CODE_DIGITS])
+                digits[0] !in '2'..'9' ->
+                    resourceProvider.getString(R.string.error_phone_area_code, digits[0])
+                else ->
+                    resourceProvider.getString(R.string.error_phone_exchange, digits[PhoneUtils.AREA_CODE_DIGITS])
             }
-        }
     }
 
     private val savedForm = SavedIntakeForm(savedStateHandle)
@@ -156,9 +153,9 @@ class CustomerIntakeViewModel(
         val form = savedForm.read()
         _uiState.value =
             form.copy(
-                customerPhoneError = livePhoneError(form.customerPhone),
+                customerPhoneError = finishedPhoneError(form.customerPhone),
                 ssidError = liveSsidError(form.ssid),
-                passwordError = livePasswordError(form.password),
+                passwordError = finishedPasswordError(form.password),
             )
         checkInactivityTimeout()
     }
@@ -282,9 +279,35 @@ class CustomerIntakeViewModel(
         onFormEdited()
     }
 
-    // Messages shown while typing. An empty field is only pointed out when the message is sent.
+    /**
+     * The cursor has left [field]. Only now is a value that is too short an error, and a complete phone
+     * number is written so that a wrong digit is easy to spot. Neither is an edit of the form.
+     */
+    fun onFieldLeft(field: IntakeField) {
+        when (field) {
+            IntakeField.CUSTOMER_PHONE ->
+                _uiState.update {
+                    it.copy(
+                        customerPhone = PhoneUtils.format(it.customerPhone),
+                        customerPhoneError = it.customerPhoneError ?: finishedPhoneError(it.customerPhone),
+                    )
+                }
+            IntakeField.PASSWORD ->
+                updateState { it.copy(passwordError = it.passwordError ?: finishedPasswordError(it.password)) }
+            else -> return
+        }
+        savedForm.write(_uiState.value, savedForm.lastActivityAt)
+    }
+
+    // "Live" errors appear while typing, so they name only what more typing cannot cure. "Finished" ones
+    // name what is missing as well. An empty field is only pointed out when the message is sent.
 
     private fun livePhoneError(phone: String): String? =
+        finishedPhoneError(phone).takeIf {
+            PhoneUtils.isForeign(phone) || PhoneUtils.nationalDigits(phone).length >= PhoneUtils.NATIONAL_DIGITS
+        }
+
+    private fun finishedPhoneError(phone: String): String? =
         validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
 
     /** WiFi spec: max 32 bytes UTF-8. */
@@ -293,12 +316,18 @@ class CustomerIntakeViewModel(
 
     /** WPA/WPA2: 8-63 characters. */
     private fun livePasswordError(password: String): String? =
+        if (isPasswordUnfinished(password)) null else finishedPasswordError(password)
+
+    private fun finishedPasswordError(password: String): String? =
         when {
             password.isEmpty() -> null
-            WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak() ->
+            isPasswordUnfinished(password) ->
                 resourceProvider.getString(R.string.error_password_partial, password.length)
             else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
         }
+
+    private fun isPasswordUnfinished(password: String): Boolean =
+        WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak()
 
     /**
      * Toggles open network mode. When enabled, password validation is skipped

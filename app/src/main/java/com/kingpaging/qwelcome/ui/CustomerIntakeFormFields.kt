@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -75,6 +76,7 @@ internal fun CustomerFormFields(
     onPasswordVisibilityToggle: () -> Unit,
     onAccountNumberChanged: (String) -> Unit,
     onPasted: (IntakeField) -> Unit,
+    onFieldLeft: (IntakeField) -> Unit,
     onShowQrClick: () -> Unit,
     requiresAccount: Boolean = false,
     requiresPassword: Boolean = false,
@@ -87,6 +89,7 @@ internal fun CustomerFormFields(
             onCustomerNameChanged = onCustomerNameChanged,
             onCustomerPhoneChanged = onCustomerPhoneChanged,
             onPasted = onPasted,
+            onFieldLeft = onFieldLeft,
         )
         AccountNumberField(
             uiState = uiState,
@@ -110,6 +113,7 @@ internal fun CustomerFormFields(
             onPasswordChanged = onPasswordChanged,
             onPasswordVisibilityToggle = onPasswordVisibilityToggle,
             onPasted = onPasted,
+            onFieldLeft = onFieldLeft,
             requiresPassword = requiresPassword,
         )
         AdvancedWifiOptions(
@@ -153,6 +157,7 @@ private fun CustomerContactFields(
     onCustomerNameChanged: (String) -> Unit,
     onCustomerPhoneChanged: (String) -> Unit,
     onPasted: (IntakeField) -> Unit,
+    onFieldLeft: (IntakeField) -> Unit,
 ) {
     NeonOutlinedField(
         value = uiState.customerName,
@@ -167,8 +172,7 @@ private fun CustomerContactFields(
                 imeAction = ImeAction.Next,
             ),
         keyboardActions = KeyboardActions(onNext = { focusTargets.customerPhone.focusRequester.requestFocus() }),
-        isError = uiState.customerNameError != null,
-        supportingText = if (uiState.customerNameError != null) ({ Text(uiState.customerNameError) }) else null,
+        errorText = uiState.customerNameError,
         modifier =
             Modifier
                 .focusRequester(focusTargets.customerName.focusRequester)
@@ -180,9 +184,18 @@ private fun CustomerContactFields(
         onValueChange = onCustomerPhoneChanged,
         onPasted = { onPasted(IntakeField.CUSTOMER_PHONE) },
         label = { IntakeFieldLabel(R.string.label_customer_phone, required = false) },
-        isError = uiState.customerPhoneError != null,
+        onLeft = { onFieldLeft(IntakeField.CUSTOMER_PHONE) },
+        errorText = uiState.customerPhoneError,
         supportingText = {
-            Text(uiState.customerPhoneError ?: stringResource(R.string.intake_phone_for_sms))
+            val digits = uiState.unfinishedPhoneDigits
+            if (digits == null) {
+                Text(stringResource(R.string.intake_phone_for_sms))
+            } else {
+                Text(
+                    stringResource(R.string.intake_phone_digits, digits),
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                )
+            }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { focusTargets.accountNumber.focusRequester.requestFocus() }),
@@ -202,6 +215,7 @@ private fun WifiCredentialFields(
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onPasted: (IntakeField) -> Unit,
+    onFieldLeft: (IntakeField) -> Unit,
     requiresPassword: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
@@ -230,13 +244,8 @@ private fun WifiCredentialFields(
                 onDone = { focusManager.clearFocus() },
             ),
         label = { IntakeFieldLabel(R.string.label_wifi_ssid, required = true) },
-        isError = uiState.ssidError != null,
-        supportingText =
-            when {
-                uiState.ssidError != null -> ({ Text(uiState.ssidError) })
-                spaceHint != null -> ({ Text(stringResource(spaceHint)) })
-                else -> null
-            },
+        errorText = uiState.ssidError,
+        supportingText = if (spaceHint != null) ({ SpaceHint(spaceHint) }) else null,
         modifier =
             Modifier
                 .onFocusChanged { ssidFocused = it.isFocused }
@@ -250,6 +259,7 @@ private fun WifiCredentialFields(
         onPasswordChanged = onPasswordChanged,
         onPasswordVisibilityToggle = onPasswordVisibilityToggle,
         onPasted = { onPasted(IntakeField.PASSWORD) },
+        onFieldLeft = onFieldLeft,
         required = requiresPassword && !uiState.isOpenNetwork,
     )
 }
@@ -262,6 +272,7 @@ private fun WifiPasswordField(
     onPasswordChanged: (String) -> Unit,
     onPasswordVisibilityToggle: () -> Unit,
     onPasted: () -> Unit,
+    onFieldLeft: (IntakeField) -> Unit,
     required: Boolean,
 ) {
     val focusManager = LocalFocusManager.current
@@ -289,12 +300,12 @@ private fun WifiPasswordField(
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         label = { IntakeFieldLabel(R.string.label_wifi_password, required = required) },
         enabled = !uiState.isOpenNetwork,
-        isError = error != null,
+        onLeft = { onFieldLeft(IntakeField.PASSWORD) },
+        errorText = error,
         supportingText =
             when {
                 uiState.isOpenNetwork -> ({ Text(stringResource(R.string.hint_password_disabled)) })
-                error != null -> ({ Text(error) })
-                spaceHint != null -> ({ Text(stringResource(spaceHint)) })
+                spaceHint != null -> ({ SpaceHint(spaceHint) })
                 else -> null
             },
         visualTransformation =
@@ -486,8 +497,7 @@ private fun AccountNumberField(
         onValueChange = onAccountNumberChanged,
         onPasted = onPasted,
         label = { IntakeFieldLabel(R.string.label_account_number, required = required) },
-        isError = error != null,
-        supportingText = if (error != null) ({ Text(error) }) else null,
+        errorText = error,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { focusTargets.ssid.focusRequester.requestFocus() }),
         modifier =

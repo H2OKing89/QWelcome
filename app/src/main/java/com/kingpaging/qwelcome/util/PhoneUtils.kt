@@ -52,20 +52,7 @@ object PhoneUtils {
      * - "1-555-123-4567" -> "+15551234567"
      * - "123-456-7890" -> null (invalid: area code starts with 1)
      */
-    fun normalize(phone: String): String? {
-        if (!isValid(phone)) return null
-
-        val digits = phone.replace(nonDigitRegex, "")
-
-        return when (digits.length) {
-            // US 10-digit number - prepend +1 country code
-            10 -> "+1$digits"
-            // Already has US country code (11 digits, starts with 1)
-            11 -> "+$digits"
-            // Should not reach here due to isValid check
-            else -> null
-        }
-    }
+    fun normalize(phone: String): String? = if (isValid(phone)) "+1${nationalDigits(phone)}" else null
 
     /**
      * Validates a US phone number format.
@@ -90,12 +77,23 @@ object PhoneUtils {
      * - "+47 22 12 34 56" -> false (Norwegian, although it has ten digits)
      */
     fun isValid(phone: String): Boolean {
-        val digits = phone.replace(nonDigitRegex, "")
-        val national = if (digits.length == NATIONAL_DIGITS + 1) digits.removePrefix("1") else digits
+        val digits = nationalDigits(phone)
 
         return !isForeign(phone) &&
-            national.length == NATIONAL_DIGITS &&
-            national[0] in '2'..'9' &&
-            national[AREA_CODE_DIGITS] in '2'..'9'
+            digits.length == NATIONAL_DIGITS &&
+            digits[0] in '2'..'9' &&
+            digits[AREA_CODE_DIGITS] in '2'..'9'
+    }
+
+    /** The digits without the country code 1. No area code starts with 1, so a leading 1 is never part of one. */
+    fun nationalDigits(phone: String): String = phone.replace(nonDigitRegex, "").removePrefix("1")
+
+    /** A valid number as (502) 555-0123, which is easier to compare. Anything else comes back as it is. */
+    fun format(phone: String): String {
+        if (!isValid(phone)) return phone
+        val digits = nationalDigits(phone)
+        val exchangeEnd = 2 * AREA_CODE_DIGITS
+        return "(${digits.take(AREA_CODE_DIGITS)}) ${digits.substring(AREA_CODE_DIGITS, exchangeEnd)}-" +
+            digits.substring(exchangeEnd)
     }
 }

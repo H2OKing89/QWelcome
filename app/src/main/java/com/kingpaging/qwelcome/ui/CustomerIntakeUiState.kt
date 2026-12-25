@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui
 
 import com.kingpaging.qwelcome.data.CustomerData
+import com.kingpaging.qwelcome.util.PhoneUtils
 import com.kingpaging.qwelcome.util.StringUtils
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.util.hasHiddenCharacter
@@ -93,6 +94,14 @@ data class CustomerIntakeUiState(
     val passwordHasHiddenCharacter: Boolean
         get() = !isOpenNetwork && password.hasHiddenCharacter()
 
+    /** How many of the ten digits are there while the number is still being typed, otherwise null. */
+    val unfinishedPhoneDigits: Int?
+        get() =
+            PhoneUtils
+                .nationalDigits(customerPhone)
+                .length
+                .takeIf { customerPhoneError == null && it in 1 until PhoneUtils.NATIONAL_DIGITS }
+
     /**
      * Where the cursor goes after a whole value landed in [pasted]: the next empty field, and after the
      * last one the first empty field from the top. Null means it stays, because every field is filled or
@@ -111,12 +120,12 @@ data class CustomerIntakeUiState(
         if (value.isBlank()) return false
         return when (field) {
             IntakeField.CUSTOMER_NAME -> customerNameError == null && !value.isSuggestedWord()
-            IntakeField.CUSTOMER_PHONE -> customerPhoneError == null
+            IntakeField.CUSTOMER_PHONE -> PhoneUtils.isValid(value)
             IntakeField.ACCOUNT_NUMBER -> accountNumberError == null && value.trim().length >= MIN_ACCOUNT_NUMBER_LENGTH
             IntakeField.SSID -> ssidError == null && !ssidHasOuterSpace && !ssidHasHiddenCharacter
             // In a password field, keyboards hand over a swiped word in the same way as a pasted text.
             IntakeField.PASSWORD ->
-                passwordError == null &&
+                WifiQrGenerator.validatePassword(value) is WifiQrGenerator.ValidationResult.Success &&
                     !passwordHasOuterSpace &&
                     !passwordHasHiddenCharacter &&
                     !value.all(Char::isLetter)

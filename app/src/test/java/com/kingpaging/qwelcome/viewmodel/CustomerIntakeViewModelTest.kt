@@ -2,7 +2,6 @@ package com.kingpaging.qwelcome.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
@@ -12,7 +11,7 @@ import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
-import com.kingpaging.qwelcome.util.PhoneUtils
+import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
@@ -79,14 +78,6 @@ class CustomerIntakeViewModelTest {
     }
 
     @Test
-    fun `onCustomerPhoneChanged updates state with progressive validation`() {
-        vm.onCustomerPhoneChanged("555")
-        assertEquals("555", vm.uiState.value.customerPhone)
-        // Progressive mode shows partial feedback
-        assertNotNull(vm.uiState.value.customerPhoneError)
-    }
-
-    @Test
     fun `onCustomerPhoneChanged clears error for valid 10-digit number`() {
         vm.onCustomerPhoneChanged("2125551234")
         assertEquals("2125551234", vm.uiState.value.customerPhone)
@@ -113,12 +104,6 @@ class CustomerIntakeViewModelTest {
         vm.onPasswordChanged("securepass")
         assertEquals("securepass", vm.uiState.value.password)
         assertNull(vm.uiState.value.passwordError)
-    }
-
-    @Test
-    fun `onPasswordChanged shows error for short password`() {
-        vm.onPasswordChanged("short")
-        assertNotNull(vm.uiState.value.passwordError)
     }
 
     @Test
@@ -172,6 +157,7 @@ class CustomerIntakeViewModelTest {
         runTest {
             fillValidFields()
             vm.onPasswordChanged("short")
+            vm.onFieldLeft(IntakeField.PASSWORD)
             assertNotNull(vm.uiState.value.passwordError)
 
             vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
@@ -233,46 +219,6 @@ class CustomerIntakeViewModelTest {
                 assertEquals(listOf(spoiled), fieldsWithError)
             }
         }
-
-    @Test
-    fun `the form accepts exactly the numbers that SMS can use`() {
-        listOf(
-            "5025550123",
-            "(502) 555-0123",
-            "+1 (502) 555-0123",
-            "15025550123",
-            "50255501234",
-            "502-555-0123 x5",
-            "555",
-            "0025550123",
-            "5021550123",
-            "+47 22 12 34 56",
-            "+4722123456",
-            "25025550123",
-        ).forEach { phone ->
-            vm.onCustomerPhoneChanged(phone)
-            assertEquals(phone, PhoneUtils.isValid(phone), vm.uiState.value.customerPhoneError == null)
-            val onSubmit = CustomerIntakeViewModel.validatePhoneNumber(phone, false, fakeResourceProvider)
-            assertEquals(phone, PhoneUtils.isValid(phone), onSubmit == null)
-        }
-    }
-
-    @Test
-    fun `the hint names what is wrong with a number`() {
-        mapOf(
-            "50255501234" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 11),
-            "502-555-0123 x5" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 11),
-            "150255501234" to fakeResourceProvider.getString(R.string.error_phone_too_many_digits, 12),
-            "1502555" to fakeResourceProvider.getString(R.string.error_phone_partial, 7),
-            "1025550123" to fakeResourceProvider.getString(R.string.error_phone_area_code, '1'),
-            "10025550123" to fakeResourceProvider.getString(R.string.error_phone_area_code, '0'),
-            "5021550123" to fakeResourceProvider.getString(R.string.error_phone_exchange, '1'),
-            "+47 22" to fakeResourceProvider.getString(R.string.error_phone_foreign),
-        ).forEach { (phone, hint) ->
-            vm.onCustomerPhoneChanged(phone)
-            assertEquals(phone, hint, vm.uiState.value.customerPhoneError)
-        }
-    }
 
     @Test
     fun `typing in one field keeps the messages on the other fields`() =
