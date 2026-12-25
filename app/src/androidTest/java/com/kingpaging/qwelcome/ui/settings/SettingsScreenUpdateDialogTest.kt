@@ -1,6 +1,9 @@
 package com.kingpaging.qwelcome.ui.settings
 
+import android.app.Activity
+import android.app.Instrumentation.ActivityResult
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,8 +30,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intended
+import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.PendingUpdateDownload
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.TechProfile
@@ -42,6 +51,7 @@ import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
+import org.hamcrest.CoreMatchers.allOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,24 +65,21 @@ class SettingsScreenUpdateDialogTest {
     private lateinit var appContext: Context
     private lateinit var vm: SettingsViewModel
     private lateinit var fakeAppUpdater: FakeAppUpdater
+    private val availableUpdate =
+        UpdateCheckResult.UpdateAvailable(
+            latestVersion = "9.9.9",
+            downloadUrl = "https://github.com/H2OKing89/QWelcome/releases/download/v9.9.9/QWelcome-v9.9.9.apk",
+            releaseNotes = "test",
+            assetName = "QWelcome-v9.9.9.apk",
+            assetSizeBytes = 1234L,
+            sha256Hex = "f".repeat(64),
+        )
 
     @Before
     fun setup() {
         appContext = ApplicationProvider.getApplicationContext()
         val settingsStore = SettingsStore(appContext)
-        fakeAppUpdater =
-            FakeAppUpdater().apply {
-                checkForUpdateResult =
-                    UpdateCheckResult.UpdateAvailable(
-                        latestVersion = "9.9.9",
-                        downloadUrl =
-                            "https://github.com/H2OKing89/QWelcome/releases/download/v9.9.9/QWelcome-v9.9.9.apk",
-                        releaseNotes = "test",
-                        assetName = "QWelcome-v9.9.9.apk",
-                        assetSizeBytes = 1234L,
-                        sha256Hex = "f".repeat(64),
-                    )
-            }
+        fakeAppUpdater = FakeAppUpdater().apply { checkForUpdateResult = availableUpdate }
         vm =
             SettingsViewModel(
                 store = settingsStore,
@@ -144,7 +151,7 @@ class SettingsScreenUpdateDialogTest {
                     onRetryInstall = {},
                     onOpenInstallSettings = {},
                     onCheckForUpdate = {},
-                    onOpenProjectPage = {},
+                    onOpenReleasePage = {},
                 )
             }
         }
@@ -195,14 +202,69 @@ class SettingsScreenUpdateDialogTest {
                 ),
             )
         composeRule
+            .onNodeWithText(appContext.getString(R.string.settings_updates_come_back_hint))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule
             .onNodeWithText(appContext.getString(R.string.action_check_updates))
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsNotEnabled()
         composeRule
-            .onNodeWithText(appContext.getString(R.string.action_view_github))
+            .onNodeWithText(appContext.getString(R.string.action_open_release_page))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun readyToInstall_namesTheVersionAndWarnsAboutTheForm() {
+        composeRule.setContent {
+            CyberpunkTheme {
+                Column {
+                    SettingsUpdateSection(
+                        currentVersion = "1.0.0",
+                        updateState =
+                            UpdateState.ReadyToInstall(
+                                PendingUpdateDownload(42L, "/tmp/app.apk", availableUpdate),
+                            ),
+                        downloadActions = UpdateDownloadActions({}, {}, {}, {}),
+                        navigationActions = UpdateNavigationActions({}, {}),
+                    )
+                }
+            }
+        }
+
+        composeRule
+            .onNodeWithText(
+                "Version 9.9.9 is ready. Installing closes the app and clears the customer on the form.",
+            ).assertIsDisplayed()
+    }
+
+    @Test
+    fun releasePageButton_opensTheLatestRelease() {
+        Intents.init()
+        try {
+            intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+            setScreenContent()
+
+            composeRule
+                .onNodeWithText(appContext.getString(R.string.settings_updates_title))
+                .performScrollTo()
+                .performClick()
+            composeRule
+                .onNodeWithText(appContext.getString(R.string.action_open_release_page))
+                .performScrollTo()
+                .performClick()
+
+            intended(
+                allOf(
+                    hasAction(Intent.ACTION_VIEW),
+                    hasData("https://github.com/H2OKing89/QWelcome/releases/latest"),
+                ),
+            )
+        } finally {
+            Intents.release()
+        }
     }
 
     private fun setScreenContent() {

@@ -206,7 +206,7 @@ class SettingsScreenNavigationTest {
                             onRetryInstall = {},
                             onOpenInstallSettings = {},
                             onCheckForUpdate = {},
-                            onOpenProjectPage = {},
+                            onOpenReleasePage = {},
                         )
                     }
                 }

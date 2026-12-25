@@ -44,6 +44,12 @@ class VersionComparatorTest {
     }
 
     @Test
+    fun `2_10 is newer than 2_9 - compared as numbers, not as text`() {
+        assertTrue(VersionComparator.isNewerVersion("2.10.0", "2.9.0"))
+        assertFalse(VersionComparator.isNewerVersion("2.9.0", "2.10.0"))
+    }
+
+    @Test
     fun `equal versions are not newer`() {
         assertFalse(VersionComparator.isNewerVersion("1.2.3", "1.2.3"))
     }
