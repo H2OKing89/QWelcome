@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 private const val TAG = "SettingsViewModel"
 
@@ -138,12 +137,11 @@ class SettingsViewModel(
                 } else {
                     monitorDownload(pending.update.toAvailableState(), pending.downloadId)
                 }
-            } catch (exception: IOException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
-            } catch (exception: SecurityException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
-            } catch (exception: IllegalArgumentException) {
-                _updateState.value = UpdateState.Error(updaterErrorMessage(exception))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Unable to restore the downloaded update", e)
+                _updateState.value = UpdateState.Error(updaterErrorMessage(e))
             }
         }
     }

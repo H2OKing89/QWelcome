@@ -1,7 +1,10 @@
 package com.kingpaging.qwelcome.viewmodel.settings
 
+import android.database.sqlite.SQLiteFullException
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.AppUpdater
 import com.kingpaging.qwelcome.data.DownloadEnqueueResult
 import com.kingpaging.qwelcome.data.DownloadStatus
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
@@ -19,6 +22,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -52,7 +57,7 @@ class SettingsViewModelTest {
         every { mockStore.defaultTemplateContent } returns "Default content"
 
         fakeAppUpdater = FakeAppUpdater()
-        vm = SettingsViewModel(mockStore, fakeResourceProvider, fakeAppUpdater)
+        vm = viewModel(fakeAppUpdater)
     }
 
     @Test
@@ -474,6 +479,43 @@ class SettingsViewModelTest {
             assertTrue(vm.updateState.value is UpdateState.Error)
             assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
         }
+
+    @Test
+    fun `any error while restoring a download is shown and does not close the app`() =
+        runTest {
+            listOf(SQLiteFullException("disk full"), UnsupportedOperationException("unknown")).forEach { error ->
+                vm =
+                    viewModel(
+                        object : AppUpdater by fakeAppUpdater {
+                            override suspend fun restorePendingDownload(currentVersionName: String) = throw error
+                        },
+                    )
+
+                vm.restorePendingUpdate()
+                advanceUntilIdle()
+
+                assertTrue("$error", vm.updateState.value is UpdateState.Error)
+            }
+        }
+
+    @Test
+    fun `leaving while a download is being restored is not an error`() =
+        runTest {
+            vm =
+                viewModel(
+                    object : AppUpdater by fakeAppUpdater {
+                        override suspend fun restorePendingDownload(currentVersionName: String) = awaitCancellation()
+                    },
+                )
+
+            vm.restorePendingUpdate()
+            vm.viewModelScope.cancel()
+            advanceUntilIdle()
+
+            assertEquals(UpdateState.Checking, vm.updateState.value)
+        }
+
+    private fun viewModel(appUpdater: AppUpdater) = SettingsViewModel(mockStore, fakeResourceProvider, appUpdater)
 
     private fun TestScope.prepareDownloadedUpdate() {
         fakeAppUpdater.checkForUpdateResult = availableUpdate()
