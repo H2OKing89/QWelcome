@@ -311,7 +311,7 @@ class ExportViewModelTest {
 
                 val event = awaitItem()
                 assertTrue(event is ExportEvent.RequestFileSave)
-                assertTrue((event as ExportEvent.RequestFileSave).suggestedName.contains("qwelcome_backup"))
+                assertTrue((event as ExportEvent.RequestFileSave).suggestedName.contains("hello_backup"))
             }
         }
 

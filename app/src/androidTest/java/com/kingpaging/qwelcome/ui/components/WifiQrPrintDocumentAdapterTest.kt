@@ -38,12 +38,12 @@ class WifiQrPrintDocumentAdapterTest {
 
     @Test
     fun letterPdfUsesSelectedPaperAndItsRasterizedCodeScans() {
-        assertPrintedPdfScans(PrintAttributes.MediaSize.NA_LETTER, "qwelcome-wifi-sign-letter.pdf")
+        assertPrintedPdfScans(PrintAttributes.MediaSize.NA_LETTER, "hello-wifi-sign-letter.pdf")
     }
 
     @Test
     fun a4PdfUsesSelectedPaperAndItsRasterizedCodeScans() {
-        assertPrintedPdfScans(PrintAttributes.MediaSize.ISO_A4, "qwelcome-wifi-sign-a4.pdf")
+        assertPrintedPdfScans(PrintAttributes.MediaSize.ISO_A4, "hello-wifi-sign-a4.pdf")
     }
 
     @Test

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document is the living plan for improving Q Welcome without rewriting working code. The app already has strong foundations: modern Compose UI, MVVM state management, Proto DataStore, typed navigation, privacy-aware Crashlytics, import/export services, release automation, and substantial automated tests.
+This document is the living plan for improving Hello by QKing (formerly Q Welcome) without rewriting working code. The app already has strong foundations: modern Compose UI, MVVM state management, Proto DataStore, typed navigation, privacy-aware Crashlytics, import/export services, release automation, and substantial automated tests.
 
 The goal is to make feature ownership clearer, process restoration safer, and future changes easier to test. Each phase should remain independently buildable and releasable.
 
@@ -283,7 +283,7 @@ The editor synchronizes Compose `TextFieldState` with ViewModel `contentText` us
 
 **Status:** Monitor
 
-Proto DataStore remains appropriate for settings and approximately 20 templates. Consider Room only if Q Welcome adds hundreds of templates, customer/job history, relational queries, pagination, or cloud synchronization.
+Proto DataStore remains appropriate for settings and approximately 20 templates. Consider Room only if the app adds hundreds of templates, customer/job history, relational queries, pagination, or cloud synchronization.
 
 ### P4: Events, Errors, and Lifecycle
 
@@ -499,7 +499,7 @@ Fourteen production files currently read `LocalDarkTheme`, with components decid
 **Acceptance criteria:**
 
 - Adding a supported visual theme does not require individual components to branch on a light/dark boolean for presentation.
-- Every Material typography slot uses an intentional Q Welcome text style.
+- Every Material typography slot uses an intentional app text style.
 - Backdrop colors and effects derive from the active theme rather than duplicate palette literals.
 - Every supported scheme has automated contrast checks for its defined semantic pairs.
 - A persisted theme override exists only after the product decision and migration behavior are explicitly defined.

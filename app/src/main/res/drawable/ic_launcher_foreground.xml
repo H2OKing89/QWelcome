@@ -1,43 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen icon. Everything stays inside the 66dp safe circle, so no launcher shape cuts it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Q circle with gradient - scaled smaller to fit adaptive icon safe zone -->
     <path
-        android:pathData="M54,24 C70,24 84,38 84,54 C84,70 70,84 54,84 C38,84 24,70 24,54 C24,38 38,24 54,24 Z M54,36 C44,36 36,44 36,54 C36,64 44,72 54,72 C64,72 72,64 72,54 C72,44 64,36 54,36 Z"
-        android:fillType="evenOdd">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="54"
-                android:startY="24"
-                android:endX="54"
-                android:endY="84">
-                <item android:offset="0.0" android:color="#FFFF10F0"/>
-                <item android:offset="0.3" android:color="#FFEC4899"/>
-                <item android:offset="0.5" android:color="#FFC19EE0"/>
-                <item android:offset="0.7" android:color="#FF9D4EDD"/>
-                <item android:offset="1.0" android:color="#FF6D28D9"/>
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Q tail - adjusted to match smaller Q -->
+        android:fillColor="#FFBCA7FF"
+        android:pathData="M39,29.496 L39,43.013 A16.5,16.5 0 0 1 52.5,36 A14,14 0 0 1 66.5,50 L66.5,61.42 A4,4 0 0 1 65.485,64.082 A17.4,17.4 0 0 1 55.4,69.657 A1.2,1.2 0 0 1 54,68.473 L54,54 A7.5,7.5 0 0 0 39,54 L39,75.504 A1.2,1.2 0 0 1 37.154,76.516 A28.5,28.5 0 0 1 37.154,28.484 A1.2,1.2 0 0 1 39,29.496 Z" />
     <path
-        android:pathData="M62,66 L80,86 L70,86 L55,71 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="55"
-                android:startY="72"
-                android:endX="80"
-                android:endY="92">
-                <item android:offset="0.0" android:color="#FF9D4EDD"/>
-                <item android:offset="1.0" android:color="#FF6D28D9"/>
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:fillColor="#FFEADDFF"
+        android:pathData="M45.923,24.769 A28.5,28.5 0 0 1 75.281,69.625 L79.193,73.536 A1.2,1.2 0 0 1 79.193,75.233 L75.233,79.193 A1.2,1.2 0 0 1 73.536,79.193 L69.625,75.281 A28.5,28.5 0 0 1 45.923,80.231 A1.2,1.2 0 0 1 45,79.063 L45,75.347 A1.2,1.2 0 0 1 46.519,74.19 A22.5,22.5 0 1 0 46.519,30.81 A1.2,1.2 0 0 1 45,29.653 L45,25.937 A1.2,1.2 0 0 1 45.923,24.769 Z" />
 </vector>

@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Q Welcome"
+rootProject.name = "Hello by QKing"
 include(":app", ":proto")

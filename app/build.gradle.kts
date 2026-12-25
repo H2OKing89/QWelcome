@@ -27,6 +27,8 @@ android {
     require(testBuildType in setOf("debug", "smoke")) { "testBuildType must be debug or smoke" }
 
     defaultConfig {
+        // Never changes, whatever the app is called: a new ID would be a different app to Android,
+        // so installed copies could not update and their templates would stay behind.
         applicationId = "com.kingpaging.qwelcome"
         minSdk = 26
         targetSdk = 36

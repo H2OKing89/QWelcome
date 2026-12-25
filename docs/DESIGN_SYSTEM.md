@@ -1,4 +1,4 @@
-# Q Welcome Design System
+# Hello by QKing Design System
 
 This document defines the shared UI conventions for the Android app. Prefer the
 components in `ui/components/` over styling Material components at individual

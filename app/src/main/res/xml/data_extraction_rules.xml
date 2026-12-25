@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-   Data extraction rules for QWelcome app (Android 12+).
+   Data extraction rules for the app (Android 12+).
    Excludes sensitive DataStore data from cloud backup and device transfer.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
 -->

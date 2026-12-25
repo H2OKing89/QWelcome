@@ -3,7 +3,7 @@
     Bump version, update changelog, commit, tag, and optionally push.
 
 .DESCRIPTION
-    A Windows-friendly version bump script for Q Welcome.
+    A Windows-friendly version bump script for Hello by QKing.
     Updates version.properties, CHANGELOG.md, creates a git commit and tag.
 
 .PARAMETER Bump

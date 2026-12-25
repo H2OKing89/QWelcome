@@ -146,7 +146,7 @@ class WifiQrArtworkRenderTest {
         val resolver = context.contentResolver
         val values =
             ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, "qwelcome-wifi-qr-print-preview.png")
+                put(MediaStore.Downloads.DISPLAY_NAME, "hello-wifi-qr-print-preview.png")
                 put(MediaStore.Downloads.MIME_TYPE, "image/png")
                 put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 put(MediaStore.Downloads.IS_PENDING, 1)
