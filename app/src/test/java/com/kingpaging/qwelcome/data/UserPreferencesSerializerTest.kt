@@ -4,12 +4,14 @@ import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.SequenceInputStream
 
 class UserPreferencesSerializerTest {
     private val healthyFile = storedSettings("2.8.0")
@@ -51,6 +53,21 @@ class UserPreferencesSerializerTest {
 
             assertTrue(readError(zerosAfterPowerLoss.inputStream()) is CorruptionException)
             assertTrue(readError(secondHalfLost.inputStream()) is CorruptionException)
+        }
+
+    @Test
+    fun `a healthy file that could not be read to its end is not reported as damaged`() =
+        runTest {
+            val brokenOff =
+                object : InputStream() {
+                    override fun read(): Int = throw IOException("read failed")
+                }
+            val firstHalf = healthyFile.inputStream(offset = 0, length = healthyFile.size / 2)
+
+            val error = readError(SequenceInputStream(firstHalf, brokenOff))
+
+            assertFalse("Reported as damaged: $error", error is CorruptionException)
+            assertEquals("read failed", error?.message)
         }
 
     private suspend fun readError(input: InputStream): IOException? =

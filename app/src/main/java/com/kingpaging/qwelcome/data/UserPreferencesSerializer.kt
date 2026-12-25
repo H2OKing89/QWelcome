@@ -10,8 +10,10 @@ object UserPreferencesSerializer : Serializer<UserPreferences> {
     override val defaultValue: UserPreferences = UserPreferences.getDefaultInstance()
 
     override suspend fun readFrom(input: InputStream): UserPreferences {
+        // Read before parsing: parseFrom(input) would report a failed read as damaged content, too.
+        val content = input.readBytes()
         try {
-            return UserPreferences.parseFrom(input)
+            return UserPreferences.parseFrom(content)
         } catch (exception: InvalidProtocolBufferException) {
             throw CorruptionException("Cannot read proto.", exception)
         }
