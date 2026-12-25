@@ -83,7 +83,7 @@ Template rules are enforced at the data boundary:
 
 `QrCodeImageService` owns bitmap lifetimes, gallery output, and immutable shared QR files. QR cache entries expire after 24 hours rather than being overwritten or deleted on every startup. The updater stores pending download metadata atomically outside Android backup, re-verifies restored downloads, and retains the verified APK when the installer is cancelled.
 
-The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is retained. CI runs device tests on APIs 28, 30, and 36. A debug-signed `smoke` build type inherits release R8/resource shrinking; `-PtestBuildType=smoke` selects its instrumentation target. Smoke tests exercise typed routes and real Proto/JSON backup restoration; QR tests decode actual generated PNGs using a test-only decoder.
+The existing JUnit4, MockK, coroutine, and Compose instrumentation stack is retained. CI runs device tests on APIs 28, 30, and 36. Debug and smoke builds use their own application IDs, so they install beside the release app. A debug-signed `smoke` build type inherits release R8/resource shrinking; `-PtestBuildType=smoke` selects its instrumentation target. Smoke tests exercise typed routes and real Proto/JSON backup restoration; QR tests decode actual generated PNGs using a test-only decoder.
 
 ## Adding a Feature
 

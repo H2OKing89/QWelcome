@@ -32,6 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
@@ -129,7 +132,11 @@ private fun CustomerIntakeActionButtons(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(if (copySuccess) R.string.action_copied else R.string.action_copy))
+                Text(
+                    text = stringResource(if (copySuccess) R.string.action_copied else R.string.action_copy),
+                    // Only the confirmation is announced, not the label changing back to Copy.
+                    modifier = Modifier.semantics { if (copySuccess) liveRegion = LiveRegionMode.Polite },
+                )
             }
         }
     }

@@ -4,7 +4,8 @@ description: Creates the non-secret Firebase configuration required for CI build
 runs:
   using: composite
   steps:
-    - name: Create test google-services.json for all build variants
+    # Debug and smoke builds use their checked-in files in app/src/debug and app/src/smoke.
+    - name: Create test google-services.json for the release ID
       shell: bash
       run: |
         cat > app/google-services.json <<'EOF'

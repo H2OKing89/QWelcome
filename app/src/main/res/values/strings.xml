@@ -20,11 +20,9 @@
     <string name="error_account_empty">Account number is required</string>
 
     <!-- Toast messages -->
-    <string name="toast_copied_to_clipboard">Message copied to clipboard</string>
     <string name="toast_copy_failed">Failed to copy to clipboard</string>
     <string name="toast_form_cleared">Form cleared for new customer</string>
     <string name="action_undo">Undo</string>
-    <string name="toast_rate_limit">Rate limit exceeded. Please wait.</string>
     <string name="toast_no_browser">No browser available to open link</string>
     <string name="toast_untrusted_update_link">Blocked untrusted update link</string>
     <string name="toast_check_cooldown">Checked recently, try again in %1$ds</string>

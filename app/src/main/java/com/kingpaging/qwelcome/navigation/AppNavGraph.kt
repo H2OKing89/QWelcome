@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.ui.CustomerIntakeRoute
 import com.kingpaging.qwelcome.ui.export.ExportRoute
@@ -26,6 +28,9 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
  * Navigation flow:
  * - Main -> Settings -> Export/Import/TemplateList
  * - Main -> TemplateList (from template dropdown)
+ *
+ * Every back callback pops its own route. A screen that is fading out still takes taps, so a plain
+ * popBackStack() on a second tap would also remove the screen below it and leave the app blank.
  */
 @Composable
 fun AppNavGraph(
@@ -38,21 +43,17 @@ fun AppNavGraph(
     ) {
         composable<Routes.Main> {
             CustomerIntakeRoute(
-                onOpenSettings = { navController.navigate(Routes.Settings) },
-                onOpenTemplates = {
-                    navController.navigate(Routes.TemplateList)
-                },
+                onOpenSettings = { navController.open(Routes.Settings) },
+                onOpenTemplates = { navController.open(Routes.TemplateList) },
             )
         }
 
         composable<Routes.Settings> {
             SettingsRoute(
-                onBack = { navController.popBackStack() },
-                onOpenExport = { navController.navigate(Routes.Export) },
-                onOpenImport = { navController.navigate(Routes.Import) },
-                onOpenTemplates = {
-                    navController.navigate(Routes.TemplateList)
-                },
+                onBack = { navController.popBackStack<Routes.Settings>(inclusive = true) },
+                onOpenExport = { navController.open(Routes.Export) },
+                onOpenImport = { navController.open(Routes.Import) },
+                onOpenTemplates = { navController.open(Routes.TemplateList) },
             )
         }
 
@@ -60,7 +61,7 @@ fun AppNavGraph(
             val exportViewModel: ExportViewModel = destinationViewModel(appContainer)
             ExportRoute(
                 viewModel = exportViewModel,
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack<Routes.Export>(inclusive = true) },
             )
         }
 
@@ -68,8 +69,8 @@ fun AppNavGraph(
             val importViewModel: ImportViewModel = destinationViewModel(appContainer)
             ImportRoute(
                 viewModel = importViewModel,
-                onBack = { navController.popBackStack() },
-                onImportComplete = { navController.popBackStack() },
+                onBack = { navController.popBackStack<Routes.Import>(inclusive = true) },
+                onImportComplete = { navController.popBackStack<Routes.Import>(inclusive = true) },
             )
         }
 
@@ -77,13 +78,8 @@ fun AppNavGraph(
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
             TemplateListRoute(
                 viewModel = templateListViewModel,
-                onBack = {
-                    // Navigate back to the origin screen
-                    navController.popBackStack()
-                },
-                onOpenEditor = { templateId ->
-                    navController.navigate(Routes.TemplateEditor(templateId))
-                },
+                onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
+                onOpenEditor = navController::openEditor,
             )
         }
 
@@ -93,10 +89,26 @@ fun AppNavGraph(
             val editorViewModel: TemplateEditorViewModel = destinationViewModel(appContainer)
             TemplateEditorRoute(
                 viewModel = editorViewModel,
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack<Routes.TemplateEditor>(inclusive = true) },
             )
         }
     }
+}
+
+/** Opens [route] once, even when its button is tapped twice. */
+private fun NavHostController.open(route: Any) = navigate(route) { launchSingleTop = true }
+
+/**
+ * Opens the editor once for the same template. An editor that is already open for another one is
+ * not reused, because its ViewModel would keep editing the template it was opened with.
+ */
+private fun NavHostController.openEditor(templateId: String) {
+    val openTemplateId =
+        currentBackStackEntry
+            ?.takeIf { it.destination.hasRoute<Routes.TemplateEditor>() }
+            ?.toRoute<Routes.TemplateEditor>()
+            ?.templateId
+    navigate(Routes.TemplateEditor(templateId)) { launchSingleTop = openTemplateId == templateId }
 }
 
 @Composable

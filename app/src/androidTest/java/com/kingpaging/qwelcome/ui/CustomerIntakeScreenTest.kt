@@ -1,6 +1,10 @@
 package com.kingpaging.qwelcome.ui
 
 import android.content.Context
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -12,22 +16,27 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -36,6 +45,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
@@ -62,9 +72,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 @RunWith(AndroidJUnit4::class)
 class CustomerIntakeScreenTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val settingsOpened = AtomicBoolean(false)
+    private val keyboardVisible = AtomicBoolean(false)
     private lateinit var appContext: Context
     private lateinit var customerIntakeViewModel: CustomerIntakeViewModel
     private lateinit var templateSelectionViewModel: TemplateSelectionViewModel
@@ -74,6 +85,12 @@ class CustomerIntakeScreenTest {
     @Before
     fun setup() {
         settingsOpened.set(false)
+        keyboardVisible.set(false)
+        // The same window as MainActivity. Without it Android 9 never reports the keyboard to the test.
+        composeRule.runOnUiThread {
+            composeRule.activity.enableEdgeToEdge()
+            composeRule.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
 
         appContext = ApplicationProvider.getApplicationContext()
         val settingsStore = SettingsStore(appContext)
@@ -249,6 +266,109 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
+    fun undoBar_leavesWhenTheNextCustomerIsTyped() {
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+
+        nameField().performTextInput("Casey Sample")
+
+        undoButton().assertDoesNotExist()
+        nameField().assert(hasText("Casey Sample", substring = true))
+    }
+
+    @Test
+    fun undoBar_restoresTheFormAndClosesByItself() {
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().activate()
+        nameField().assert(hasText("Jordan Example", substring = true))
+
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(UNDO_BAR_LIMIT_MILLIS)
+
+        undoButton().assertDoesNotExist()
+    }
+
+    @Test
+    fun undoBar_staysWhenAnUnusableTemplateIsChosen() {
+        val unusable = Template(id = "unusable-template", name = "Old welcome", content = "No placeholders")
+        runBlocking { SettingsStore(appContext).saveTemplate(unusable) }
+        setScreenContent()
+        nameField().performTextInput("Jordan Example")
+        tapNewCustomer()
+        undoButton().assertIsDisplayed()
+
+        templateSelectionViewModel.selectTemplate(unusable.id)
+        composeRule.waitUntil(timeoutMillis = 5_000L) { soundPlayer.beepCount == 1 }
+
+        undoButton().activate()
+        nameField().assert(hasText("Jordan Example", substring = true))
+    }
+
+    @Test
+    fun newCustomer_startsAtTheTopWithTheDefaultView() {
+        setScreenContent()
+        val hidePassword = appContext.getString(R.string.content_desc_hide_password)
+        val showPassword = appContext.getString(R.string.content_desc_show_password)
+        nameField().performTextInput("Jordan Example")
+        composeRule.onNodeWithContentDescription(hidePassword).activate()
+        composeRule.onNodeWithContentDescription(showPassword).assertExists()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_advanced_wifi_options)).activate()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).performScrollTo()
+
+        tapNewCustomer()
+
+        nameField().assertIsDisplayed()
+        // The name field can still be in view on a tall phone when the form is not at the top.
+        composeRule.onNode(hasScrollAction()).assert(isScrolledToTop)
+        composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(hidePassword).assertExists()
+    }
+
+    @Test
+    fun networkNameEndingInASpace_isPointedOutWhileTyping() {
+        assertOuterSpaceIsPointedOut(R.string.label_wifi_ssid, typed = "Cafe ", next = "Guest")
+    }
+
+    @Test
+    fun passwordEndingInASpace_isPointedOutWhileTyping() {
+        assertOuterSpaceIsPointedOut(R.string.label_wifi_password, typed = "password123 ", next = "4")
+    }
+
+    private fun assertOuterSpaceIsPointedOut(
+        @StringRes label: Int,
+        typed: String,
+        next: String,
+    ) {
+        setScreenContent()
+        val hint =
+            composeRule.onNodeWithText(
+                appContext.getString(R.string.intake_outer_space_hint),
+                useUnmergedTree = true,
+            )
+        val field = composeRule.onNode(editableFieldWithLabel(appContext.getString(label)))
+        field.performScrollTo().performClick()
+        // The keyboard covers the lower half, where the hint has to be scrolled into view.
+        composeRule.waitUntil(timeoutMillis = 5_000) { keyboardVisible.get() }
+
+        composeRule.mainClock.autoAdvance = false
+        field.performTextInput(typed)
+        composeRule.mainClock.advanceTimeBy(BETWEEN_WORDS_MILLIS)
+        hint.assertDoesNotExist()
+
+        composeRule.mainClock.advanceTimeBy(TYPING_PAUSE_MILLIS)
+        hint.assertIsDisplayed()
+
+        composeRule.mainClock.autoAdvance = true
+        field.performTextInput(next)
+        hint.assertDoesNotExist()
+    }
+
+    @Test
     fun settings_button_invokes_callback() {
         setScreenContent()
         val context = appContext
@@ -259,6 +379,25 @@ class CustomerIntakeScreenTest {
 
         assertTrue(settingsOpened.get())
     }
+
+    private val isScrolledToTop =
+        SemanticsMatcher("is scrolled to the top") { node ->
+            node.config[SemanticsProperties.VerticalScrollAxisRange].value() == 0f
+        }
+
+    private fun nameField() =
+        composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_customer_name)))
+
+    private fun undoButton() = composeRule.onNodeWithText(appContext.getString(R.string.action_undo))
+
+    private fun tapNewCustomer() {
+        composeRule
+            .onNodeWithContentDescription(appContext.getString(R.string.content_desc_new_customer))
+            .activate()
+    }
+
+    /** Clicks without a screen position, which would be wrong while the keyboard slides in or out. */
+    private fun SemanticsNodeInteraction.activate() = performSemanticsAction(SemanticsActions.OnClick)
 
     private fun editableFieldWithLabel(label: String): SemanticsMatcher =
         hasSetTextAction() and hasText(label, substring = true)
@@ -298,6 +437,8 @@ class CustomerIntakeScreenTest {
 
     private fun setScreenContent() {
         composeRule.setContent {
+            val isKeyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            SideEffect { keyboardVisible.set(isKeyboardVisible) }
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
@@ -326,6 +467,7 @@ class CustomerIntakeScreenTest {
             onSecurityTypeChanged = { _: WifiQrGenerator.SecurityType -> },
             onHiddenNetworkChanged = {},
             onPasswordChanged = {},
+            onPasswordVisibilityToggle = {},
             onAccountNumberChanged = {},
             onSmsClick = {},
             onShareClick = {},
@@ -333,3 +475,7 @@ class CustomerIntakeScreenTest {
             onShowQr = {},
         )
 }
+
+private const val UNDO_BAR_LIMIT_MILLIS = 11_000L
+private const val BETWEEN_WORDS_MILLIS = 300L
+private const val TYPING_PAUSE_MILLIS = 1_000L

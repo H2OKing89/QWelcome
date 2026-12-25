@@ -2,6 +2,7 @@ package com.kingpaging.qwelcome.testutil;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -11,9 +12,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public final class ImportFixtureProvider extends ContentProvider {
-    public static final Uri CONTENT_URI = Uri.parse(
-        "content://com.kingpaging.qwelcome.test.importfixture/template-pack.json"
-    );
+    /** Named after the test APK, so debug and smoke tests can be installed side by side. */
+    public static Uri contentUri(Context testContext) {
+        return Uri.parse("content://" + testContext.getPackageName() + ".importfixture/template-pack.json");
+    }
 
         private static final String TEMPLATE_PACK_JSON =
                 "{"
@@ -44,7 +46,7 @@ public final class ImportFixtureProvider extends ContentProvider {
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) {
-        if (!CONTENT_URI.equals(uri)) {
+        if (!contentUri(getContext()).equals(uri)) {
             throw new IllegalArgumentException("Unexpected URI: " + uri);
         }
 

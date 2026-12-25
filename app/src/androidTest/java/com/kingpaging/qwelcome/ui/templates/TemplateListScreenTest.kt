@@ -3,6 +3,7 @@ package com.kingpaging.qwelcome.ui.templates
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -311,7 +312,9 @@ class TemplateListScreenTest {
                 appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
             ).performClick()
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
-            viewModel.uiState.value.activeTemplateId == englishTemplate.id
+            // Both come from storage, and the time of use can arrive just after the new selection.
+            viewModel.uiState.value.activeTemplateId == englishTemplate.id &&
+                englishTemplate.id in viewModel.uiState.value.templateLastUsedAt
         }
         val activeTemplateIdBefore = viewModel.uiState.value.activeTemplateId
         val usageBefore =
@@ -339,7 +342,8 @@ class TemplateListScreenTest {
                 appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
             ).performClick()
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
-            viewModel.uiState.value.activeTemplateId == englishTemplate.id
+            viewModel.uiState.value.activeTemplateId == englishTemplate.id &&
+                englishTemplate.id in viewModel.uiState.value.templateLastUsedAt
         }
         val activeTemplateIdBefore = viewModel.uiState.value.activeTemplateId
         val usageBefore =
@@ -460,6 +464,31 @@ class TemplateListScreenTest {
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
             viewModel.uiState.value.activeTemplateId == englishTemplate.id
         }
+    }
+
+    @Test
+    fun secondSelection_replacesTheFirstUndoBar() {
+        setScreenContent()
+        val bars =
+            listOf(englishTemplate, spanishTemplate).map { template ->
+                // Clicked without a position: on a small screen the first bar covers the second card.
+                composeRule.onNodeWithTag(TEMPLATE_LIST_TEST_TAG).performScrollToNode(hasText(template.name))
+                composeRule
+                    .onNodeWithContentDescription(
+                        appContext.getString(R.string.content_desc_use_named_template, template.name),
+                    ).performSemanticsAction(SemanticsActions.OnClick)
+                val bar =
+                    composeRule.onAllNodesWithText(
+                        appContext.getString(R.string.toast_template_active, template.name),
+                    )
+                composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
+                    bar.fetchSemanticsNodes().size == 1
+                }
+                bar
+            }
+
+        // An older Undo is refused by the store, so its bar must not come back or stay.
+        bars.first().assertCountEquals(0)
     }
 
     @Test

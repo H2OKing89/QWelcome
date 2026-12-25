@@ -3,10 +3,12 @@ package com.kingpaging.qwelcome.ui
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Settings
@@ -23,12 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +47,7 @@ import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
+import kotlinx.coroutines.launch
 
 private const val COMPACT_HEADER_FONT_SCALE = 1.5f
 
@@ -79,6 +84,7 @@ internal data class CustomerIntakeActions(
     val onSecurityTypeChanged: (WifiQrGenerator.SecurityType) -> Unit,
     val onHiddenNetworkChanged: (Boolean) -> Unit,
     val onPasswordChanged: (String) -> Unit,
+    val onPasswordVisibilityToggle: () -> Unit,
     val onAccountNumberChanged: (String) -> Unit,
     val onSmsClick: () -> Unit,
     val onShareClick: () -> Unit,
@@ -102,7 +108,9 @@ internal fun CustomerIntakeScreen(
     val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
     val templateContent = activeTemplate?.content.orEmpty()
     val compactHeader = LocalDensity.current.fontScale >= COMPACT_HEADER_FONT_SCALE
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
     var advancedWifiOptionsExpanded by rememberSaveable { mutableStateOf(false) }
     var securityDropdownExpanded by remember { mutableStateOf(false) }
     var templateDropdownExpanded by remember { mutableStateOf(false) }
@@ -131,10 +139,16 @@ internal fun CustomerIntakeScreen(
                         TextButton(
                             onClick = {
                                 hapticFeedback()
+                                focusManager.clearFocus()
+                                advancedWifiOptionsExpanded = false
+                                securityDropdownExpanded = false
                                 actions.onClearForm()
+                                scope.launch { scrollState.animateScrollTo(0) }
                             },
                             modifier =
                                 Modifier
+                                    // Keeps a tap that misses Settings from clearing the form.
+                                    .padding(end = 8.dp)
                                     .sizeIn(minHeight = 48.dp)
                                     .semantics { contentDescription = newCustomerDescription },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
@@ -193,6 +207,7 @@ internal fun CustomerIntakeScreen(
             CenteredFormColumn(
                 padding = innerPadding,
                 contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+                scrollState = scrollState,
             ) {
                 CustomerIntakeTemplateSelector(
                     templateUiState = templateUiState,
@@ -213,7 +228,7 @@ internal fun CustomerIntakeScreen(
                 CustomerFormFields(
                     uiState = uiState,
                     focusTargets = formFocusTargets,
-                    passwordVisible = passwordVisible,
+                    passwordVisible = uiState.isPasswordVisible,
                     onCustomerNameChanged = actions.onCustomerNameChanged,
                     onCustomerPhoneChanged = actions.onCustomerPhoneChanged,
                     onSsidChanged = actions.onSsidChanged,
@@ -238,7 +253,7 @@ internal fun CustomerIntakeScreen(
                     onPasswordChanged = actions.onPasswordChanged,
                     onPasswordVisibilityToggle = {
                         hapticFeedback()
-                        passwordVisible = !passwordVisible
+                        actions.onPasswordVisibilityToggle()
                     },
                     onAccountNumberChanged = actions.onAccountNumberChanged,
                     onShowQrClick = {

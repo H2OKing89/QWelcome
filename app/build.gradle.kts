@@ -64,6 +64,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the real app, so trying a build or running device tests on a
+            // technician's phone never touches their profile and templates.
+            applicationIdSuffix = ".debug"
+            // The update check ignores text after "+". A "-debug" suffix would rank below the release.
+            versionNameSuffix = "+debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -75,6 +82,8 @@ android {
         }
         create("smoke") {
             initWith(getByName("release"))
+            applicationIdSuffix = ".smoke"
+            versionNameSuffix = "+smoke"
             proguardFile("proguard-smoke.pro")
             // Exercise release shrinking without requiring production signing credentials.
             signingConfig = signingConfigs.getByName("debug")

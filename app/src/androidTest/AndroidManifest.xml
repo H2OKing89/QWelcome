@@ -3,7 +3,7 @@
     <application>
         <provider
             android:name="com.kingpaging.qwelcome.testutil.ImportFixtureProvider"
-            android:authorities="com.kingpaging.qwelcome.test.importfixture"
+            android:authorities="${applicationId}.importfixture"
             android:exported="true" />
     </application>
 </manifest>

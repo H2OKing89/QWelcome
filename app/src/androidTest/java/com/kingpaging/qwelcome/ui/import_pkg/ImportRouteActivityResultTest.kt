@@ -21,6 +21,7 @@ import androidx.test.espresso.intent.Intents.release
 import androidx.test.espresso.intent.VerificationModes.times
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalSoundPlayer
@@ -76,7 +77,11 @@ class ImportRouteActivityResultTest {
             .respondWith(
                 ActivityResult(
                     Activity.RESULT_OK,
-                    Intent().setData(ImportFixtureProvider.CONTENT_URI),
+                    Intent().setData(
+                        ImportFixtureProvider.contentUri(
+                            InstrumentationRegistry.getInstrumentation().context,
+                        ),
+                    ),
                 ),
             )
 
