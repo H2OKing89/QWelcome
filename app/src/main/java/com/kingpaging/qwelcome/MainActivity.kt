@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
-import com.kingpaging.qwelcome.data.AppStartupState
 import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
@@ -31,7 +30,7 @@ import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.navigation.AndroidNavigator
 import com.kingpaging.qwelcome.navigation.AppNavGraph
 import com.kingpaging.qwelcome.navigation.Navigator
-import com.kingpaging.qwelcome.ui.StartupRecoveryScreen
+import com.kingpaging.qwelcome.ui.StartupGate
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.SoundManager
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
@@ -66,70 +65,63 @@ class MainActivity : ComponentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
         )
         setContent {
-            val startup = (application as QWelcomeApplication).startupCoordinator
-            val startupState by startup.state.collectAsStateWithLifecycle()
-            if (startupState != AppStartupState.Ready) {
-                CyberpunkTheme {
-                    StartupRecoveryScreen(
-                        state = startupState,
-                        onRetry = startup::retry,
-                        onStartWithDefaults = startup::startWithDefaultSettings,
-                    )
-                }
-                return@setContent
-            }
-            val appViewModelFactory = remember(appContainer) { AppViewModelProvider(appContainer) }
-
-            // Create ViewModels at Activity level for proper scoping
-            val customerIntakeViewModel = checkedIntakeViewModel(appViewModelFactory)
-            val settingsViewModel: SettingsViewModel =
-                viewModel(
-                    factory = appViewModelFactory,
-                )
-            val templateSelectionViewModel: TemplateSelectionViewModel =
-                viewModel(
-                    factory = appViewModelFactory,
-                )
-            ScreenCaptureProtection(settingsViewModel, customerIntakeViewModel)
-
-            // Navigation controller for Jetpack Navigation Compose
-            val navController = rememberNavController()
-
-            // Theme follows system setting automatically
             CyberpunkTheme {
-                // Provide ViewModels and Navigator via CompositionLocal for easier testing
-                CompositionLocalProvider(
-                    LocalCustomerIntakeViewModel provides customerIntakeViewModel,
-                    LocalSettingsViewModel provides settingsViewModel,
-                    LocalTemplateSelectionViewModel provides templateSelectionViewModel,
-                    LocalSoundPlayer provides SoundManager,
-                    LocalNavigator provides navigator,
-                ) {
-                    // Connect ViewModel lifecycle methods for auto-clear security feature
-                    val lifecycleOwner = LocalLifecycleOwner.current
-                    DisposableEffect(lifecycleOwner) {
-                        val observer =
-                            LifecycleEventObserver { _, event ->
-                                when (event) {
-                                    // ON_RESUME waits while a share sheet is still in front of the
-                                    // form, and old details would show behind it until then.
-                                    Lifecycle.Event.ON_START -> customerIntakeViewModel.checkInactivityTimeout()
-                                    Lifecycle.Event.ON_PAUSE -> customerIntakeViewModel.onPause()
-                                    Lifecycle.Event.ON_RESUME -> customerIntakeViewModel.onResume()
-                                    else -> {}
-                                }
-                            }
-                        lifecycleOwner.lifecycle.addObserver(observer)
-                        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-                    }
-
-                    // Use Jetpack Navigation Compose for screen management
-                    AppNavGraph(
-                        navController = navController,
-                        appContainer = appContainer,
-                    )
-                }
+                StartupGate((application as QWelcomeApplication).startupCoordinator) { App() }
             }
+        }
+    }
+
+    @Suppress("LongMethod")
+    @Composable
+    private fun App() {
+        val appViewModelFactory = remember(appContainer) { AppViewModelProvider(appContainer) }
+
+        // Create ViewModels at Activity level for proper scoping
+        val customerIntakeViewModel = checkedIntakeViewModel(appViewModelFactory)
+        val settingsViewModel: SettingsViewModel =
+            viewModel(
+                factory = appViewModelFactory,
+            )
+        val templateSelectionViewModel: TemplateSelectionViewModel =
+            viewModel(
+                factory = appViewModelFactory,
+            )
+        ScreenCaptureProtection(settingsViewModel, customerIntakeViewModel)
+
+        // Navigation controller for Jetpack Navigation Compose
+        val navController = rememberNavController()
+
+        // Provide ViewModels and Navigator via CompositionLocal for easier testing
+        CompositionLocalProvider(
+            LocalCustomerIntakeViewModel provides customerIntakeViewModel,
+            LocalSettingsViewModel provides settingsViewModel,
+            LocalTemplateSelectionViewModel provides templateSelectionViewModel,
+            LocalSoundPlayer provides SoundManager,
+            LocalNavigator provides navigator,
+        ) {
+            // Connect ViewModel lifecycle methods for auto-clear security feature
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer =
+                    LifecycleEventObserver { _, event ->
+                        when (event) {
+                            // ON_RESUME waits while a share sheet is still in front of the
+                            // form, and old details would show behind it until then.
+                            Lifecycle.Event.ON_START -> customerIntakeViewModel.checkInactivityTimeout()
+                            Lifecycle.Event.ON_PAUSE -> customerIntakeViewModel.onPause()
+                            Lifecycle.Event.ON_RESUME -> customerIntakeViewModel.onResume()
+                            else -> {}
+                        }
+                    }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
+            // Use Jetpack Navigation Compose for screen management
+            AppNavGraph(
+                navController = navController,
+                appContainer = appContainer,
+            )
         }
     }
 

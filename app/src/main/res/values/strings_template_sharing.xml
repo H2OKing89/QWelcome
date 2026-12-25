@@ -84,6 +84,7 @@
     <string name="add_unreadable">Hello could not read this</string>
     <string name="add_unreadable_file_help">Save the file to your phone, then use Templates, Add, Open a template file.</string>
     <string name="add_unreadable_text_help">Copy the message once more, and come back.</string>
+    <string name="open_template_label">Add template to Hello</string>
     <string name="add_failed">The template was not added. Try again.</string>
     <string name="add_nothing_changed">Nothing was changed.</string>
     <string name="action_paste_again">Paste again</string>
