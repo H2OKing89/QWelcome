@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.9.0] - 2026-12-25
+
 **Phones with Android 9 or 10 need this version once by hand:** open the release page on the phone and install the app from there. After that, updates work from inside the app again.
 
 ### Added
