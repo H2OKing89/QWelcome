@@ -12,12 +12,23 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+
+/**
+ * Keeps the phone's password manager away from a text field. It would take a customer's Wi-Fi password
+ * for a login of the technician and offer to save it in the technician's account.
+ *
+ * Has to come first. A text field describes itself as something to fill in, and only a modifier outside
+ * of it overrules that.
+ */
+internal fun Modifier.withoutAutofill(): Modifier = semantics { contentDataType = ContentDataType.None }
 
 @Composable
 fun NeonOutlinedField(
@@ -65,7 +76,11 @@ fun NeonOutlinedField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .withoutAutofill()
+                .then(modifier)
+                .fillMaxWidth(),
         colors =
             OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = accentColor,

@@ -64,6 +64,8 @@ fun NeonDropdownMenuBox(
                 ),
             modifier =
                 Modifier
+                    // To Android this is a text field as well, and opening the menu would start the password manager.
+                    .withoutAutofill()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth(),
         )
