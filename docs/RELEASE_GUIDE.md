@@ -340,7 +340,7 @@ Follow [Semantic Versioning 2.0.0](https://semver.org/).
 ## Quick-Reference: AI Agent Command Sequence
 
 For an AI agent performing a release, here is the exact sequence of operations.
-**Steps 20 to 22 belong to the owner:** try the app on a phone, press publish, update a phone through the app.
+**Steps 21 to 23 belong to the owner:** try the app on a phone, press publish, update a phone through the app.
 
 ```text
 # ── Phase 0: Land all fix/feature PRs into master first ──────────────────────
@@ -367,20 +367,23 @@ For an AI agent performing a release, here is the exact sequence of operations.
 9.  Edit CHANGELOG.md — write [Unreleased] entries from the diff review
 10. .\scripts\bump-version.ps1 <patch|minor|major>       # Windows
     scripts/bump-version.sh <patch|minor|major>           # Linux/Mac
-11. git push -u origin HEAD                               # push branch, NOT tag
-12. Review: git log master..HEAD --oneline && git diff master..HEAD --name-only
-13. Create PR via API/MCP tools:
+11. Test this commit on a phone: both commands from "Device Tests" in docs/TROUBLESHOOTING.md,
+    then the app switcher check from the PR template in Phase 5. Note phone, Android version and
+    result for step 14. Without a phone, ask the owner to do it. Do not tag until all of it has passed
+12. git push -u origin HEAD                               # push branch, NOT tag
+13. Review: git log master..HEAD --oneline && git diff master..HEAD --name-only
+14. Create PR via API/MCP tools:
     - Title: "release: vX.Y.Z"
     - Body: auto-generated summary, changelog, file list, checked boxes
-14. (Wait for PR approval & CI green)
-15. Merge the merge request on GitLab (any merge method is safe)
-16. git checkout master && git pull origin master
-17. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
-18. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
-19. git push origin vX.Y.Z                                 # push tag → builds the signed app
-20. Install the APK from the `release` job on one phone by cable, over the previous version
-21. Start the `publish` job in GitLab and verify the GitHub Release page
-22. Update another phone from the previous version through the app
+15. (Wait for PR approval & CI green)
+16. Merge the merge request on GitLab (any merge method is safe)
+17. git checkout master && git pull origin master
+18. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
+19. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
+20. git push origin vX.Y.Z                                 # push tag → builds the signed app
+21. Install the APK from the `release` job on one phone by cable, over the previous version
+22. Start the `publish` job in GitLab and verify the GitHub Release page
+23. Update another phone from the previous version through the app
 ```
 
 ---
@@ -401,14 +404,15 @@ Then make the correction:
 2. git checkout -b hotfix/<description>
 3. Fix the bug, update CHANGELOG.md [Unreleased]
 4. .\scripts\bump-version.ps1 patch
-5. git push -u origin HEAD                               # push branch, NOT tag
-6. Create PR: hotfix/<description> → master
-7. After merge:
+5. Test it on a phone, as in step 11 of the sequence above
+6. git push -u origin HEAD                               # push branch, NOT tag
+7. Create PR: hotfix/<description> → master
+8. After merge:
    git checkout master && git pull origin master
    git tag -d vX.Y.Z 2>$null                             # retag on master HEAD (idempotent)
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z                                # push tag → builds the signed app
-8. Do both phone checks of Phase 6, before and after starting the `publish` job
+9. Do both phone checks of Phase 6, before and after starting the `publish` job
 ```
 
 ---
