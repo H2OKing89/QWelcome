@@ -101,6 +101,7 @@ internal data class CustomerIntakeActions(
 @Composable
 internal fun CustomerIntakeScreen(
     uiState: CustomerIntakeUiState,
+    formNumber: Int,
     templateUiState: TemplateSelectionUiState,
     snackbarHostState: SnackbarHostState,
     formFocusTargets: CustomerFormFocusTargets,
@@ -108,7 +109,6 @@ internal fun CustomerIntakeScreen(
     actions: CustomerIntakeActions,
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
-    formNumber: Int = 0,
 ) {
     val hapticFeedback = rememberHapticFeedback()
     val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }

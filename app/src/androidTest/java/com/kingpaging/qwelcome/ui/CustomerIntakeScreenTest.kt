@@ -163,6 +163,7 @@ class CustomerIntakeScreenTest {
             CyberpunkTheme {
                 CustomerIntakeScreen(
                     uiState = CustomerIntakeUiState(customerName = "Supplied customer"),
+                    formNumber = 0,
                     templateUiState = TemplateSelectionUiState(isLoading = false),
                     snackbarHostState = remember { SnackbarHostState() },
                     formFocusTargets = remember { CustomerFormFocusTargets() },
@@ -535,13 +536,13 @@ class CustomerIntakeScreenTest {
                     Box(modifier = size) {
                         CustomerIntakeScreen(
                             uiState = uiState.value,
+                            formNumber = formNumber.value,
                             templateUiState = TemplateSelectionUiState(isLoading = false),
                             snackbarHostState = remember { SnackbarHostState() },
                             formFocusTargets = remember { CustomerFormFocusTargets() },
                             copySuccess = false,
                             actions = actions,
                             onOpenSettings = {},
-                            formNumber = formNumber.value,
                         )
                     }
                 }
