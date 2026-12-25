@@ -36,17 +36,18 @@ internal suspend fun replaceDamagedSettings(context: Context) {
             .setPrivacySettings(PrivacySettings(screenCaptureProtectionEnabled = true).toProto())
             .build()
 
-    // Complete the new file first. If that fails, for example because the storage is full, nothing has moved.
+    // A missing settings file counts as default settings, with protection off. So the damaged file stays in
+    // place, and the app asks again, until the complete new file replaces it in one step.
     newFile.outputStream().use { output ->
         UserPreferencesSerializer.writeTo(newSettings, output)
         output.fd.sync()
     }
-    Files.move(
+    Files.copy(
         settingsFile.toPath(),
         settingsFile.resolveSibling(DAMAGED_SETTINGS_FILE_NAME).toPath(),
         StandardCopyOption.REPLACE_EXISTING,
     )
-    Files.move(newFile.toPath(), settingsFile.toPath())
+    Files.move(newFile.toPath(), settingsFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
 }
 
 object UserPreferencesSerializer : Serializer<UserPreferences> {

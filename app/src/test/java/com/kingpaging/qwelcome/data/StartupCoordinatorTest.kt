@@ -19,6 +19,11 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.SequenceInputStream
+import java.nio.file.StandardWatchEventKinds.ENTRY_CREATE
+import java.nio.file.StandardWatchEventKinds.ENTRY_DELETE
+import java.nio.file.WatchEvent
+import java.nio.file.WatchService
+import java.util.concurrent.TimeUnit
 
 /** Starts with real files, through the real serializer and the kind of store the app uses. */
 class StartupCoordinatorTest {
@@ -117,6 +122,28 @@ class StartupCoordinatorTest {
             coordinator.startWithDefaultSettings()
             assertEquals(AppStartupState.Ready, coordinator.result())
         }
+
+    @Test
+    fun `there is a settings file at every moment while a damaged one is replaced`() =
+        runTest {
+            // A missing file counts as default settings, with screen capture protection off.
+            save(zerosAfterPowerLoss)
+            val directory = checkNotNull(settingsFile.parentFile).toPath()
+
+            directory.fileSystem.newWatchService().use { changes ->
+                directory.register(changes, ENTRY_CREATE, ENTRY_DELETE)
+                replaceDamagedSettings(context)
+                assertEquals(ENTRY_CREATE, changes.firstChangeOf(settingsFile))
+            }
+        }
+
+    private fun WatchService.firstChangeOf(file: File): WatchEvent.Kind<*>? {
+        while (true) {
+            val key = poll(20, TimeUnit.SECONDS) ?: return null
+            key.pollEvents().firstOrNull { it.context().toString() == file.name }?.let { return it.kind() }
+            key.reset()
+        }
+    }
 
     private fun TestScope.coordinator() =
         StartupCoordinator(
