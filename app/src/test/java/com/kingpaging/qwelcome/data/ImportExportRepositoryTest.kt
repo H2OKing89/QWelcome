@@ -1,14 +1,19 @@
 package com.kingpaging.qwelcome.data
 
+import android.util.Log
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +51,29 @@ class ImportExportRepositoryTest {
             val message = (result as ImportValidationResult.Invalid).message
             assertTrue(message.startsWith("string_${R.string.error_import_too_large}["))
             assertTrue(message.contains(formatBytesAsMb(MAX_IMPORT_SIZE_BYTES.toLong())))
+        }
+
+    @Test
+    fun `customer message pasted into import is neither shown nor logged`() =
+        runTest {
+            val shortMessage = "Hi Jordan Example, network Example-Home-5G, password fiber-demo-2026."
+            val longMessage = shortMessage + " Your account number is 000111.".repeat(10)
+            val logged = mutableListOf<Throwable>()
+            mockkStatic(Log::class)
+            try {
+                every { Log.e(any(), any(), capture(logged)) } returns 0
+
+                listOf(shortMessage, longMessage).forEach { message ->
+                    val result = repository.validateImport(message) as ImportValidationResult.Invalid
+
+                    val shownAndLogged = result.message + logged.joinToString { it.stackTraceToString() }
+                    listOf("Jordan", "Example-Home-5G", "fiber-demo-2026", "000111").forEach { detail ->
+                        assertFalse("$detail in: $shownAndLogged", detail in shownAndLogged)
+                    }
+                }
+            } finally {
+                unmockkStatic(Log::class)
+            }
         }
 
     @Test
