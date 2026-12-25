@@ -259,12 +259,12 @@ git push origin vX.Y.Z
 >
 > - Checks that the tag is on `master`, matches `VERSION_NAME`, and has a changelog entry
 > - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
-> - Waits until GitLab has copied `master` to GitHub
+> - Waits until GitLab has copied the tag to GitHub
 > - Creates the GitHub release `Hello by QKing vX.Y.Z` with the changelog and `Hello-by-QKing-vX.Y.Z.apk`, first as a
 >   draft, so phones never find a release without the app
 >
 > Installed apps look for updates on GitHub, so the release has to be there and not on GitLab. A failed job can be run
-> again: it replaces its own draft, and never a published version.
+> again: it replaces its own draft, never a published version, and refuses a version older than the latest one.
 
 ### Phase 7 — Verify
 
@@ -286,7 +286,7 @@ Set these in GitLab under **Settings → CI/CD → Variables**, each with the en
 | `KEYSTORE_PASSWORD` | Password of the keystore |
 | `KEY_PASSWORD` | Password of the key `qwelcome` in it |
 | `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
-| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write** |
+| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Note when it expires |
 
 Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
 
@@ -392,11 +392,11 @@ For critical bugs on the current release:
 | `No content under [Unreleased]` | Bump script validation failed | Add changelog entries before running the bump script, or use `-Force` (not recommended). |
 | GitHub Release has no changelog | Tag pushed before changelog was written | Always write changelog → bump → merge PR → then push tag. |
 | Tag already exists | Re-running bump for same version | Delete the local tag (`git tag -d vX.Y.Z`) and let the script recreate it. |
-| Tag accidentally pushed to remote | Someone ran `git push --follow-tags` or pushed the tag early | Delete remote then local: `git push --delete origin vX.Y.Z` then `git tag -d vX.Y.Z`, then retag on the correct commit and push again. |
+| Tag accidentally pushed to remote | The tag was pushed too early, or the `release` job failed because of the tagged commit | In this order: delete the tag in GitLab under **Code → Tags** (a protected tag cannot be deleted with `git push`), delete it on GitHub too if it is there and has no published release, then `git tag -d vX.Y.Z`, retag on `master` and push. GitLab never moves or deletes a tag on GitHub by itself. |
 | The `release` job says CI/CD variables are missing | A variable is not set, or the tag is not protected | See [Release Secrets](#release-secrets). |
 | Tag points to wrong commit after amend | Amended the release commit after tagging | Delete tag (`git tag -d vX.Y.Z`), amend, re-tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). |
 | Tag points to wrong commit after squash/rebase merge | Tag was created on the release branch; squash/rebase creates new commits on `master` | Always retag on `master` after merge: `git tag -d vX.Y.Z && git tag -a vX.Y.Z -m "Release vX.Y.Z"` then push. |
-| Tag pushed prematurely with `--follow-tags` | `git push --follow-tags` pushes annotated tags reachable from pushed commits | Always use `git push -u origin HEAD` (no `--follow-tags`) when pushing the branch. Recovery: `git push --delete origin vX.Y.Z` to remove the remote tag, then retag after merge. |
+| Tag pushed prematurely with `--follow-tags` | `git push --follow-tags` pushes annotated tags reachable from pushed commits | Always use `git push -u origin HEAD` (no `--follow-tags`) when pushing the branch. Recovery: see "Tag accidentally pushed to remote". |
 | Feature PR not merged before release | Started release branch from stale master | Always merge all feature PRs into master and `git pull` **before** creating the release branch. |
 
 ---

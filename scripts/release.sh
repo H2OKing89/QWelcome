@@ -12,7 +12,7 @@
 set -euo pipefail
 
 readonly GITHUB_REPOSITORY="H2OKing89/QWelcome"
-readonly GITHUB_API="${GITHUB_API:-https://api.github.com}"
+readonly GITHUB_API="${GITHUB_API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"
 readonly PACKAGE_ID="com.kingpaging.qwelcome"
 # The certificate of every version released so far. Phones refuse an update signed with another one.
 readonly SIGNING_CERTIFICATE="12498f69595dc4360f43e07eab2d568f7d7f90fb11fa3cfbe4335e230e60f460"
@@ -50,12 +50,19 @@ check() {
     git fetch --quiet origin master
     git merge-base --is-ancestor HEAD FETCH_HEAD || fail "$TAG is not on master"
 
-    local name missing=()
+    local name latest missing=()
     for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD GOOGLE_SERVICES_JSON_BASE64 GITHUB_RELEASE_TOKEN; do
         [ -n "${!name:-}" ] || missing+=("$name")
     done
     [ ${#missing[@]} -eq 0 ] ||
         fail "missing CI/CD variables: ${missing[*]}. See docs/RELEASE_GUIDE.md, and check that $TAG is a protected tag."
+
+    # Phones only look at the latest release, so an older version must not take its place.
+    latest=$(github GET "$GITHUB_API/releases/latest" | jq -er .tag_name) ||
+        fail "GitHub did not answer as expected. Check that GITHUB_RELEASE_TOKEN is right and has not expired."
+    [ "$latest" != "$TAG" ] || fail "$TAG is already published on GitHub"
+    [ "$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -1)" = "$TAG" ] ||
+        fail "$latest is already out. Publishing $TAG now would hide it from phones."
     echo "Ready to release $VERSION (code $(property VERSION_CODE))."
 }
 
@@ -93,47 +100,53 @@ build() {
     sha256sum "$APK"
 }
 
-# github <method> <url> [curl arguments]: prints the answer. The token stays out of the process list.
+# github <method> <url> [curl arguments]: prints the answer, or the reason why GitHub refused. The token
+# stays out of the process list.
 github() {
-    local method=$1 url=$2
+    local method=$1 url=$2 answer
     shift 2
-    curl --silent --show-error --fail-with-body --retry 3 --request "$method" \
+    answer=$(curl --silent --show-error --fail-with-body --retry 3 --request "$method" \
         --config <(printf 'header = "Authorization: Bearer %s"\n' "$GITHUB_RELEASE_TOKEN") \
         --header "Accept: application/vnd.github+json" --header "X-GitHub-Api-Version: 2022-11-28" \
-        "$@" "$url"
+        "$@" "$url") || {
+        echo "$answer" >&2
+        return 1
+    }
+    echo "$answer"
 }
 
 publish() {
-    local repo="$GITHUB_API/repos/$GITHUB_REPOSITORY" commit releases id draft upload_url asset digest attempt
+    local commit releases id draft upload_url asset digest attempt
     commit=$(git rev-parse HEAD)
     digest="sha256:$(sha256sum "$APK" | cut -d' ' -f1)"
 
-    # GitLab copies master to GitHub by itself. The release has to point at a commit that is there.
+    # GitLab copies the tag to GitHub by itself, but never moves one that is already there.
     for ((attempt = 1; ; attempt++)); do
-        github GET "$repo/commits/$commit" >/dev/null 2>&1 && break
-        [ "$attempt" -lt "$MIRROR_ATTEMPTS" ] || fail "commit $commit is not on GitHub. Check the mirror in GitLab."
+        [ "$(github GET "$GITHUB_API/commits/$TAG" 2>/dev/null | jq -r .sha)" = "$commit" ] && break
+        [ "$attempt" -lt "$MIRROR_ATTEMPTS" ] ||
+            fail "$TAG is missing on GitHub or points at another commit. See Common Pitfalls in docs/RELEASE_GUIDE.md."
         sleep "$MIRROR_PAUSE_SECONDS"
     done
 
     # A draft is what an interrupted run leaves behind. A published version is never replaced.
-    releases=$(github GET "$repo/releases?per_page=100" |
+    releases=$(github GET "$GITHUB_API/releases?per_page=100" |
         jq -r --arg tag "$TAG" '.[] | select(.tag_name == $tag) | "\(.id) \(.draft)"')
     while read -r id draft; do
         [ -n "$id" ] || continue
         [ "$draft" = true ] || fail "$TAG is already published on GitHub"
-        github DELETE "$repo/releases/$id" >/dev/null
+        github DELETE "$GITHUB_API/releases/$id" >/dev/null
     done <<<"$releases"
 
     # Phones only see the release once it is no longer a draft, so they never find one without the app.
-    asset=$(release_notes | jq -Rs --arg tag "$TAG" --arg commit "$commit" \
-        '{tag_name: $tag, target_commitish: $commit, name: "Hello by QKing \($tag)", body: ., draft: true}' |
-        github POST "$repo/releases" --data @-)
+    asset=$(release_notes | jq -Rs --arg tag "$TAG" \
+        '{tag_name: $tag, name: "Hello by QKing \($tag)", body: ., draft: true}' |
+        github POST "$GITHUB_API/releases" --data @-)
     id=$(jq -er .id <<<"$asset")
     upload_url=$(jq -er '.upload_url | sub("\\{.*"; "")' <<<"$asset")
     asset=$(github POST "$upload_url?name=$(basename "$APK")" \
         --header "Content-Type: application/vnd.android.package-archive" --data-binary "@$APK")
     [ "$(jq -r .digest <<<"$asset")" = "$digest" ] || fail "GitHub received another file than the one that was built"
-    github PATCH "$repo/releases/$id" --data '{"draft": false, "make_latest": "true"}' | jq -r .html_url
+    github PATCH "$GITHUB_API/releases/$id" --data '{"draft": false, "make_latest": "true"}' | jq -r .html_url
 }
 
 release_notes() {
