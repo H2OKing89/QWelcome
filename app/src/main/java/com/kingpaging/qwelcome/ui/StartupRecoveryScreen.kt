@@ -78,7 +78,12 @@ private fun ConfirmDefaultSettings(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.startup_confirm_title)) },
-        text = { Text(stringResource(R.string.startup_confirm_body)) },
+        text = {
+            Text(
+                stringResource(R.string.startup_confirm_body),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
         confirmButton = {
             TextButton(onClick = onContinue) { Text(stringResource(R.string.startup_confirm_continue)) }
         },
