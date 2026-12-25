@@ -93,7 +93,7 @@ git diff $LAST_TAG..HEAD --stat
 git diff $LAST_TAG..HEAD
 ```
 
-Using the review above, write comprehensive changelog entries under `## [Unreleased]` in `CHANGELOG.md`:
+Using the review above, write changelog entries under `## [Unreleased]` in `CHANGELOG.md`:
 
 ```markdown
 ## [Unreleased]
@@ -117,7 +117,7 @@ Using the review above, write comprehensive changelog entries under `## [Unrelea
 - Group by `Added`, `Changed`, `Fixed`, `Removed` (omit empty groups)
 - Write from a user perspective, not implementation details
 - Reference issue numbers where applicable
-- Every meaningful code change must be represented — do not skip files
+- Only what a user can notice. Everything else stays in the commit messages, because this text appears on the page where users download the app
 
 ### Phase 3 — Run the Bump Script
 
@@ -212,6 +212,10 @@ git diff master..HEAD --name-only
 ### Testing
 - [ ] `./gradlew test` passes
 - [ ] `./gradlew lintDebug` passes
+- [ ] All device tests pass, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests) (phone, Android version, result)
+- [ ] The device tests of the shrunk build pass, same section (phone, Android version, result)
+- [ ] Fill the form with made-up details and open the app switcher: the card shows none of them (Android 13 or newer, screen capture protection switched off)
+- [ ] Only if the start or stop code in `MainActivity.kt` changed: open the QR code of a filled form, tap **Share** there and leave Android's share page open. Go to the home screen and come back through the app switcher after 31 minutes: no old details show behind the share page
 - [ ] Verified dark mode
 - [ ] Verified light mode
 
@@ -223,6 +227,8 @@ git diff master..HEAD --name-only
 ```
 
 > **Key rule:** The AI agent must check the appropriate boxes in "Type of Change" and "Testing" based on what was actually done (e.g., if tests were run and passed, check those boxes). Leave unchecked only items that were not verified.
+
+GitLab does not run the device tests. Run both commands from [Device Tests](TROUBLESHOOTING.md#device-tests) before merging and tagging. A fault found here costs one commit, after publishing it costs a new version.
 
 ### Phase 6 — Merge & Retag on Master & Push the Tag
 
@@ -259,10 +265,12 @@ git push origin vX.Y.Z
 >
 > - Checks that the tag is on `master`, matches `VERSION_NAME`, and has a changelog entry
 > - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
-> - Keeps it as an artifact of the job. Nobody has it yet
+> - Keeps it as an artifact of the job, together with `mapping-vX.Y.Z.txt.gz`. Nobody has it yet
 
-**Try it on one phone.** Download the APK from the `release` job and install it over the version the crew has now, with
-`adb install -r Hello-by-QKing-vX.Y.Z.apk`. Check that the profile and the templates are still there.
+Write the result of both checks below into the release merge request: phone, Android version, what happened.
+
+- [ ] **Before publishing, by cable:** download the APK from the `release` job and install it over the previous version, with
+  `adb -s <serial> install -r Hello-by-QKing-vX.Y.Z.apk`. The profile and the templates are still there.
 
 **Then publish it** with the play button of the `publish` job, which:
 
@@ -273,6 +281,17 @@ git push origin vX.Y.Z
 Installed apps look for updates on GitHub, so the release has to be there and not on GitLab. A failed job can be run
 again: it replaces any draft for the same tag, so do not keep notes in one. It never replaces a published version, and it
 refuses a version older than the latest one.
+
+- [ ] **After publishing, through the app:** take another phone, one that still has the previous version, and update it under
+  **Settings → About & updates**. The first phone cannot show this, it already has the new version. If
+  `GitHubAppUpdater.kt` changed, also try it on Android 10, and once with flight mode switched on during the download.
+
+If the update through the app fails, tap **View on GitHub** there, open **Releases**, download the APK and install it by
+hand. If the version itself is bad, see [Hotfix Process](#hotfix-process-emergency-only).
+
+**Reading a crash report.** The release build shortens the names in the code. `mapping-vX.Y.Z.txt.gz` from the `release` job
+turns them back: unpack it with `gunzip`, then run `retrace mapping-vX.Y.Z.txt crash.txt`. `retrace` is in
+`cmdline-tools/latest/bin` of the Android SDK. The file is not published on GitHub.
 
 ### Phase 7 — Tell the crew
 
@@ -300,7 +319,7 @@ Set these in GitLab under **Settings → CI/CD → Variables**, each with the en
 | `KEYSTORE_PASSWORD` | Password of the keystore |
 | `KEY_PASSWORD` | Password of the key `qwelcome` in it |
 | `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
-| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Note when it expires |
+| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Write its end date into [GitLab CI](GITLAB_CI.md#expires) |
 
 Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
 
@@ -321,7 +340,7 @@ Follow [Semantic Versioning 2.0.0](https://semver.org/).
 ## Quick-Reference: AI Agent Command Sequence
 
 For an AI agent performing a release, here is the exact sequence of operations.
-**The agent handles everything — no manual steps required.**
+**Steps 21 to 23 belong to the owner:** try the app on a phone, press publish, update a phone through the app.
 
 ```text
 # ── Phase 0: Land all fix/feature PRs into master first ──────────────────────
@@ -348,40 +367,52 @@ For an AI agent performing a release, here is the exact sequence of operations.
 9.  Edit CHANGELOG.md — write [Unreleased] entries from the diff review
 10. .\scripts\bump-version.ps1 <patch|minor|major>       # Windows
     scripts/bump-version.sh <patch|minor|major>           # Linux/Mac
-11. git push -u origin HEAD                               # push branch, NOT tag
-12. Review: git log master..HEAD --oneline && git diff master..HEAD --name-only
-13. Create PR via API/MCP tools:
+11. Test this commit on a phone: both commands from "Device Tests" in docs/TROUBLESHOOTING.md,
+    then the app switcher check from the PR template in Phase 5. Note phone, Android version and
+    result for step 14. Without a phone, ask the owner to do it. Do not tag until all of it has passed
+12. git push -u origin HEAD                               # push branch, NOT tag
+13. Review: git log master..HEAD --oneline && git diff master..HEAD --name-only
+14. Create PR via API/MCP tools:
     - Title: "release: vX.Y.Z"
     - Body: auto-generated summary, changelog, file list, checked boxes
-14. (Wait for PR approval & CI green)
-15. Merge the merge request on GitLab (any merge method is safe)
-16. git checkout master && git pull origin master
-17. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
-18. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
-19. git push origin vX.Y.Z                                 # push tag → builds the signed app
-20. Try the APK from the `release` job on one phone, over the version in use
-21. Start the `publish` job in GitLab and verify the GitHub Release page
+15. (Wait for PR approval & CI green)
+16. Merge the merge request on GitLab (any merge method is safe)
+17. git checkout master && git pull origin master
+18. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
+19. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
+20. git push origin vX.Y.Z                                 # push tag → builds the signed app
+21. Install the APK from the `release` job on one phone by cable, over the previous version
+22. Start the `publish` job in GitLab and verify the GitHub Release page
+23. Update another phone from the previous version through the app
 ```
 
 ---
 
 ## Hotfix Process (Emergency Only)
 
-For critical bugs on the current release:
+If the bad version is already published, stop more phones from taking it first:
+
+1. On GitHub open the release, click the pencil (**Edit**), tick **Set as a pre-release** and click **Update release**. Phones then see the version before it as the latest one. To check, open <https://github.com/H2OKing89/QWelcome/releases/latest>: it has to show that version.
+2. A phone that has already downloaded the bad version keeps offering it. Do not tap **Install Update** there; wait for the correction.
+3. A phone that has it installed gets the correction as a normal update. Only if it cannot wait: export a **Full Backup** to a new file, uninstall the app, install the older APK from GitHub, import the file and set the switches under **Settings → Privacy & protection** again, because the backup does not contain them. Uninstalling is needed because Android does not install an older version over a newer one.
+4. Never delete the tag, the release or its APK. The correction gets a new version number.
+
+Then make the correction:
 
 ```text
 1. git checkout master && git pull
 2. git checkout -b hotfix/<description>
 3. Fix the bug, update CHANGELOG.md [Unreleased]
 4. .\scripts\bump-version.ps1 patch
-5. git push -u origin HEAD                               # push branch, NOT tag
-6. Create PR: hotfix/<description> → master
-7. After merge:
+5. Test it on a phone, as in step 11 of the sequence above
+6. git push -u origin HEAD                               # push branch, NOT tag
+7. Create PR: hotfix/<description> → master
+8. After merge:
    git checkout master && git pull origin master
    git tag -d vX.Y.Z 2>$null                             # retag on master HEAD (idempotent)
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
    git push origin vX.Y.Z                                # push tag → builds the signed app
-8. Try the APK on one phone, then start the `publish` job in GitLab (see Phase 6)
+9. Do both phone checks of Phase 6, before and after starting the `publish` job
 ```
 
 ---

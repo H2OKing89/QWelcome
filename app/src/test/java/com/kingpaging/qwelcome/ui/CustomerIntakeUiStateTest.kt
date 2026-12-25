@@ -11,7 +11,7 @@ class CustomerIntakeUiStateTest {
     fun `all caps customer names are formatted for messages`() {
         val names =
             mapOf(
-                "QUENTIN KING" to "Quentin King",
+                "JORDAN EXAMPLE" to "Jordan Example",
                 "MARY-JANE WATSON" to "Mary-Jane Watson",
                 "JOHN O'NEIL" to "John O'Neil",
                 "SEÁN O’CONNOR" to "Seán O’Connor",

@@ -2,32 +2,55 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Never
+
+- **Write customer details to a new place:** name, phone, account number, network, password or the finished message in a file, setting, log line, crash report, notification or request to a server. The places that exist on purpose are the form and `SavedIntakeForm` (memory only), the message the technician sends, shares or copies, and the QR sign the technician saves, shares or prints.
+- **Use a real person, phone number or employer** in code, tests, screenshots or commit messages. Take Jordan Example, (502) 555-0123, Example-Home-5G and Example Fiber.
+- **Change the clipboard**, except when the technician taps Copy, or to remove the app's own message. Customer details are pasted from another app.
+- **Change the package ID** `com.kingpaging.qwelcome`, the signing key or the GitHub address in `UpdateChecker.kt`. Installed copies would get no more updates.
+- **Change or reuse a field number** in `user_preferences.proto`. Add removed numbers to `reserved`. Saved data depends on it.
+- **Weaken what hides customer details** without asking: the 10-minute limit, screen capture protection, the hidden card in the app switcher, `backup_rules.xml` and `data_extraction_rules.xml`.
+- **Add a permission, a network call or a library**, or raise `minSdk`, without asking.
+- **Push to `master`, push a `v*` tag or publish** without being asked.
+- **Commit anything from `docs/audit/`.** `master` is copied to a public GitHub page.
+
+## Before You Finish
+
+1. Run what the `android` job in GitLab runs. Both lines must pass. The lists of old exceptions (`app/detekt-baseline.xml`, `app/config/ktlint/baseline.xml`) may get shorter, never longer.
+
+   ```bash
+   ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:ktlintCheck :app:detekt :app:lintDebug
+   ./gradlew :app:compileDebugAndroidTestKotlin :app:assembleSmoke
+   ```
+
+2. GitLab does not run the device tests. After a change to a screen, to navigation or to saved data, run the matching class on a phone, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests).
+3. Write in the merge request on which phone the change was tried, or that nobody tried it, and whether customer details are now stored or logged anywhere new.
+
+## Guides
+
+| Guide | Read it before you |
+|-------|--------------------|
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | change the form, its time limit, navigation or storage, or add a feature |
+| [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) | change a screen or what the app says |
+| [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | run device tests, or look for the reason of a failed build |
+| [RELEASE_GUIDE](docs/RELEASE_GUIDE.md) | write the changelog, change the version, tag or publish |
+| [GITLAB_CI](docs/GITLAB_CI.md) | change the pipeline or renew a token |
+
 ## Build Commands
 
 ```bash
-# Debug APK
-./gradlew assembleDebug
+# Debug APK. It has its own ID, so it installs beside the real app
+./gradlew :app:assembleDebug
 
-# Release APK (requires signing config)
-./gradlew assembleRelease
+# Shrunk like the release, but signed for tests. Only GitLab builds a real release
+./gradlew :app:assembleSmoke
 
 # Unit tests
-./gradlew test
+./gradlew :app:testDebugUnitTest
 
 # Single test class
-./gradlew test --tests "com.kingpaging.qwelcome.util.PhoneUtilsTest"
-
-# Instrumentation tests (requires device/emulator)
-./gradlew connectedAndroidTest
-
-# Lint check
-./gradlew lintDebug
-
-# Clean build
-./gradlew clean assembleDebug
+./gradlew :app:testDebugUnitTest --tests "com.kingpaging.qwelcome.util.PhoneUtilsTest"
 ```
-
-**Note:** This project uses protobuf-gradle-plugin. Run `./gradlew clean` before major changes to `.proto` files.
 
 ## Architecture Overview
 
@@ -36,12 +59,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `MainActivity.kt` provides the shared `CustomerIntakeViewModel`, `SettingsViewModel`, and `TemplateSelectionViewModel` through `CompositionLocalProvider`:
 
 ```kotlin
-// Access in any composable:
+// Only in Route functions and in AppNavGraph. Screens get plain state and callbacks.
 val viewModel = LocalCustomerIntakeViewModel.current
 val navigator = LocalNavigator.current
 ```
 
-`TemplateListViewModel`, `TemplateEditorViewModel`, `ImportViewModel`, and `ExportViewModel` are destination-scoped in `AppNavGraph.kt` and passed directly to their routes. Template List keeps its state while the Editor is above it; after the library is removed or the process is recreated, persisted templates reload but transient filters start fresh. Import and Export intentionally start fresh when their destination is reopened or recreated after process loss. The intake form comes back for up to 10 minutes after the last activity, even if Android closed the app; add every new form field to `SavedIntakeForm`. All shared providers are defined in `di/CompositionLocals.kt`.
+`TemplateListViewModel`, `TemplateEditorViewModel`, `ImportViewModel`, and `ExportViewModel` are destination-scoped in `AppNavGraph.kt` and passed directly to their routes. Template List keeps its state while the Editor is above it; after the library is removed or the process is recreated, persisted templates reload but transient filters start fresh. Import and Export intentionally start fresh when their destination is reopened or recreated after process loss. The intake form is emptied 10 minutes after the last activity (30 while the QR code is open). Within the 10 minutes it also comes back when Android closed the app; add every new form field to `SavedIntakeForm`. All shared providers are defined in `di/CompositionLocals.kt`.
 
 ### Data Flow
 
@@ -70,9 +93,7 @@ val navigator = LocalNavigator.current
 
 ### Proto DataStore
 
-Data stored in `user_preferences.pb`. Migration from legacy Preferences DataStore is automatic (checks `MIGRATION_COMPLETED_KEY`).
-
-Proto definitions in `proto/src/main/proto/user_preferences.proto`.
+Data is stored in `user_preferences.pb`. Proto definitions are in `proto/src/main/proto/user_preferences.proto`.
 
 ### Phone Validation (NANP-Specific)
 
@@ -91,32 +112,27 @@ Rules: 10 or 11 digits (11 must start with '1'), area code & exchange start with
 
 ```kotlin
 // UI state
-private val _state = MutableStateFlow<UiState>()
-val state: StateFlow<UiState> = _state.asStateFlow()
+private val _uiState = MutableStateFlow(CustomerIntakeUiState())
+val uiState: StateFlow<CustomerIntakeUiState> = _uiState.asStateFlow()
 
 // One-shot events (Toasts)
-private val _events = MutableSharedFlow<UiEvent>()
-val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+private val _uiEvent = MutableSharedFlow<UiEvent>()
+val uiEvent: SharedFlow<UiEvent> = _uiEvent.asSharedFlow()
 ```
 
 Use `collectAsStateWithLifecycle()` in Compose.
 
-### Navigation State
+### Navigation
 
-Screen navigation uses enum with custom `Saver` (stable string keys) to survive enum renaming:
-
-```kotlin
-private val ScreenSaver = Saver<Screen, String>(
-    save = { it.key },
-    restore = { key -> Screen.entries.firstOrNull { it.key == key } ?: Screen.Main }
-)
-```
+Routes are serializable types in `navigation/Routes.kt`, wired in `AppNavGraph.kt`.
 
 ### Import/Export
 
 Two formats with versioned schema (`EXPORT_SCHEMA_VERSION`):
 - **TemplatePack** — Templates only (shareable)
-- **FullBackup** — Templates + tech profile + settings
+- **FullBackup** — Templates, tech profile and the active template. Privacy settings stay on the phone
+
+Files from every earlier version must still import.
 
 ## Theme System
 
@@ -125,25 +141,23 @@ Two formats with versioned schema (`EXPORT_SCHEMA_VERSION`):
 - Custom colors: `LocalCyberColors.current` (success, warning, etc.)
 - Dark mode check: `LocalDarkTheme.current`
 
-Custom components: `NeonPanel`, `NeonButton`, `NeonTextField`, `CyberpunkBackdrop` in `ui/components/`.
+Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBackdrop` in `ui/components/`.
 
 ## Testing
 
-```kotlin
-// Mock Navigator for tests
-class FakeNavigator : Navigator { ... }
+- Unit tests: `app/src/test`. Device tests: `app/src/androidTest`
+- Stand-ins such as `FakeNavigator` and `FakeSoundPlayer` are in the `testutil` folder of each, `FakeAppUpdater` for both in `app/src/sharedTest`
 
+```kotlin
 // Provide only shared dependencies in tests via CompositionLocal
 CompositionLocalProvider(LocalNavigator provides FakeNavigator()) { ... }
 ```
 
-Existing tests cover `PhoneUtils`, `WifiQrGenerator`, `MessageTemplate`.
-
 ## Package Naming
 
 - Use `import_pkg` (not `import` — reserved keyword)
-- ViewModels: `viewmodel/feature/XxxViewModel.kt`
-- Screens: `ui/feature/XxxScreen.kt`
+- One folder per feature: `viewmodel/settings/SettingsViewModel.kt`, `ui/settings/SettingsRoute.kt`, `ui/settings/SettingsScreen.kt`
+- The intake form sits directly in `viewmodel/` and `ui/`
 
 ## Text Input (Template Editor)
 
@@ -156,12 +170,12 @@ Existing tests cover `PhoneUtils`, `WifiQrGenerator`, `MessageTemplate`.
 
 - Single source of truth: `version.properties` at project root (`VERSION_NAME`, `VERSION_CODE`)
 - `app/build.gradle.kts` reads from this file — never hardcode versions in build files
-- To release: add entries under `[Unreleased]` in `CHANGELOG.md`, then run `scripts/bump-version.sh <major|minor|patch>`
+- To release: add entries under `[Unreleased]` in `CHANGELOG.md`, only for what a user can notice, then run `scripts/bump-version.sh <major|minor|patch>`
 - The script updates the properties file, rewrites the changelog, commits, and creates a git tag
 - Pushing a `vX.Y.Z` tag to GitLab runs the `release` job (`scripts/release.sh`), which builds and signs the app. The `publish` job then waits for a click and publishes it with the changelog as a GitHub release, where installed apps look for updates
 
 ## SDK Requirements
 
 - **minSdk:** 26 (Android 8.0)
-- **targetSdk:** 36
-- **Java:** 11
+- **targetSdk:** 36, **compileSdk:** 37
+- **Java:** 11 is only the bytecode level. Gradle itself needs JDK 17 or newer
