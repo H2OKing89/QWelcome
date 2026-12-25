@@ -11,7 +11,7 @@
     <string name="settings_updates_queued_description">Waiting for the download to start.</string>
     <string name="settings_updates_come_back_hint">Come back here to install. You will not get a message when it is done.</string>
     <string name="settings_updates_verifying_description">Checking the downloaded update before installation.</string>
-    <string name="settings_updates_ready_description">The download is complete. Android will guide you through installation.</string>
+    <string name="settings_updates_ready_description">Version %1$s is ready. Installing closes the app and clears the customer on the form.</string>
     <string name="settings_updates_permission_title">Allow installation</string>
     <string name="settings_updates_installing_description">Finish installing in the Android installer.</string>
     <string name="settings_updates_error_title">Update needs attention</string>

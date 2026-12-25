@@ -222,7 +222,8 @@ private fun updateStatusDescription(state: UpdateState): String =
         is UpdateState.DownloadQueued -> stringResource(R.string.settings_updates_queued_description)
         is UpdateState.Downloading -> downloadingStatusText(state)
         is UpdateState.Verifying -> stringResource(R.string.settings_updates_verifying_description)
-        is UpdateState.ReadyToInstall -> stringResource(R.string.settings_updates_ready_description)
+        is UpdateState.ReadyToInstall ->
+            stringResource(R.string.settings_updates_ready_description, state.download.update.latestVersion)
         is UpdateState.PermissionRequired -> stringResource(R.string.status_permission_required)
         is UpdateState.Installing -> stringResource(R.string.settings_updates_installing_description)
         is UpdateState.Error -> state.message
