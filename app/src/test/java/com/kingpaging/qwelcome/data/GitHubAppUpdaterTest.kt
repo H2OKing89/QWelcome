@@ -2,7 +2,9 @@ package com.kingpaging.qwelcome.data
 
 import android.app.DownloadManager
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.pm.Signature
 import android.database.Cursor
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.mockk.every
@@ -67,6 +69,50 @@ class GitHubAppUpdaterTest {
         assertTrue(updater.packageNameMatches("com.kingpaging.qwelcome", "com.kingpaging.qwelcome"))
         assertFalse(updater.packageNameMatches("com.kingpaging.qwelcome", "com.example.other"))
     }
+
+    @Test
+    fun `genuine update is accepted and kept`() =
+        runTest {
+            val apk = downloadedApk()
+
+            val result = verifyApk(apk)
+
+            assertEquals(VerificationResult.Success(apk.absolutePath), result)
+            assertTrue(apk.exists())
+        }
+
+    @Test
+    fun `update with another checksum is refused and deleted`() =
+        runTest {
+            val apk = downloadedApk()
+
+            val result = verifyApk(apk, expectedSha256 = "0".repeat(64))
+
+            assertTrue(result is VerificationResult.Failed)
+            assertFalse(apk.exists())
+        }
+
+    @Test
+    fun `another app is refused and deleted`() =
+        runTest {
+            val apk = downloadedApk()
+
+            val result = verifyApk(apk, apkPackageName = "com.example.other")
+
+            assertTrue(result is VerificationResult.Failed)
+            assertFalse(apk.exists())
+        }
+
+    @Test
+    fun `update signed with another key is refused and deleted`() =
+        runTest {
+            val apk = downloadedApk()
+
+            val result = verifyApk(apk, apkKey = signature(2))
+
+            assertTrue(result is VerificationResult.Failed)
+            assertFalse(apk.exists())
+        }
 
     @Test
     fun `enqueueDownload returns Started with download id`() =
@@ -372,31 +418,74 @@ class GitHubAppUpdaterTest {
             setLastModified(1L)
         }
 
-    private fun updateMetadata() =
-        UpdateCheckResult.UpdateAvailable(
-            latestVersion = "3.0.0",
-            downloadUrl = "https://github.com/H2OKing89/QWelcome/releases/download/v3.0.0/QWelcome.apk",
-            releaseNotes = "notes",
-            assetName = "QWelcome.apk",
-            assetSizeBytes = 1000L,
-            sha256Hex = "a".repeat(64),
+    private fun downloadedApk(): File = tempFolder.newFile("update.apk").apply { writeText("made-up update") }
+
+    /** Checks [apk] as an update for this app, which is installed with key 1. */
+    @Suppress("DEPRECATION")
+    private suspend fun verifyApk(
+        apk: File,
+        expectedSha256: String? = null,
+        apkPackageName: String = PACKAGE_NAME,
+        apkKey: Signature = signature(1),
+    ): VerificationResult {
+        val packageManager = mockk<PackageManager>()
+        every { packageManager.getPackageInfo(PACKAGE_NAME, any<Int>()) } returns
+            packageInfo(PACKAGE_NAME, signature(1))
+        every { packageManager.getPackageArchiveInfo(apk.absolutePath, any<Int>()) } returns
+            packageInfo(apkPackageName, apkKey)
+        val updater = createUpdater(packageManager = packageManager)
+
+        return updater.verifyDownloadedApk(
+            apk.absolutePath,
+            updateMetadata(sha256Hex = expectedSha256 ?: updater.computeSha256(apk)),
         )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun packageInfo(
+        name: String,
+        key: Signature,
+    ) = PackageInfo().apply {
+        packageName = name
+        signatures = arrayOf(key)
+    }
+
+    private fun signature(key: Int): Signature =
+        mockk {
+            every { toByteArray() } returns byteArrayOf(key.toByte())
+        }
+
+    private fun updateMetadata(
+        downloadUrl: String = "https://github.com/H2OKing89/QWelcome/releases/download/v3.0.0/QWelcome.apk",
+        sha256Hex: String = "a".repeat(64),
+    ) = UpdateCheckResult.UpdateAvailable(
+        latestVersion = "3.0.0",
+        downloadUrl = downloadUrl,
+        releaseNotes = "notes",
+        assetName = "QWelcome.apk",
+        assetSizeBytes = 1000L,
+        sha256Hex = sha256Hex,
+    )
 
     private fun createUpdater(
         downloadManager: DownloadManager? = null,
         externalFilesDir: File? = tempFolder.root,
         pendingDownloadStore: UpdateDownloadStore = MemoryUpdateDownloadStore(),
+        packageManager: PackageManager = mockk(relaxed = true),
     ): GitHubAppUpdater {
         val context = mockk<Context>()
-        val packageManager = mockk<PackageManager>(relaxed = true)
         val dm = downloadManager ?: mockk<DownloadManager>(relaxed = true)
 
         every { context.applicationContext } returns context
         every { context.packageManager } returns packageManager
-        every { context.packageName } returns "com.kingpaging.qwelcome"
+        every { context.packageName } returns PACKAGE_NAME
         every { context.getSystemService(Context.DOWNLOAD_SERVICE) } returns dm
         every { context.getExternalFilesDir(any()) } returns externalFilesDir
 
         return GitHubAppUpdater(context, pendingDownloadStore)
+    }
+
+    private companion object {
+        const val PACKAGE_NAME = "com.kingpaging.qwelcome"
     }
 }

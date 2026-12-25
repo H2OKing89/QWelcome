@@ -426,6 +426,18 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `update that fails the check is never offered for installation`() =
+        runTest {
+            prepareDownloadedUpdate(VerificationResult.Failed("check failed"))
+
+            assertEquals(UpdateState.Error("check failed"), vm.updateState.value)
+            vm.retryInstallAfterPermission()
+            advanceUntilIdle()
+            assertEquals(0, fakeAppUpdater.createInstallIntentCallCount)
+            assertEquals(42L, fakeAppUpdater.lastForgottenDownloadId)
+        }
+
+    @Test
     fun `restoration reconnects to completed download and verifies again`() =
         runTest {
             val update = availableUpdate()
@@ -517,11 +529,13 @@ class SettingsViewModelTest {
 
     private fun viewModel(appUpdater: AppUpdater) = SettingsViewModel(mockStore, fakeResourceProvider, appUpdater)
 
-    private fun TestScope.prepareDownloadedUpdate() {
+    private fun TestScope.prepareDownloadedUpdate(
+        checkResult: VerificationResult = VerificationResult.Success("/tmp/app.apk"),
+    ) {
         fakeAppUpdater.checkForUpdateResult = availableUpdate()
         fakeAppUpdater.enqueueResult = DownloadEnqueueResult.Started(42L, "/tmp/app.apk")
         fakeAppUpdater.downloadStatusQueue.add(DownloadStatus.Succeeded("/tmp/app.apk"))
-        fakeAppUpdater.verificationResult = VerificationResult.Success("/tmp/app.apk")
+        fakeAppUpdater.verificationResult = checkResult
         vm.checkForUpdate()
         advanceUntilIdle()
         vm.startUpdateDownload()

@@ -283,21 +283,23 @@ class GitHubAppUpdater internal constructor(
         return digest.digest().toHexLowercase()
     }
 
+    /**
+     * The old flag has to stay beside the new one: Android 9, 10 and the first builds of 13 read the
+     * certificates of a file only for GET_SIGNATURES. Without it signingInfo is null there, and the
+     * genuine update is refused like a foreign one.
+     */
     @Suppress("DEPRECATION")
     private fun getPackageArchiveInfo(apkPath: String): PackageInfo? {
         val pm = appContext.packageManager
+        val flags =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+            } else {
+                PackageManager.GET_SIGNATURES
+            }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageArchiveInfo(
-                apkPath,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()),
-            )
+            pm.getPackageArchiveInfo(apkPath, PackageManager.PackageInfoFlags.of(flags.toLong()))
         } else {
-            val flags =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    PackageManager.GET_SIGNING_CERTIFICATES
-                } else {
-                    PackageManager.GET_SIGNATURES
-                }
             pm.getPackageArchiveInfo(apkPath, flags)
         }
     }
