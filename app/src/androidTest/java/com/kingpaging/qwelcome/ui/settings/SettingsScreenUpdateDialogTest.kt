@@ -1,6 +1,9 @@
 package com.kingpaging.qwelcome.ui.settings
 
+import android.app.Activity
+import android.app.Instrumentation.ActivityResult
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +30,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intended
+import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.PendingUpdateDownload
@@ -43,6 +51,7 @@ import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
+import org.hamcrest.CoreMatchers.allOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -142,7 +151,7 @@ class SettingsScreenUpdateDialogTest {
                     onRetryInstall = {},
                     onOpenInstallSettings = {},
                     onCheckForUpdate = {},
-                    onOpenProjectPage = {},
+                    onOpenReleasePage = {},
                 )
             }
         }
@@ -202,7 +211,7 @@ class SettingsScreenUpdateDialogTest {
             .assertIsDisplayed()
             .assertIsNotEnabled()
         composeRule
-            .onNodeWithText(appContext.getString(R.string.action_view_github))
+            .onNodeWithText(appContext.getString(R.string.action_open_release_page))
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -229,6 +238,33 @@ class SettingsScreenUpdateDialogTest {
             .onNodeWithText(
                 "Version 9.9.9 is ready. Installing closes the app and clears the customer on the form.",
             ).assertIsDisplayed()
+    }
+
+    @Test
+    fun releasePageButton_opensTheLatestRelease() {
+        Intents.init()
+        try {
+            intending(hasAction(Intent.ACTION_VIEW)).respondWith(ActivityResult(Activity.RESULT_OK, null))
+            setScreenContent()
+
+            composeRule
+                .onNodeWithText(appContext.getString(R.string.settings_updates_title))
+                .performScrollTo()
+                .performClick()
+            composeRule
+                .onNodeWithText(appContext.getString(R.string.action_open_release_page))
+                .performScrollTo()
+                .performClick()
+
+            intended(
+                allOf(
+                    hasAction(Intent.ACTION_VIEW),
+                    hasData("https://github.com/H2OKing89/QWelcome/releases/latest"),
+                ),
+            )
+        } finally {
+            Intents.release()
+        }
     }
 
     private fun setScreenContent() {

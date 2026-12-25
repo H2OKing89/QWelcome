@@ -109,9 +109,9 @@ fun SettingsRoute(
             )
         },
         onCheckForUpdate = viewModel::checkForUpdate,
-        onOpenProjectPage = {
+        onOpenReleasePage = {
             val intent =
-                Intent(Intent.ACTION_VIEW, PROJECT_URI.toUri())
+                Intent(Intent.ACTION_VIEW, LATEST_RELEASE_URI.toUri())
                     .addCategory(Intent.CATEGORY_BROWSABLE)
             launchIntent(context, intent, noBrowserMessage)
         },
@@ -137,4 +137,4 @@ private fun showToast(
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private const val PROJECT_URI = "https://github.com/H2OKing89/QWelcome"
+private const val LATEST_RELEASE_URI = "https://github.com/H2OKing89/QWelcome/releases/latest"

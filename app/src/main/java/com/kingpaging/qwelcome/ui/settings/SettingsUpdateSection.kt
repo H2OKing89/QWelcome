@@ -47,7 +47,7 @@ internal data class UpdateDownloadActions(
 
 internal data class UpdateNavigationActions(
     val onCheckForUpdate: () -> Unit,
-    val onOpenProjectPage: () -> Unit,
+    val onOpenReleasePage: () -> Unit,
 )
 
 internal const val SETTINGS_UPDATE_PROGRESS_TAG = "settings_update_progress"
@@ -82,7 +82,7 @@ internal fun SettingsUpdateSection(
         UpdateCheckForUpdateAction(updateState, navigationActions.onCheckForUpdate)
     }
 
-    ProjectPageAction(navigationActions.onOpenProjectPage)
+    ReleasePageAction(navigationActions.onOpenReleasePage)
 }
 
 @Composable

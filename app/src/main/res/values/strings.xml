@@ -315,8 +315,7 @@
     <string name="content_desc_check_updates">Check for updates</string>
     <string name="status_checking_updates">Checking&#8230;</string>
     <string name="action_check_updates">Check for Updates</string>
-    <string name="content_desc_view_github">View on GitHub</string>
-    <string name="action_view_github">View on GitHub</string>
+    <string name="action_open_release_page">Release notes and download</string>
     <string name="error_update_install_unavailable">Android installer is unavailable on this device</string>
     <string name="toast_settings_unavailable">Unable to open system settings</string>
 

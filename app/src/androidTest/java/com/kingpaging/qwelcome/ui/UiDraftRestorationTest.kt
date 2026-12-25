@@ -55,7 +55,7 @@ class UiDraftRestorationTest {
                     onRetryInstall = {},
                     onOpenInstallSettings = {},
                     onCheckForUpdate = {},
-                    onOpenProjectPage = {},
+                    onOpenReleasePage = {},
                 )
             }
         }

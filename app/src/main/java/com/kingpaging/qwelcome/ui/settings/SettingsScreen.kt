@@ -55,7 +55,7 @@ fun SettingsScreen(
     onRetryInstall: () -> Unit,
     onOpenInstallSettings: () -> Unit,
     onCheckForUpdate: () -> Unit,
-    onOpenProjectPage: () -> Unit,
+    onOpenReleasePage: () -> Unit,
 ) {
     var section by rememberSaveable { mutableStateOf(SettingsSection.OVERVIEW) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
@@ -200,7 +200,7 @@ fun SettingsScreen(
                                 navigationActions =
                                     UpdateNavigationActions(
                                         onCheckForUpdate = onCheckForUpdate,
-                                        onOpenProjectPage = onOpenProjectPage,
+                                        onOpenReleasePage = onOpenReleasePage,
                                     ),
                             )
                     }
