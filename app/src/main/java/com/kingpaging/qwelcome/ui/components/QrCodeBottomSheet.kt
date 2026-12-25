@@ -3,29 +3,26 @@
 package com.kingpaging.qwelcome.ui.components
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
@@ -35,11 +32,17 @@ import com.kingpaging.qwelcome.data.wifiQrArtworkLabels
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val ARTWORK_PREVIEW_WIDTH = 1280
+
+// Time enough to aim a camera. After that, a phone left on a table must be able to lock itself.
+private const val SCREEN_ON_MILLIS = 5 * 60 * 1000L
 
 @Composable
 fun QrCodeBottomSheet(
@@ -53,7 +56,6 @@ fun QrCodeBottomSheet(
     val context = LocalContext.current
     val imageService = remember(context) { QrCodeImageService(context) }
     val scope = rememberCoroutineScope()
-    var showSaveWarning by rememberSaveable { mutableStateOf(false) }
     val request =
         remember(ssid, password, isOpenNetwork, securityType, isHiddenNetwork) {
             WifiQrImageRequest(ssid, password, isOpenNetwork, securityType, isHiddenNetwork)
@@ -81,61 +83,25 @@ fun QrCodeBottomSheet(
             QrCodeActionController(context, imageService, scope)
         }
     val saveQrCode: () -> Unit = { actionController.save(request) }
+    // Android answers a second question with no at once, while the first one is still on the screen.
+    var askingForStorage by remember { mutableStateOf(false) }
     val storagePermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            askingForStorage = false
             if (granted) {
                 saveQrCode()
             } else {
-                Toast.makeText(context, R.string.toast_permission_denied, Toast.LENGTH_SHORT).show()
+                showMessage(context, R.string.toast_permission_denied)
             }
         }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    if (showSaveWarning) {
-        AlertDialog(
-            onDismissRequest = { showSaveWarning = false },
-            modifier = Modifier.imePadding(),
-            properties = DialogProperties(decorFitsSystemWindows = false),
-            title = { Text(stringResource(R.string.title_save_qr_warning)) },
-            text = { Text(stringResource(R.string.strings_qr_artwork_save_warning)) },
-            confirmButton = {
-                NeonButton(
-                    onClick = {
-                        showSaveWarning = false
-                        if (
-                            Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
-                            PackageManager.PERMISSION_GRANTED
-                        ) {
-                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        } else {
-                            saveQrCode()
-                        }
-                    },
-                    style = NeonButtonStyle.PRIMARY,
-                ) { Text(stringResource(R.string.action_save_anyway)) }
-            },
-            dismissButton = {
-                NeonButton(
-                    onClick = { showSaveWarning = false },
-                    style = NeonButtonStyle.TERTIARY,
-                ) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
+    val keepScreenOn = keepScreenOnWhileScanning()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = {
-            Surface(
-                modifier = Modifier.padding(vertical = 12.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                shape = RoundedCornerShape(2.dp),
-            ) { Box(Modifier.size(width = 32.dp, height = 4.dp)) }
-        },
     ) {
         QrCodeScrollableContent(
             qrPainter = preview.painter,
@@ -146,18 +112,48 @@ fun QrCodeBottomSheet(
             isPrinting = actionController.isPrinting,
             actions =
                 QrCodeSheetActions(
-                    onRequestSave = {
-                        if (!actionController.isBusy) showSaveWarning = true
+                    onSave = {
+                        if (
+                            Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            if (!askingForStorage) {
+                                askingForStorage = true
+                                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            }
+                        } else {
+                            saveQrCode()
+                        }
                     },
                     onPrint = { actionController.print(request) },
                     onShare = { actionController.share(request) },
                 ),
+            modifier = if (keepScreenOn) Modifier.keepScreenOn() else Modifier,
         )
     }
 }
 
-/** Serializes image/print actions while keeping their busy state independent of sheet composition. */
-private class QrCodeActionController(
+/**
+ * True for [SCREEN_ON_MILLIS] after the code was opened. Turning the phone does not start the time again.
+ * The end is retained, not saved: if Android closed the app meanwhile, the next sheet would still get
+ * the old end.
+ */
+@Composable
+private fun keepScreenOnWhileScanning(): Boolean {
+    val endsAt = retain { SystemClock.elapsedRealtime() + SCREEN_ON_MILLIS }
+    val keepScreenOn by produceState(initialValue = SystemClock.elapsedRealtime() < endsAt) {
+        delay(endsAt - SystemClock.elapsedRealtime())
+        value = false
+    }
+    return keepScreenOn
+}
+
+/**
+ * Does one thing at a time with the sign. A save outlives the sheet: once started it is finished and
+ * reported, even when the sheet was closed or the phone was turned meanwhile.
+ */
+internal class QrCodeActionController(
     private val context: Context,
     private val imageService: QrCodeImageService,
     private val scope: CoroutineScope,
@@ -174,11 +170,14 @@ private class QrCodeActionController(
     fun save(request: WifiQrImageRequest) {
         if (isBusy) return
         isSaving = true
-        scope.launch {
+        // Undispatched, so that closing the sheet in the same moment cannot stop the save from starting.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                runQrAction(context, R.string.toast_qr_save_failed) {
-                    imageService.saveToGallery(request)
-                    Toast.makeText(context, R.string.toast_qr_saved, Toast.LENGTH_SHORT).show()
+                withContext(NonCancellable) {
+                    runQrAction(context, R.string.toast_qr_save_failed) {
+                        imageService.saveToGallery(request)
+                        showMessage(context, R.string.toast_qr_saved)
+                    }
                 }
             } finally {
                 isSaving = false
@@ -269,6 +268,8 @@ private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPrev
     return preview
 }
 
+// The gallery, the print service and other apps can pass on any error. None of them may close the app.
+@Suppress("TooGenericExceptionCaught")
 private suspend fun runQrAction(
     context: Context,
     messageRes: Int,
@@ -278,29 +279,14 @@ private suspend fun runQrAction(
         action()
     } catch (exception: CancellationException) {
         throw exception
-    } catch (exception: java.io.IOException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: SecurityException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: IllegalArgumentException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: IllegalStateException) {
-        showQrFailure(context, exception, messageRes)
-    } catch (exception: ActivityNotFoundException) {
-        showQrFailure(context, exception, messageRes)
+    } catch (exception: Exception) {
+        Log.e("QrCodeBottomSheet", "QR image action failed", exception)
+        showMessage(context, if (exception is SecurityException) R.string.toast_permission_denied else messageRes)
     }
 }
 
-private fun showQrFailure(
+/** Uses the app itself, because the screen may be gone by now. */
+private fun showMessage(
     context: Context,
-    exception: Exception,
     messageRes: Int,
-) {
-    Log.e("QrCodeBottomSheet", "QR image action failed", exception)
-    when (exception) {
-        is SecurityException -> Toast.makeText(context, R.string.toast_permission_denied, Toast.LENGTH_SHORT).show()
-        is ActivityNotFoundException ->
-            Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
-        else -> Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
-    }
-}
+) = Toast.makeText(context.applicationContext, messageRes, Toast.LENGTH_SHORT).show()

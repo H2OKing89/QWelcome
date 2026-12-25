@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -53,7 +54,7 @@ class QrCodeSheetContentTest {
                         isSharing = false,
                         actions =
                             QrCodeSheetActions(
-                                onRequestSave = { saveRequested.set(true) },
+                                onSave = { saveRequested.set(true) },
                                 onShare = {},
                             ),
                     )
@@ -84,7 +85,7 @@ class QrCodeSheetContentTest {
                         isSharing = false,
                         actions =
                             QrCodeSheetActions(
-                                onRequestSave = { saveRequested.set(true) },
+                                onSave = { saveRequested.set(true) },
                                 onShare = {},
                                 onPrint = { printRequested.set(true) },
                             ),
@@ -156,7 +157,7 @@ class QrCodeSheetContentTest {
                         isSharing = false,
                         actions =
                             QrCodeSheetActions(
-                                onRequestSave = {},
+                                onSave = {},
                                 onShare = {},
                             ),
                     )
@@ -175,6 +176,34 @@ class QrCodeSheetContentTest {
                 ),
             ).assertIsDisplayed()
         composeRule.onNodeWithText("********").assertDoesNotExist()
+    }
+
+    @Test
+    fun protectedNetwork_warnsAboutThePasswordAboveTheButtons() {
+        composeRule.setContent {
+            CyberpunkTheme {
+                QrCodeScrollableContent(
+                    qrPainter = ColorPainter(Color.White),
+                    network =
+                        QrCodeNetworkDetails(
+                            ssid = "Example-Home-5G",
+                            isOpenNetwork = false,
+                            securityType = WifiQrGenerator.DEFAULT_SECURITY_TYPE,
+                            password = "fiber-demo-2026",
+                        ),
+                    isSaving = false,
+                    isSharing = false,
+                    actions = QrCodeSheetActions({}, {}),
+                )
+            }
+        }
+
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val note = composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note))
+        val save = composeRule.onNodeWithText(context.getString(R.string.action_save))
+        note.assertIsDisplayed()
+        // A screen reader goes from top to bottom, so it reads the note first as well.
+        assertTrue(note.getBoundsInRoot().bottom <= save.getBoundsInRoot().top)
     }
 
     @Test
@@ -271,5 +300,6 @@ class QrCodeSheetContentTest {
             ).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.security_off)).assertIsDisplayed()
         composeRule.onNodeWithText("********").assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.strings_qr_artwork_password_note)).assertDoesNotExist()
     }
 }
