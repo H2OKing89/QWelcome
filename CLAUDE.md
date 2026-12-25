@@ -158,7 +158,7 @@ Existing tests cover `PhoneUtils`, `WifiQrGenerator`, `MessageTemplate`.
 - `app/build.gradle.kts` reads from this file — never hardcode versions in build files
 - To release: add entries under `[Unreleased]` in `CHANGELOG.md`, then run `scripts/bump-version.sh <major|minor|patch>`
 - The script updates the properties file, rewrites the changelog, commits, and creates a git tag
-- Pushing a `v*` tag triggers the GitHub Actions release workflow which extracts the changelog into the release body
+- Pushing a `vX.Y.Z` tag to GitLab runs the `release` job (`scripts/release.sh`), which builds and signs the app. The `publish` job then waits for a click and publishes it with the changelog as a GitHub release, where installed apps look for updates
 
 ## SDK Requirements
 

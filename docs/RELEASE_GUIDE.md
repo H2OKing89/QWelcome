@@ -12,7 +12,7 @@
 | **No direct commits to `master`/`main`** | The pre-commit hook (`scripts/git-hooks/pre-commit`) rejects them. All work goes through feature/release branches + PR. |
 | **Single version source** | `version.properties` at repo root (`VERSION_NAME`, `VERSION_CODE`). Never edit `app/build.gradle.kts` version values. |
 | **Changelog before release** | `CHANGELOG.md` must have real entries under `## [Unreleased]` before bumping. The bump script validates this. |
-| **Annotated tags only** | Tags are `vX.Y.Z` (e.g., `v2.4.0`). Pushing a `v*` tag triggers the GitHub Actions release workflow (`on: push: tags: ["v*"]`). |
+| **Annotated tags only** | Tags are `vX.Y.Z` (e.g., `v2.4.0`). Pushing the tag to GitLab builds the signed app. It is published with a click on the `publish` job. |
 | **Tag after merge** | The release tag must always point at a commit reachable from `master`. After merging the release PR, **delete the local tag and recreate it on `master` HEAD** before pushing. This guarantees the tag is correct regardless of merge method (merge commit, squash, or rebase). |
 
 ---
@@ -181,7 +181,7 @@ git diff master..HEAD --name-only
 # (the bump script already moved [Unreleased] to [X.Y.Z] - date)
 ```
 
-**Step 2 — Create the PR** from `release/vX.Y.Z` → `master` using the GitHub API or MCP tools:
+**Step 2 — Create the PR** from `release/vX.Y.Z` → `master` using the GitLab API or MCP tools:
 
 | Field | Value |
 | ------- | ------- |
@@ -252,25 +252,51 @@ git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-> **Why retag?** If the PR was squash-merged or rebased, GitHub creates new commit(s) on `master`.
+> **Why retag?** If the PR was squash-merged or rebased, GitLab creates new commit(s) on `master`.
 > The original tag from the release branch would point at a commit that no longer exists in `master`'s
 > history. Retagging guarantees the release is built from the code that actually shipped.
-> Pushing the `vX.Y.Z` tag triggers `.github/workflows/release.yml` which:
+> Pushing the `vX.Y.Z` tag to GitLab runs the usual checks and then the `release` job (`scripts/release.sh`), which:
 >
-> - Verifies the tag version matches `VERSION_NAME` and the changelog has a non-empty entry for that version
-> - Runs unit tests, Ktlint, Detekt, and debug lint before release signing
-> - Builds a signed release APK
-> - Extracts the changelog for this version
-> - Creates a GitHub Release named `Hello by QKing vX.Y.Z`
-> - Attaches `Hello-by-QKing-vX.Y.Z.apk` as a downloadable asset
-> - Populates the release body with changelog + install instructions
+> - Checks that the tag is on `master`, matches `VERSION_NAME`, and has a changelog entry
+> - Builds the signed APK, and stops if it is not signed with the key of all earlier releases
+> - Keeps it as an artifact of the job. Nobody has it yet
+
+**Try it on one phone.** Download the APK from the `release` job and install it over the version the crew has now, with
+`adb install -r Hello-by-QKing-vX.Y.Z.apk`. Check that the profile and the templates are still there.
+
+**Then publish it** with the play button of the `publish` job, which:
+
+- Waits until GitLab has copied the tag to GitHub
+- Creates the GitHub release `Hello by QKing vX.Y.Z` with the changelog and `Hello-by-QKing-vX.Y.Z.apk`, first as a
+  draft, so phones never find a release without the app
+
+Installed apps look for updates on GitHub, so the release has to be there and not on GitLab. A failed job can be run
+again: it replaces any draft for the same tag, so do not keep notes in one. It never replaces a published version, and it
+refuses a version older than the latest one.
 
 ### Phase 7 — Verify
 
 - [ ] GitHub Release page exists at `https://github.com/H2OKing89/QWelcome/releases/tag/vX.Y.Z`
 - [ ] APK is attached and downloadable
 - [ ] Release body contains correct changelog
-- [ ] CI workflow completed successfully
+- [ ] The GitLab jobs `release` and `publish` completed successfully
+
+---
+
+## Release Secrets
+
+Set these in GitLab under **Settings → CI/CD → Variables**, each with the environment scope `release`, **Protected** and
+**Masked and hidden**. The tag pattern `v*` has to be a protected tag, otherwise the job does not receive them.
+
+| Variable | Value |
+| ---------- | ------- |
+| `KEYSTORE_BASE64` | The release keystore: `base64 -w0 qwelcome-release.keystore` |
+| `KEYSTORE_PASSWORD` | Password of the keystore |
+| `KEY_PASSWORD` | Password of the key `qwelcome` in it |
+| `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
+| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Note when it expires |
+
+Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
 
 ---
 
@@ -299,7 +325,7 @@ For an AI agent performing a release, here is the exact sequence of operations.
     c. git push -u origin HEAD
     d. Create PR → master via API/MCP tools
     e. Wait for CI green + approval
-    f. Merge the PR on GitHub
+    f. Merge the merge request on GitLab
 0b. git checkout master && git pull origin master
     # Confirm all expected commits are present: git log --oneline -10
 # ─────────────────────────────────────────────────────────────────────────────
@@ -322,12 +348,13 @@ For an AI agent performing a release, here is the exact sequence of operations.
     - Title: "release: vX.Y.Z"
     - Body: auto-generated summary, changelog, file list, checked boxes
 14. (Wait for PR approval & CI green)
-15. Merge the PR on GitHub (any merge method is safe)
+15. Merge the merge request on GitLab (any merge method is safe)
 16. git checkout master && git pull origin master
 17. git tag -d vX.Y.Z 2>$null                             # delete old tag (idempotent)
 18. git tag -a vX.Y.Z -m "Release vX.Y.Z"                 # retag on master HEAD
-19. git push origin vX.Y.Z                                 # push tag → triggers release
-20. Verify GitHub Release page
+19. git push origin vX.Y.Z                                 # push tag → builds the signed app
+20. Try the APK from the `release` job on one phone, over the version in use
+21. Start the `publish` job in GitLab and verify the GitHub Release page
 ```
 
 ---
@@ -347,7 +374,8 @@ For critical bugs on the current release:
    git checkout master && git pull origin master
    git tag -d vX.Y.Z 2>$null                             # retag on master HEAD (idempotent)
    git tag -a vX.Y.Z -m "Release vX.Y.Z"
-   git push origin vX.Y.Z                                # push tag → triggers release
+   git push origin vX.Y.Z                                # push tag → builds the signed app
+8. Try the APK on one phone, then start the `publish` job in GitLab (see Phase 6)
 ```
 
 ---
@@ -361,7 +389,7 @@ For critical bugs on the current release:
 | `scripts/bump-version.ps1` | Windows release script (PowerShell) |
 | `scripts/bump-version.sh` | Linux/Mac release script (Bash) |
 | `scripts/git-hooks/pre-commit` | Blocks direct commits to `master`/`main` |
-| `.github/workflows/release.yml` | GitHub Actions: builds signed APK + creates GitHub Release on `v*` tag push |
+| `scripts/release.sh`, jobs `release` and `publish` in `.gitlab-ci.yml` | Builds the signed APK for a `vX.Y.Z` tag and publishes the GitHub release |
 | `.github/workflows/android.yml` | GitHub Actions: CI build + lint + tests on push/PR to master |
 
 ---
@@ -374,11 +402,11 @@ For critical bugs on the current release:
 | `No content under [Unreleased]` | Bump script validation failed | Add changelog entries before running the bump script, or use `-Force` (not recommended). |
 | GitHub Release has no changelog | Tag pushed before changelog was written | Always write changelog → bump → merge PR → then push tag. |
 | Tag already exists | Re-running bump for same version | Delete the local tag (`git tag -d vX.Y.Z`) and let the script recreate it. |
-| Tag accidentally pushed to remote | Someone ran `git push --follow-tags` or pushed the tag early | Delete remote then local: `git push --delete origin vX.Y.Z` then `git tag -d vX.Y.Z`, then retag on the correct commit and push again. |
-| CI fails on release | Missing secrets (keystore, passwords) | Ensure `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD` are set in repo secrets. |
+| Tag accidentally pushed to remote | The tag was pushed too early, or the `release` job failed because of the tagged commit | In this order: make sure no `publish` job of this tag is running, and do not start one. If the commit was the cause, fix it on `master` first. Delete the tag in GitLab under **Code → Tags** (a protected tag cannot be deleted with `git push`). Delete it on GitHub too if it is there and has no published release. Then `git tag -d vX.Y.Z`, retag on `master` and push. GitLab never moves or deletes a tag on GitHub by itself. |
+| The `release` job says CI/CD variables are missing | A variable is not set, or the tag is not protected | See [Release Secrets](#release-secrets). |
 | Tag points to wrong commit after amend | Amended the release commit after tagging | Delete tag (`git tag -d vX.Y.Z`), amend, re-tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). |
 | Tag points to wrong commit after squash/rebase merge | Tag was created on the release branch; squash/rebase creates new commits on `master` | Always retag on `master` after merge: `git tag -d vX.Y.Z && git tag -a vX.Y.Z -m "Release vX.Y.Z"` then push. |
-| Tag pushed prematurely with `--follow-tags` | `git push --follow-tags` pushes annotated tags reachable from pushed commits | Always use `git push -u origin HEAD` (no `--follow-tags`) when pushing the branch. Recovery: `git push --delete origin vX.Y.Z` to remove the remote tag, then retag after merge. |
+| Tag pushed prematurely with `--follow-tags` | `git push --follow-tags` pushes annotated tags reachable from pushed commits | Always use `git push -u origin HEAD` (no `--follow-tags`) when pushing the branch. Recovery: see "Tag accidentally pushed to remote". |
 | Feature PR not merged before release | Started release branch from stale master | Always merge all feature PRs into master and `git pull` **before** creating the release branch. |
 
 ---

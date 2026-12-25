@@ -55,14 +55,7 @@ gradlew.bat assembleDebug
 
 The repository includes a non-production Firebase configuration for debug builds. A **local** release build requires your own `app/google-services.json` in addition to release signing.
 
-The **CI release workflow** (`.github/workflows/release.yml`) does not read a checked-in `app/google-services.json`; it generates one at build time and signs the APK from repository secrets. The following secrets must be configured under repo Settings → Secrets and variables → Actions:
-
-| Secret | Purpose |
-|---|---|
-| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded `google-services.json` for the release Firebase project, decoded to `app/google-services.json` before the build. |
-| `KEYSTORE_BASE64` | Base64-encoded release signing keystore, decoded to `qwelcome-release.keystore`. |
-| `KEYSTORE_PASSWORD` | Password for the release keystore. |
-| `KEY_PASSWORD` | Password for the `qwelcome` signing key inside the keystore. |
+Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitHub with one click, because installed apps look for updates there. The secrets it needs are listed in the [release guide](docs/RELEASE_GUIDE.md#release-secrets).
 
 ## Tech Stack
 

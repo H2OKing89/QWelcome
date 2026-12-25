@@ -18,6 +18,9 @@ bin/
 # Local
 /local.properties
 
+# Signed app from scripts/release.sh
+/release/
+
 # Firebase - contains API keys and should not be committed
 app/google-services.json
 
