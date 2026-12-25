@@ -12,6 +12,7 @@ import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.data.TemplatePack
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,7 +72,7 @@ class ImportConfirmStepTest {
                             warnings =
                                 listOf(
                                     ImportWarning.NewerVersion(importVersion = 2, supportedVersion = 1),
-                                    ImportWarning.MissingPlaceholders("Welcome", listOf("{{ ssid }}")),
+                                    ImportWarning.NeedsFixing("Welcome", TemplateProblems.of("{{ customer_name }}")),
                                 ),
                         ),
                     onConfirm = {},
@@ -83,7 +84,7 @@ class ImportConfirmStepTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         composeRule.onNodeWithText(context.getString(R.string.import_warning_newer_version, 2, 1)).assertIsDisplayed()
         composeRule
-            .onNodeWithText(context.getString(R.string.import_warning_missing_placeholders, "Welcome", "{{ ssid }}"))
+            .onNodeWithText(context.getString(R.string.import_warning_needs_fixing, "Welcome", "Missing: ssid"))
             .assertIsDisplayed()
     }
 

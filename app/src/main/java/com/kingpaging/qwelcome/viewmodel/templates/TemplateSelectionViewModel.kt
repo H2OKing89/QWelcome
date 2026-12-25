@@ -7,6 +7,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
 import com.kingpaging.qwelcome.util.ResourceProvider
 import kotlinx.coroutines.CancellationException
@@ -36,7 +37,7 @@ sealed interface TemplateSelectionEvent {
 
     data class SelectionBlocked(
         val template: Template,
-        val missingPlaceholders: List<String>,
+        val problems: TemplateProblems,
     ) : TemplateSelectionEvent
 }
 
@@ -78,7 +79,7 @@ class TemplateSelectionViewModel(
                         _events.emit(
                             TemplateSelectionEvent.SelectionBlocked(
                                 template = result.template,
-                                missingPlaceholders = result.missingPlaceholders,
+                                problems = result.problems,
                             ),
                         )
                     }

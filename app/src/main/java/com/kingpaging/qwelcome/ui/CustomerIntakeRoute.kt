@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.ui
 
+import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -26,6 +27,7 @@ import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
+import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.UiEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
 import kotlinx.coroutines.Job
@@ -55,6 +57,17 @@ fun CustomerIntakeRoute(
     val activity = LocalActivity.current
     var undoJob by remember { mutableStateOf<Job?>(null) }
     var copySuccess by remember { mutableStateOf(false) }
+
+    suspend fun showTemplateMessage(message: String) {
+        soundPlayer.playBeep()
+        if (undoJob?.isActive == true) {
+            // Undo keeps the bar. Closing it would drop the previous customer's details for good.
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        } else {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
+        }
+    }
 
     // The copy behind Undo is dropped when the next customer is started and when the app is left,
     // so the bar must not outlive it.
@@ -86,6 +99,7 @@ fun CustomerIntakeRoute(
                     is UiEvent.ShowToast -> {
                         Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                     }
+                    is UiEvent.TemplateBlocked -> launch { showTemplateMessage(event.toMessage(context)) }
                     is UiEvent.ValidationFailed -> {
                         soundPlayer.playBeep()
                         formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.let { target ->
@@ -104,23 +118,7 @@ fun CustomerIntakeRoute(
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             // A newer message replaces the one on screen instead of queueing behind it.
             .collectLatest { event ->
-                val message =
-                    when (event) {
-                        is TemplateSelectionEvent.Error -> event.message
-                        is TemplateSelectionEvent.SelectionBlocked ->
-                            resources.getString(
-                                R.string.error_template_cannot_use,
-                                event.template.name,
-                                event.missingPlaceholders.joinToString(", "),
-                            )
-                    }
-                soundPlayer.playBeep()
-                if (undoJob?.isActive == true) {
-                    // Undo keeps the bar. Closing it would drop the previous customer's details for good.
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                } else {
-                    snackbarHostState.showSnackbar(message)
-                }
+                showTemplateMessage(event.toMessage(context))
             }
     }
 
@@ -180,3 +178,21 @@ fun CustomerIntakeRoute(
 }
 
 private const val COPY_SUCCESS_DURATION_MILLIS = 1_500L
+
+private fun TemplateSelectionEvent.toMessage(context: Context): String =
+    when (this) {
+        is TemplateSelectionEvent.Error -> message
+        is TemplateSelectionEvent.SelectionBlocked ->
+            context.getString(
+                R.string.error_template_cannot_use,
+                template.name,
+                problems.describe(AndroidResourceProvider(context)),
+            )
+    }
+
+private fun UiEvent.TemplateBlocked.toMessage(context: Context): String =
+    context.getString(
+        R.string.error_template_cannot_send,
+        template.name,
+        problems.describe(AndroidResourceProvider(context)),
+    )

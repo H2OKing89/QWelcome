@@ -8,6 +8,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.util.PhoneUtils
@@ -41,6 +42,12 @@ sealed class UiEvent {
 
     /** Emitted when message is successfully copied to clipboard - triggers visual feedback */
     data object CopySuccess : UiEvent()
+
+    /** The message in use would reach the customer with a gap or program code, so nothing was sent. */
+    data class TemplateBlocked(
+        val template: Template,
+        val problems: TemplateProblems,
+    ) : UiEvent()
 
     /** Emitted when user action is blocked by validation or other issue */
     data object ValidationFailed : UiEvent()
@@ -477,6 +484,11 @@ class CustomerIntakeViewModel(
         return viewModelScope.launch {
             try {
                 val template = settingsStore.activeTemplateFlow.first()
+                val problems = TemplateProblems.of(template.content)
+                if (!problems.isEmpty) {
+                    _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
+                    return@launch
+                }
                 if (!validateInputs(form, requirePhone, template)) {
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch

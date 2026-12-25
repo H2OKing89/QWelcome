@@ -36,7 +36,7 @@ sealed interface TemplateSelectionResult {
 
     data class Blocked(
         val template: Template,
-        val missingPlaceholders: List<String>,
+        val problems: TemplateProblems,
     ) : TemplateSelectionResult
 
     data class NotFound(
@@ -213,18 +213,14 @@ class SettingsStore(
         var selectionResult: TemplateSelectionResult? = null
         dataStore.updateData { preferences ->
             val template = preferences.findTemplate(templateId)
-            val missingPlaceholders =
-                template
-                    ?.let {
-                        Template.findMissingPlaceholders(it.content)
-                    }.orEmpty()
+            val problems = template?.let { TemplateProblems.of(it.content) } ?: TemplateProblems()
             selectionResult =
                 when {
                     template == null -> TemplateSelectionResult.NotFound(templateId)
-                    missingPlaceholders.isNotEmpty() -> {
+                    !problems.isEmpty -> {
                         TemplateSelectionResult.Blocked(
                             template = template,
-                            missingPlaceholders = missingPlaceholders,
+                            problems = problems,
                         )
                     }
                     preferences.activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID } == templateId -> {
@@ -419,6 +415,7 @@ class SettingsStore(
             else -> templatesList.firstOrNull { it.id == templateId }?.let { Template.fromProto(it) }
         }
 
+    /** For Undo and backups. Broken details do not count here: sending checks them, and the message in use stays. */
     private fun UserPreferences.resolveValidTemplateId(templateId: String): String =
         findTemplate(templateId)
             ?.takeIf { Template.hasRequiredPlaceholders(it.content) }

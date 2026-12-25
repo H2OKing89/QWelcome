@@ -147,12 +147,12 @@ internal class ImportValidationService(
                 )
             }
 
-            val missingPlaceholders = Template.findMissingPlaceholders(template.content)
-            if (missingPlaceholders.isNotEmpty()) {
+            val problems = TemplateProblems.of(template.content)
+            if (!problems.isEmpty) {
                 warnings.add(
-                    ImportWarning.MissingPlaceholders(
+                    ImportWarning.NeedsFixing(
                         templateName = template.name,
-                        placeholders = missingPlaceholders,
+                        problems = problems,
                     ),
                 )
             }

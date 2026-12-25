@@ -141,7 +141,7 @@ class ImportValidationRegressionTest {
                 repository.validateImport(json.encodeToString(pack)) as ImportValidationResult.ValidTemplatePack
 
             assertTrue(result.warnings.any { it is ImportWarning.NewerVersion })
-            assertTrue(result.warnings.any { it is ImportWarning.MissingPlaceholders })
+            assertTrue(result.warnings.any { it is ImportWarning.NeedsFixing })
         }
 
     @Test

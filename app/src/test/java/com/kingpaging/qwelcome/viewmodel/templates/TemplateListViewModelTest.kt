@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionChange
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
@@ -285,7 +286,7 @@ class TemplateListViewModelTest {
             coEvery { mockStore.setActiveTemplate(invalidTemplate.id) } returns
                 TemplateSelectionResult.Blocked(
                     invalidTemplate,
-                    listOf("{{ customer_name }}", "{{ ssid }}"),
+                    TemplateProblems(missing = listOf("{{ customer_name }}", "{{ ssid }}")),
                 )
 
             vm.events.test {

@@ -131,10 +131,11 @@
     <string name="content_desc_duplicate_template">Duplicate template</string>
     <string name="content_desc_delete_template">Delete template</string>
     <string name="error_template_missing_placeholders">Missing: %1$s</string>
-    <string name="error_template_cannot_use">Can’t use %1$s. Missing: %2$s</string>
+    <string name="error_template_broken_details">Fix or remove %1$s</string>
+    <string name="error_template_cannot_use">Can’t use %1$s. %2$s</string>
+    <string name="error_template_cannot_send">Can’t send %1$s. %2$s. You can choose another template.</string>
     <string name="error_template_not_found">Template not found</string>
     <string name="error_template_cannot_rename">This template can’t be renamed</string>
-    <string name="error_template_required_placeholders_missing">Required placeholders missing: %1$s</string>
     <string name="error_template_select_failed">Couldn’t select the template</string>
     <string name="error_template_undo_failed">Couldn’t undo the template change</string>
     <string name="error_template_rename_failed">Couldn’t rename the template</string>

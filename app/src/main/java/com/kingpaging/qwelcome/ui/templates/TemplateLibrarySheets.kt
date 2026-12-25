@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
+import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.MAX_TEMPLATE_NAME_LENGTH
 
 private fun String.takeCodePoints(maxCodePoints: Int): String {
@@ -125,10 +128,7 @@ internal fun TemplatePreviewSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val missingPlaceholders =
-        remember(template.content) {
-            Template.findMissingPlaceholders(template.content)
-        }
+    val problems = remember(template.content) { TemplateProblems.of(template.content) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -159,7 +159,7 @@ internal fun TemplatePreviewSheet(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
-            if (missingPlaceholders.isNotEmpty()) {
+            if (!problems.isEmpty) {
                 Row(
                     modifier =
                         Modifier
@@ -175,11 +175,7 @@ internal fun TemplatePreviewSheet(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text =
-                            stringResource(
-                                R.string.error_template_missing_placeholders,
-                                missingPlaceholders.joinToString(", "),
-                            ),
+                        text = problems.describe(AndroidResourceProvider(LocalContext.current)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )

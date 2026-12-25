@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
+import com.kingpaging.qwelcome.util.AndroidResourceProvider
 
 @Composable
 internal fun ImportConfirmStep(
@@ -124,11 +126,11 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
                     stringResource(R.string.import_warning_missing_field, warning.templateIdentifier, warning.fieldName)
                 is ImportWarning.LongContent ->
                     stringResource(R.string.import_warning_long_content, warning.templateName, warning.length)
-                is ImportWarning.MissingPlaceholders ->
+                is ImportWarning.NeedsFixing ->
                     stringResource(
-                        R.string.import_warning_missing_placeholders,
+                        R.string.import_warning_needs_fixing,
                         warning.templateName,
-                        warning.placeholders.joinToString(", "),
+                        warning.problems.describe(AndroidResourceProvider(LocalContext.current)),
                     )
             }
         Text(

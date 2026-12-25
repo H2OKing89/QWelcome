@@ -7,6 +7,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionChange
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
 import com.kingpaging.qwelcome.util.ResourceProvider
@@ -100,7 +101,7 @@ sealed class TemplateListEvent {
 
     data class TemplateSelectionBlocked(
         val template: Template,
-        val missingPlaceholders: List<String>,
+        val problems: TemplateProblems,
     ) : TemplateListEvent()
 
     data class TemplateRenamed(
@@ -176,7 +177,7 @@ class TemplateListViewModel(
                         emitEvent(
                             TemplateListEvent.TemplateSelectionBlocked(
                                 result.template,
-                                result.missingPlaceholders,
+                                result.problems,
                             ),
                         )
                     }

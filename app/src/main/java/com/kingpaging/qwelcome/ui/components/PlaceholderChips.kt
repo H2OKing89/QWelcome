@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.MessageTemplate
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.ui.theme.LocalDarkTheme
 
@@ -93,11 +94,11 @@ fun PlaceholderChipsRow(
 object PlaceholderLabels {
     private val shortLabelResources =
         mapOf(
-            "{{ customer_name }}" to R.string.label_placeholder_customer,
-            "{{ ssid }}" to R.string.label_placeholder_ssid,
-            "{{ password }}" to R.string.label_placeholder_password,
-            "{{ account_number }}" to R.string.label_placeholder_account_number,
-            "{{ tech_signature }}" to R.string.label_placeholder_signature,
+            MessageTemplate.KEY_CUSTOMER_NAME to R.string.label_placeholder_customer,
+            MessageTemplate.KEY_SSID to R.string.label_placeholder_ssid,
+            MessageTemplate.KEY_PASSWORD to R.string.label_placeholder_password,
+            MessageTemplate.KEY_ACCOUNT_NUMBER to R.string.label_placeholder_account_number,
+            MessageTemplate.KEY_TECH_SIGNATURE to R.string.label_placeholder_signature,
         )
 
     @Composable

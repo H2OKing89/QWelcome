@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.util.rememberHapticFeedback
 
 private val PreviewWhitespace = Regex("\\s+")
@@ -87,7 +88,7 @@ internal fun TemplateCard(
     val previewDescription = stringResource(R.string.content_desc_preview_named_template, template.name)
     val isValid =
         remember(template.content) {
-            Template.hasRequiredPlaceholders(template.content)
+            TemplateProblems.of(template.content).isEmpty
         }
     val preview = remember(template.content) { compactTemplatePreview(template.content) }
     val interactionSource = remember { MutableInteractionSource() }

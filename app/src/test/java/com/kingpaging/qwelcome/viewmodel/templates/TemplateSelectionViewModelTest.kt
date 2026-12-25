@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.data.TemplateSelectionResult
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
@@ -65,7 +66,7 @@ class TemplateSelectionViewModelTest {
             coEvery { settingsStore.setActiveTemplate(invalidTemplate.id) } returns
                 TemplateSelectionResult.Blocked(
                     template = invalidTemplate,
-                    missingPlaceholders = listOf("{{ customer_name }}", "{{ ssid }}"),
+                    problems = TemplateProblems(missing = listOf("{{ customer_name }}", "{{ ssid }}")),
                 )
 
             viewModel.events.test {

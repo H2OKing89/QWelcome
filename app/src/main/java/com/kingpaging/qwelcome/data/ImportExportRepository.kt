@@ -210,12 +210,12 @@ sealed class ImportWarning {
     }
 
     /**
-     * A template is missing common placeholders.
+     * A template cannot be used before it is fixed.
      */
-    data class MissingPlaceholders(
+    data class NeedsFixing(
         val templateName: String,
-        val placeholders: List<String>,
+        val problems: TemplateProblems,
     ) : ImportWarning() {
-        override fun toString() = "Template '$templateName' is missing placeholders: ${placeholders.joinToString(", ")}"
+        override fun toString() = "Template '$templateName' needs fixing"
     }
 }

@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kingpaging.qwelcome.testutil.BrokenDetailCases
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,5 +24,12 @@ class MessageTemplateInstrumentedTest {
             )
 
         assertEquals("Jane HomeNet pass1234", result)
+    }
+
+    @Test
+    fun slips_are_named_on_android_as_on_the_computer() {
+        BrokenDetailCases.cases.forEach { (text, broken) ->
+            assertEquals(text, broken, MessageTemplate.findBrokenPlaceholders(text))
+        }
     }
 }
