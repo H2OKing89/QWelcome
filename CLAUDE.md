@@ -93,9 +93,7 @@ val navigator = LocalNavigator.current
 
 ### Proto DataStore
 
-Data stored in `user_preferences.pb`. Migration from legacy Preferences DataStore is automatic (checks `MIGRATION_COMPLETED_KEY`).
-
-Proto definitions in `proto/src/main/proto/user_preferences.proto`.
+Data is stored in `user_preferences.pb`. Proto definitions are in `proto/src/main/proto/user_preferences.proto`.
 
 ### Phone Validation (NANP-Specific)
 
