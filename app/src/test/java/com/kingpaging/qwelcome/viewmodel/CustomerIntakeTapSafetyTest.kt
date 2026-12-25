@@ -256,6 +256,18 @@ class CustomerIntakeTapSafetyTest {
     }
 
     @Test
+    fun `undo does not show a password that was hidden since`() {
+        fillValidFields()
+        val token = checkNotNull(vm.clearFormWithUndo())
+        vm.onPasswordVisibilityToggled()
+
+        vm.undoClearForm(token)
+
+        assertEquals("password123", vm.uiState.value.password)
+        assertFalse(vm.uiState.value.isPasswordVisible)
+    }
+
+    @Test
     fun `a second tap on New customer keeps the first undo`() {
         fillValidFields()
         val token = checkNotNull(vm.clearFormWithUndo())

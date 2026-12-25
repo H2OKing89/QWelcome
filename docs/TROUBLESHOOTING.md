@@ -69,7 +69,7 @@ If an individual Compose test is unstable on a physical device, run its class in
 
 Debug and smoke builds have their own IDs (`com.kingpaging.qwelcome.debug` and `com.kingpaging.qwelcome.smoke`), so they install beside the real app and never replace it or its data.
 
-An `INSTALL_FAILED_UPDATE_INCOMPATIBLE` error means the installed copy of the same build was signed with a different certificate. Use the same signing key for an update. For a development-only reinstall, uninstall the debug package first; this deletes the debug build's local data. Debug builds made before 24 December 2026 still use the release ID `com.kingpaging.qwelcome` and block the real app: export a full backup in that build, run `adb uninstall com.kingpaging.qwelcome`, then install the release and import the backup.
+An `INSTALL_FAILED_UPDATE_INCOMPATIBLE` error means the installed copy of the same build was signed with a different certificate. Use the same signing key for an update. For a development-only reinstall, uninstall the debug package first; this deletes the debug build's local data. Debug builds made before 24 December 2026 still use the release ID `com.kingpaging.qwelcome` and block the real app: export a full backup in that build, run `adb uninstall com.kingpaging.qwelcome`, then install the release and import the backup. Screen capture protection is not part of the backup, so switch it on again in Settings if it was on.
 
 ```bash
 adb uninstall com.kingpaging.qwelcome.debug

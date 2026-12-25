@@ -67,6 +67,9 @@ class CustomerIntakeViewModel(
         // The note on the form (intake_privacy_note_rule) names this number too.
         private const val AUTO_CLEAR_TIMEOUT_MINUTES = 10
         private const val AUTO_CLEAR_TIMEOUT_MS = AUTO_CLEAR_TIMEOUT_MINUTES * 60 * 1000L
+
+        // A customer may take a while to scan the code, and nobody types meanwhile.
+        private const val OPEN_QR_TIMEOUT_MS = 30 * 60 * 1000L
         private const val REPEAT_TAP_WINDOW_MS = 2000L
 
         // Longer than any valid phone number, network name or password, so their messages about length
@@ -203,9 +206,10 @@ class CustomerIntakeViewModel(
         }
     }
 
+    /** Closing the QR code is activity too, so the form then stays for the normal 10 minutes. */
     fun setShowQrSheet(show: Boolean) {
         updateState { it.copy(showQrSheet = show) }
-        if (show) recordUserActivity()
+        recordUserActivity()
     }
 
     /** The timer keeps running: a paused app can still be in view, for example in split screen. */
@@ -246,7 +250,9 @@ class CustomerIntakeViewModel(
         val state = clearedFormState
         if (clearedFormToken != token || state == null) return false
         dropClearedForm()
-        _uiState.value = state.copy(showQrSheet = false)
+        // A password hidden since then stays hidden.
+        val isPasswordVisible = state.isPasswordVisible && _uiState.value.isPasswordVisible
+        _uiState.value = state.copy(showQrSheet = false, isPasswordVisible = isPasswordVisible)
         recordUserActivity()
         return true
     }
@@ -363,8 +369,10 @@ class CustomerIntakeViewModel(
         }
         // An empty form gets the time too, or its Wi-Fi options would wait for the next customer.
         savedForm.write(_uiState.value, lastActivityAt = timeProvider.elapsedRealtime())
-        if (hasDetails) scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS) else inactivityJob?.cancel()
+        if (hasDetails) scheduleInactivityClear(inactivityLimit()) else inactivityJob?.cancel()
     }
+
+    private fun inactivityLimit(): Long = if (_uiState.value.showQrSheet) OPEN_QR_TIMEOUT_MS else AUTO_CLEAR_TIMEOUT_MS
 
     private fun scheduleInactivityClear(delayMillis: Long) {
         inactivityJob?.cancel()
@@ -383,13 +391,14 @@ class CustomerIntakeViewModel(
     internal fun checkInactivityTimeout() {
         val lastActivityAt = savedForm.lastActivityAt ?: return
         val form = _uiState.value
+        val limit = inactivityLimit()
         val elapsed = timeProvider.elapsedRealtime() - lastActivityAt
-        if (elapsed < 0L || elapsed >= AUTO_CLEAR_TIMEOUT_MS) {
+        if (elapsed < 0L || elapsed >= limit) {
             dropClearedForm()
             // The note is only for details that were taken away.
             startEmptyForm(clearedForPrivacy = form.hasCustomerData || form.clearedForPrivacy)
         } else if (form.hasCustomerData) {
-            scheduleInactivityClear(AUTO_CLEAR_TIMEOUT_MS - elapsed)
+            scheduleInactivityClear(limit - elapsed)
         }
     }
 

@@ -52,7 +52,6 @@ Start reading at `viewmodel/SavedIntakeForm.kt`, then `CustomerIntakeViewModel.k
 
 - **GitHub billing lock.** The signed app is built by GitHub Actions, and GitHub refused its last run on 21 December. No release is possible until the lock is cleared or the release build moves to GitLab. No automation runs the phone tests at the moment either; GitLab only compiles them.
 - **Android 12 or older in the crew?** On those versions the card in Recents can show the form with a readable Wi-Fi password, unless Screen capture protection is on. A possible fix is to set `FLAG_SECURE` while the app is in the background; it needs a test on such a phone.
-- **Should an open QR code count as activity?** Today the limit also runs while a customer is scanning, so after 10 minutes the code closes and the form is emptied.
 
 ## Easy to break
 

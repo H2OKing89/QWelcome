@@ -28,6 +28,7 @@ import org.junit.Test
 
 private const val ONE_MINUTE_MILLIS = 60_000L
 private const val PRIVACY_LIMIT_MILLIS = 10 * ONE_MINUTE_MILLIS
+private const val OPEN_QR_LIMIT_MILLIS = 30 * ONE_MINUTE_MILLIS
 
 /** What the form holds after Android closed the app in the background, and what the privacy limit takes away. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -158,22 +159,60 @@ class CustomerIntakeSavedFormTest {
         }
 
     @Test
-    fun `opening the QR code and sending start the ten minutes again`() {
-        val uses =
-            listOf<CustomerIntakeViewModel.() -> Unit>(
-                { setShowQrSheet(true) },
-                { onSmsClicked(FakeNavigator()) },
-            )
-        uses.forEachIndexed { index, use ->
+    fun `sending starts the ten minutes again`() {
+        fillForm()
+        clock.advanceBy(9 * ONE_MINUTE_MILLIS)
+        vm.onSmsClicked(FakeNavigator())
+        clock.advanceBy(9 * ONE_MINUTE_MILLIS)
+
+        vm.checkInactivityTimeout()
+
+        assertEquals("HomeNet", vm.uiState.value.ssid)
+    }
+
+    @Test
+    fun `an open QR code keeps the form for thirty minutes and not longer`() =
+        runTest {
+            vm = startApp(virtualClock(), withTimer = true)
             fillForm()
-            clock.advanceBy(9 * ONE_MINUTE_MILLIS)
-            vm.use()
-            clock.advanceBy(9 * ONE_MINUTE_MILLIS)
+            advanceTimeBy(9 * ONE_MINUTE_MILLIS)
+            vm.setShowQrSheet(true)
 
-            vm.checkInactivityTimeout()
+            advanceTimeBy(OPEN_QR_LIMIT_MILLIS - 1)
+            assertTrue(vm.uiState.value.showQrSheet)
+            assertEquals("HomeNet", vm.uiState.value.ssid)
 
-            assertEquals("use $index", "HomeNet", vm.uiState.value.ssid)
+            advanceTimeBy(2)
+            assertFormIsEmptyAndSaysWhy()
         }
+
+    @Test
+    fun `waking the phone with an open QR code keeps the form too`() {
+        fillForm()
+        vm.setShowQrSheet(true)
+        vm.onPause()
+        clock.advanceBy(OPEN_QR_LIMIT_MILLIS - 1)
+        vm.onResume()
+        assertTrue(vm.uiState.value.showQrSheet)
+
+        clock.advanceBy(1)
+        vm.onResume()
+        assertFormIsEmptyAndSaysWhy()
+    }
+
+    @Test
+    fun `closing the QR code starts the normal ten minutes`() {
+        fillForm()
+        vm.setShowQrSheet(true)
+        clock.advanceBy(2 * PRIVACY_LIMIT_MILLIS)
+        vm.setShowQrSheet(false)
+        clock.advanceBy(PRIVACY_LIMIT_MILLIS - 1)
+        vm.checkInactivityTimeout()
+        assertEquals("HomeNet", vm.uiState.value.ssid)
+
+        clock.advanceBy(1)
+        vm.checkInactivityTimeout()
+        assertFormIsEmptyAndSaysWhy()
     }
 
     @Test

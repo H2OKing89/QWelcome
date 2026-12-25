@@ -35,7 +35,7 @@ flowchart TD
 
 `CustomerIntakeViewModel` keeps the form in its `SavedStateHandle` through `SavedIntakeForm`, so it comes back when Android closed the app in the background. Android holds that copy in its own memory; nothing is written to the app's files. These rules protect the customer:
 
-- The form is always saved together with the time of the last activity (`recordUserActivity`). The 10-minute limit is checked when the ViewModel or the screen is created, at every start and resume, and by a timer while the app is in view, also beside another app in split screen. The timer only runs for customer details; Wi-Fi options left on an empty form are reset when the app is opened again.
+- The form is always saved together with the time of the last activity (`recordUserActivity`). The 10-minute limit is checked when the ViewModel or the screen is created, at every start and resume, and by a timer while the app is in view, also beside another app in split screen. While the QR code is open the limit is 30 minutes, because a customer may still be scanning; closing it starts the normal 10 minutes. The timer only runs for customer details; Wi-Fi options left on an empty form are reset when the app is opened again.
 - Android can stop the timer in the background, and no timer runs while the app is closed. Details past the limit are then removed when the app is opened again, before the form is drawn.
 - Every emptied form gets new text fields (`formNumber`). A text field remembers what was typed in it, and Ctrl+Z would bring the previous customer back.
 - Saved values are overwritten, never removed. After a rotation AndroidX still holds the copy it saved before, and saves that copy again if the handle is empty. `CustomerIntakeSavedStateTest` covers this.
