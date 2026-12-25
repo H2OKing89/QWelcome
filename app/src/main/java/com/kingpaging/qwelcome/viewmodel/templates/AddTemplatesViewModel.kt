@@ -29,6 +29,8 @@ sealed interface AddTemplatesUiState {
         val read: SharedRead.Templates,
         val outcomes: List<SharedOutcome>,
         val inUseId: String,
+        /** The choice was tapped, but [outcomes] do not show it yet. */
+        val isPlanning: Boolean = false,
         val isSaving: Boolean = false,
         val saveFailed: Boolean = false,
     ) : AddTemplatesUiState
@@ -55,12 +57,16 @@ class AddTemplatesViewModel(
         private set
 
     private var work: Job? = null
+    private var shown: SharedRead.Templates? = null
 
     /** For each shared ID, the own template as it was shown when Replace was chosen. */
     private var replace = emptyMap<String, Template>()
 
     /** Templates that were already found, by Import in Settings. */
     fun show(read: SharedRead.Templates) {
+        // The same import again after the phone was turned: keep the choices and the result.
+        if (read === shown) return
+        shown = read
         hasStarted = true
         work?.cancel()
         replace = emptyMap()
@@ -114,18 +120,19 @@ class AddTemplatesViewModel(
         if (review.isSaving) return
         val id = outcome.incoming.id
         replace = if (isReplacing) replace + (id to outcome.mine) else replace - id
+        _uiState.value = review.copy(isPlanning = true, saveFailed = false)
         work?.cancel()
         work =
             viewModelScope.launch {
                 val outcomes = repository.planShared(review.read.templates, replace)
-                _uiState.value = review.copy(outcomes = outcomes, saveFailed = false)
+                _uiState.value = review.copy(outcomes = outcomes, isPlanning = false, saveFailed = false)
             }
     }
 
-    /** Does nothing on a second tap. */
+    /** Does nothing on a second tap, or while the page does not show the last choice yet. */
     fun confirm() {
         val review = _uiState.value as? AddTemplatesUiState.Review ?: return
-        if (review.isSaving) return
+        if (review.isSaving || review.isPlanning) return
         _uiState.value = review.copy(isSaving = true, saveFailed = false)
         work?.cancel()
         work =

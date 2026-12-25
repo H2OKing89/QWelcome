@@ -128,7 +128,7 @@ class ImportValidationRegressionTest {
 
             val pack = TemplatePack(templates = listOf(template()))
             assertTrue(repository.validateImport(json.encodeToString(pack)) is ImportValidationResult.SharedTemplates)
-            assertTrue(repository.exportTemplatePack() is ExportResult.Success)
+            assertTrue(repository.exportFullBackup() is ExportResult.Success)
         }
 
     @Test

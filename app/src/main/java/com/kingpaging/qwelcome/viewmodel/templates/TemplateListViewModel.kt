@@ -6,8 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
-import com.kingpaging.qwelcome.data.ExportResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
+import com.kingpaging.qwelcome.data.MAX_SHARED_CONTENT_LENGTH
+import com.kingpaging.qwelcome.data.MAX_SHARED_LENGTH
+import com.kingpaging.qwelcome.data.MAX_SHARED_TEMPLATES
 import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.SharedFiles
@@ -29,7 +31,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 private const val TAG = "TemplateListViewModel"
 private const val TEMPLATE_SOFT_LIMIT = 20
@@ -367,18 +368,20 @@ class TemplateListViewModel(
 
     fun shareAsFile(templateIds: List<String>) =
         share(templateIds) { templates ->
-            val export = repository.exportTemplatePack(templates.map { it.id })
-            if (export !is ExportResult.Success) throw IOException("Could not write the templates")
+            val file = repository.exportTemplatePack(templates)
+            if (file.toByteArray().size > MAX_SHARED_LENGTH) return@share TemplateListEvent.Error(tooBigToShare())
             val names = templates.map { it.name }
             val fileName = templateFileName(names)
             TemplateListEvent.FileReady(
-                uri = sharedFiles.write(fileName, export.json),
+                uri = sharedFiles.write(fileName, file),
                 fileName = fileName,
                 subject =
                     names.singleOrNull()?.let { resourceProvider.getString(R.string.share_subject_one, it) }
                         ?: resourceProvider.getString(R.string.share_subject_many, names.size),
             )
         }
+
+    private fun tooBigToShare() = resourceProvider.getString(R.string.share_too_big)
 
     /** A colleague should never get a template that does not work, so one that needs fixing stays here. */
     private fun share(
@@ -389,12 +392,16 @@ class TemplateListViewModel(
             try {
                 val templates = settingsStore.getUserTemplates().filter { it.id in templateIds }
                 if (templates.isEmpty()) return@launch emitError(R.string.error_template_not_found)
+                // Hello on the other phone refuses more than this, so it must not leave.
+                val isTooBig =
+                    templates.size > MAX_SHARED_TEMPLATES ||
+                        templates.any { it.content.length > MAX_SHARED_CONTENT_LENGTH }
                 val broken = templates.firstOrNull { !TemplateProblems.of(it.content).isEmpty }
                 emitEvent(
-                    if (broken == null) {
-                        prepare(templates)
-                    } else {
-                        TemplateListEvent.ShareBlocked(broken, TemplateProblems.of(broken.content))
+                    when {
+                        isTooBig -> TemplateListEvent.Error(tooBigToShare())
+                        broken != null -> TemplateListEvent.ShareBlocked(broken, TemplateProblems.of(broken.content))
+                        else -> prepare(templates)
                     },
                 )
             } catch (e: CancellationException) {

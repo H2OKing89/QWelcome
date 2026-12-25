@@ -20,6 +20,8 @@ class DetailsInLinksTest {
                 "example.com:8080/{{ ssid }}" to listOf(KEY_SSID),
                 "example.com#{{ password }}" to listOf(KEY_PASSWORD),
                 "{{ password }}.evil.example" to listOf(KEY_PASSWORD),
+                "192.0.2.1/setup?p={{ password }}" to listOf(KEY_PASSWORD),
+                "192.0.2.1:8080/{{ ssid }}" to listOf(KEY_SSID),
                 "HTTPS://E.example/{{ ssid }}" to listOf(KEY_SSID),
                 "https://x.example/{{\u200B password }}" to listOf(KEY_PASSWORD),
             )
@@ -31,6 +33,7 @@ class DetailsInLinksTest {
         val fine =
             listOf(
                 "https://example.com/hi {{ customer_name }}",
+                "Router 192.0.2.1 {{ ssid }}",
                 "See www.example.com\n{{ ssid }}",
                 "Network:{{ ssid }}.Password:{{ password }}",
                 "is ready.Network:{{ ssid }}",

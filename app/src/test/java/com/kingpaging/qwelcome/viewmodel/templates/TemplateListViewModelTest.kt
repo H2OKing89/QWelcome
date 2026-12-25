@@ -335,6 +335,20 @@ class TemplateListViewModelTest {
         }
 
     @Test
+    fun `a template that the other phone would refuse is not shared`() =
+        runTest {
+            val long = userTemplate.copy(content = userTemplate.content + "x".repeat(10_000))
+            coEvery { mockStore.getUserTemplates() } returns listOf(long)
+
+            vm.events.test {
+                vm.textToColleague(long.id)
+                assertTrue(awaitItem() is TemplateListEvent.Error)
+                vm.shareAsFile(listOf(long.id))
+                assertTrue(awaitItem() is TemplateListEvent.Error)
+            }
+        }
+
+    @Test
     fun `a template that needs fixing is not shared`() =
         runTest {
             val broken = userTemplate.copy(content = userTemplate.content + " {{ pasword }}")

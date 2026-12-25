@@ -4,7 +4,7 @@ object MessageTemplate {
     /** Every space a text can bring along. A list, because Android and the computer read \s and \w differently. */
     internal const val SPACES =
         " \t\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000"
-    private const val GAP = "[$SPACES\r\n]*"
+    private const val GAP = "[$SPACES\u000B\u000C\r\n]*"
     private const val MAX_BROKEN_LENGTH = 40
     private const val MAX_BROKEN_SHOWN = 3
     private val PLACEHOLDER = Regex("""\{\{$GAP([A-Za-z0-9_]+)$GAP\}\}""")

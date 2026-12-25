@@ -29,6 +29,7 @@ object BrokenDetailCases {
             "{{ account_number }}\n{{ tech_signature }}" to emptyList(),
             "{{${NO_BREAK_SPACE}ssid$NO_BREAK_SPACE}}" to emptyList(),
             "{{\ncustomer_name }}" to emptyList(),
+            "{{\u000Bssid\u000C}}" to emptyList(),
             "Smile {: or {1} or a}b or {see below}" to emptyList(),
             "No details at all" to emptyList(),
             "" to emptyList(),

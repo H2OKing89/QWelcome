@@ -88,8 +88,8 @@ class ImportExportRepository(
     /** The template that customers get now. */
     suspend fun templateInUse(): Template = settingsStore.getActiveTemplate()
 
-    suspend fun exportTemplatePack(templateIds: List<String> = emptyList()): ExportResult =
-        withContext(computationDispatcher) { exportService.exportTemplatePack(templateIds) }
+    suspend fun exportTemplatePack(templates: List<Template>): String =
+        withContext(computationDispatcher) { exportService.exportTemplatePack(templates) }
 
     suspend fun exportFullBackup(): ExportResult =
         withContext(computationDispatcher) { exportService.exportFullBackup() }

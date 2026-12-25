@@ -44,6 +44,8 @@ class SharedTemplateReaderTest {
                 "signature behind" to "$pack\n--\nSent from my phone",
                 "other spaces" to pack.replace("    ", "\u00A0\u00A0\u00A0\u00A0"),
                 "mark in front" to "\uFEFF$pack",
+                "title line in front" to "Hello by QKing template: here is the file\n$pack",
+                "keys without quotes" to pack.replace(Regex("\"(\\w+)\": "), "$1: "),
                 "Windows line ends" to pack.replace("\n", "\r\n"),
             )
         texts.forEach { (what, text) ->
@@ -91,6 +93,40 @@ class SharedTemplateReaderTest {
             )
         cases.forEach { (text, reason) -> assertEquals(text.take(60), reason, reader.read(text)) }
         assertTrue(templates(newer(pack)).fromNewerApp)
+    }
+
+    @Test
+    fun words_of_an_export_inside_a_message_do_no_harm() {
+        val content = "Hi {{ customer_name }}, {{ ssid }}. schemaVersion {\"templates\"} template-pack"
+        val read = templates(TemplateText.write(template("a", "techProfile", content)))
+        assertEquals(listOf("techProfile" to content), read.templates.map { it.name to it.content })
+
+        val untitled =
+            listOf(
+                "Hi {{ customer_name }} {{ ssid }}. {\"templates\":\"example\"}",
+                "The template-pack is ready for {{ customer_name }} on {{ ssid }}.",
+                "Our \"templates\" are ready, {{ customer_name }}: {{ ssid }}",
+            )
+        untitled.forEach { assertEquals(it, templates(it).templates.single().content) }
+        val message = TemplateText.write(mine)
+        val chat = "{\"note\": \"see templates\"}\n$message"
+        assertEquals(listOf(mine.content), templates(chat).templates.map { it.content })
+    }
+
+    @Test
+    fun an_export_without_its_version_is_damaged_and_never_a_message() {
+        for (export in listOf(pack, backup)) {
+            val withoutVersion = export.replace(Regex("\"schemaVersion\": 1,"), "")
+            assertEquals(SharedRead.Unusable.DAMAGED, reader.read(withoutVersion))
+            assertEquals(SharedRead.Unusable.DAMAGED, reader.read(export.trimStart().drop(1)))
+        }
+    }
+
+    @Test
+    fun a_title_inside_a_broken_export_does_not_make_it_a_message() {
+        val titled = mine.copy(name = "Hello by QKing template: Visit")
+        val export = json.encodeToString(TemplatePack.create(listOf(titled)))
+        assertEquals(SharedRead.Unusable.DAMAGED, reader.read(export.drop(1)))
     }
 
     @Test

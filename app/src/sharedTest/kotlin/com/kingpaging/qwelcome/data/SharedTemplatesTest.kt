@@ -130,6 +130,31 @@ class SharedTemplatesTest {
         assertEquals("Default (2)", added(template(ID_NEW, "Default", "$text x")).stored.name)
     }
 
+    @Test(timeout = 10_000)
+    fun a_name_that_grows_when_compared_still_gets_a_number() {
+        val ligatures = "\uFB03".repeat(20)
+        val text = "{{ customer_name }} {{ ssid }}"
+        val outcomes = plan(listOf(template(ID_NEW, ligatures, "$text 1"), template(ID_OTHER, ligatures, "$text 2")))
+        assertEquals(listOf(ligatures, "$ligatures (2)"), outcomes.map { it.toStore?.name })
+    }
+
+    @Test
+    fun a_text_is_kept_when_the_only_template_with_it_is_replaced() {
+        val sameAsOne = template(ID_NEW, "Fiber", TEXT)
+        val outcomes = plan(listOf(sameAsOne, newer), replace = mapOf(ID_ONE to one))
+        assertEquals(listOf(TEXT, newer.content), outcomes.map { it.toStore?.content })
+        assertEquals("Fiber", outcomes[0].toStore?.name)
+        assertNull(plan(listOf(sameAsOne, newer))[0].toStore)
+
+        val copy = template(ID_OTHER, "Copy", TEXT)
+        for (library in listOf(listOf(copy, one), listOf(one, copy))) {
+            for (incoming in listOf(listOf(sameAsOne, newer), listOf(newer, sameAsOne))) {
+                val outcomes = plan(incoming, library, replace = mapOf(ID_ONE to one))
+                assertEquals(copy, outcomes.filterIsInstance<SharedOutcome.AlreadyThere>().single().mine)
+            }
+        }
+    }
+
     @Test
     fun names_that_look_alike_are_recognized() {
         val lookAlike =

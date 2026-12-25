@@ -4,6 +4,13 @@ import kotlinx.serialization.json.Json
 
 internal const val MAX_SHARED_LENGTH = 1024 * 1024
 
+/** A field of an export, with its colon. Quotes may have become curly ones on the way. */
+private val EXPORT_FIELD =
+    Regex(
+        "(schemaVersion|[\"\u201C\u201D](schemaVersion|kind|templates|techProfile)[\"\u201C\u201D])" +
+            "[${MessageTemplate.SPACES}\r\n]*:",
+    )
+
 /** What a pasted text or a file holds. Nothing is stored yet. */
 sealed interface SharedRead {
     data class Templates(
@@ -24,12 +31,27 @@ internal class SharedTemplateReader(
     private val json: Json,
     private val nameIfMissing: String,
 ) {
-    fun read(text: String): SharedRead =
-        when {
-            text.length > MAX_SHARED_LENGTH -> SharedRead.Unusable.TOO_BIG
-            "schemaVersion" in text && '{' in text -> readExport(text.fromFirstToLastBrace())
+    /** An export that can be read comes first, then a message with its title line. Only then it is a guess. */
+    fun read(text: String): SharedRead {
+        if (text.length > MAX_SHARED_LENGTH) return SharedRead.Unusable.TOO_BIG
+        val export = text.fromFirstToLastBrace()
+        val metadata = decode<ExportMetadata>(export)
+        return when {
+            metadata != null -> readExport(export, metadata)
+            isBrokenExport(text) -> SharedRead.Unusable.DAMAGED
             else -> readMessage(text)
         }
+    }
+
+    /**
+     * In an export the first field stands before every message. After a title line or a detail it is only
+     * part of a message, but a title further down belongs to a template in the export.
+     */
+    private fun isBrokenExport(text: String): Boolean {
+        val field = EXPORT_FIELD.find(text)?.range?.first ?: return false
+        val before = text.substring(0, field)
+        return "{{" !in before && !TemplateText.hasTitle(before)
+    }
 
     @Suppress("ReturnCount")
     private fun readMessage(text: String): SharedRead {
@@ -49,8 +71,10 @@ internal class SharedTemplateReader(
     }
 
     @Suppress("ReturnCount")
-    private fun readExport(text: String): SharedRead {
-        val metadata = decode<ExportMetadata>(text) ?: return SharedRead.Unusable.DAMAGED
+    private fun readExport(
+        text: String,
+        metadata: ExportMetadata,
+    ): SharedRead {
         val isNewer = metadata.schemaVersion > EXPORT_SCHEMA_VERSION
         val isBackup = metadata.kind == ExportKind.FULL_BACKUP
         val templates =

@@ -4,6 +4,7 @@ import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.SharedOutcome
+import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.data.planSharedTemplates
@@ -12,6 +13,7 @@ import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -85,6 +87,48 @@ class AddTemplatesViewModelTest {
 
             coVerify(exactly = 1) { store.addSharedTemplates(any(), any()) }
             assertEquals(mine, (vm.uiState.value as AddTemplatesUiState.Added).inUse)
+        }
+
+    @Test
+    fun `Add waits until the page shows the last choice`() =
+        runTest {
+            vm.load { TemplateText.write(newer) }
+            advanceUntilIdle()
+            val planned = CompletableDeferred<Unit>()
+            coEvery { store.getAllTemplates() } coAnswers {
+                planned.await()
+                listOf(builtIn, mine)
+            }
+
+            vm.chooseReplace(changed(), isReplacing = false)
+            vm.chooseReplace(changed(), isReplacing = true)
+            vm.confirm()
+            coVerify(exactly = 0) { store.addSharedTemplates(any(), any()) }
+            planned.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(changed().replacesMine && !review().isPlanning)
+            vm.confirm()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { store.addSharedTemplates(any(), any()) }
+        }
+
+    @Test
+    fun `turning the phone keeps the choice of an import`() =
+        runTest {
+            val read = SharedRead.Templates(listOf(newer))
+            vm.show(read)
+            advanceUntilIdle()
+            vm.chooseReplace(changed(), isReplacing = true)
+            advanceUntilIdle()
+
+            vm.show(read)
+            advanceUntilIdle()
+            assertTrue(changed().replacesMine)
+
+            vm.show(read.copy())
+            advanceUntilIdle()
+            assertFalse(changed().replacesMine)
         }
 
     @Test

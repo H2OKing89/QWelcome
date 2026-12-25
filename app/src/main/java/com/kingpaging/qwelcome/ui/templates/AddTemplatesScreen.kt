@@ -62,7 +62,10 @@ fun AddTemplatesScreen(
     onConfirm: () -> Unit,
     onClose: () -> Unit,
 ) {
-    BackHandler { onClose() }
+    // While storing, leaving would hide whether it worked. It takes a moment only.
+    val isSaving = (uiState as? AddTemplatesUiState.Review)?.isSaving == true
+    val close = { if (!isSaving) onClose() }
+    BackHandler { close() }
     val haptic = rememberHapticFeedback()
     val count = (uiState as? AddTemplatesUiState.Review)?.outcomes?.size ?: 1
 
@@ -75,7 +78,7 @@ fun AddTemplatesScreen(
                     navigationIcon = {
                         IconButton(onClick = {
                             haptic()
-                            onClose()
+                            close()
                         }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -102,7 +105,7 @@ fun AddTemplatesScreen(
                     AddTemplatesUiState.Reading -> item(key = "reading") { Reading(onClose) }
                     is AddTemplatesUiState.Unusable ->
                         item(key = "unusable") { Unusable(uiState, isFile, onRetry, onClose) }
-                    is AddTemplatesUiState.Review -> review(uiState, isFile, onChooseReplace, onConfirm, onClose)
+                    is AddTemplatesUiState.Review -> review(uiState, isFile, onChooseReplace, onConfirm, close)
                     is AddTemplatesUiState.Added -> item(key = "added") { Added(uiState, onClose) }
                 }
             }
@@ -217,7 +220,11 @@ private fun ReviewActions(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        NeonButton(onClick = onConfirm, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
+        NeonButton(
+            onClick = onConfirm,
+            enabled = !state.isSaving && !state.isPlanning,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(
                 countText(
                     added,
