@@ -57,7 +57,7 @@ internal fun CustomerIntakeTemplateSelector(
             text = {
                 Text(
                     stringResource(R.string.action_paste_template),
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             },
             onClick = onPasteTemplate,
@@ -84,7 +84,7 @@ internal fun CustomerIntakeTemplateSelector(
                                 Icon(
                                     Icons.Filled.Check,
                                     contentDescription = stringResource(R.string.label_active),
-                                    tint = MaterialTheme.colorScheme.secondary,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -101,7 +101,7 @@ internal fun CustomerIntakeTemplateSelector(
             text = {
                 Text(
                     stringResource(R.string.action_manage_templates),
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             },
             onClick = onManageTemplates,

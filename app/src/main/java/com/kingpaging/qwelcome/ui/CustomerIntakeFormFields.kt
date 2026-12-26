@@ -453,7 +453,7 @@ private fun NetworkOptionToggle(
             onCheckedChange = null,
             colors =
                 CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.secondary,
+                    checkedColor = MaterialTheme.colorScheme.primary,
                     uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
         )

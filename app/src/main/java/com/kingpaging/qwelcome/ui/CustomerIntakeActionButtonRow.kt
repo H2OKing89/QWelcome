@@ -192,7 +192,6 @@ private fun QrAction(
     NeonButton(
         onClick = onClick,
         modifier = modifier,
-        glowColor = MaterialTheme.colorScheme.tertiary,
         style = NeonButtonStyle.SECONDARY,
         contentPadding = CompactPadding,
     ) {
@@ -216,7 +215,6 @@ private fun ShareAction(
     NeonButton(
         onClick = onClick,
         modifier = modifier.width(48.dp),
-        glowColor = MaterialTheme.colorScheme.tertiary,
         style = NeonButtonStyle.SECONDARY,
         contentPadding = PaddingValues(0.dp),
     ) {

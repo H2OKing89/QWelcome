@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
@@ -32,8 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 
-private val PanelShape = RoundedCornerShape(16.dp)
-
 @Composable
 fun NeonPanel(
     modifier: Modifier = Modifier,
@@ -50,7 +47,7 @@ fun NeonPanel(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = PanelShape,
+        shape = MaterialTheme.shapes.medium,
         color = colorScheme.surface,
         contentColor = colorScheme.onSurface,
         border = BorderStroke(1.dp, borderColor),
@@ -79,7 +76,7 @@ fun NeonNote(
                 .semantics(mergeDescendants = true) {
                     if (announce) liveRegion = LiveRegionMode.Polite
                 },
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
@@ -109,7 +106,7 @@ fun NeonWarningBanner(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = cyberColors.warningContainer,
         contentColor = cyberColors.warning,
     ) {

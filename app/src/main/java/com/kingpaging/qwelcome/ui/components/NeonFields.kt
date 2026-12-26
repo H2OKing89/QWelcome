@@ -5,7 +5,6 @@ package com.kingpaging.qwelcome.ui.components
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import java.text.BreakIterator
 
 /**
@@ -102,7 +100,7 @@ fun NeonOutlinedField(
         singleLine = singleLine,
         isError = errorText != null,
         textStyle = textStyle,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         supportingText = if (errorText != null) ({ ErrorLine(errorText) }) else supportingText,
         trailingIcon = trailingIcon,
         visualTransformation = visualTransformation,
@@ -169,7 +167,7 @@ private fun neonFieldColors(accentColor: Color): TextFieldColors {
         disabledBorderColor = colorScheme.outlineVariant,
         disabledLabelColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
         disabledTextColor = colorScheme.onSurface.copy(alpha = 0.5f),
-        disabledSupportingTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        disabledSupportingTextColor = colorScheme.onSurfaceVariant,
         errorBorderColor = colorScheme.error,
         errorLabelColor = colorScheme.error,
         errorCursorColor = colorScheme.error,

@@ -23,7 +23,7 @@ fun NeonDiscardDialog(
         title = {
             Text(
                 text = stringResource(R.string.dialog_discard_changes_title),
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         },
         text = {
@@ -35,7 +35,7 @@ fun NeonDiscardDialog(
         confirmButton = {
             NeonButton(
                 onClick = onDiscard,
-                glowColor = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error,
                 style = NeonButtonStyle.PRIMARY,
             ) {
                 Text(stringResource(R.string.action_discard))
@@ -44,7 +44,6 @@ fun NeonDiscardDialog(
         dismissButton = {
             NeonButton(
                 onClick = onKeepEditing,
-                glowColor = MaterialTheme.colorScheme.secondary,
                 style = NeonButtonStyle.TERTIARY,
             ) {
                 Text(stringResource(R.string.action_keep_editing))

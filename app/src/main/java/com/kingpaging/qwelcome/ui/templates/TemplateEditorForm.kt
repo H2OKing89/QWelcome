@@ -206,7 +206,7 @@ internal fun TemplateTagsSummary(
             Icon(
                 imageVector = Icons.Default.Edit,
                 contentDescription = stringResource(R.string.action_manage_tags),
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -263,7 +263,7 @@ internal fun TemplateTagsSheet(
                 Text(
                     text = stringResource(R.string.label_tags),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 IconButton(onClick = dismissSheet) {
                     Icon(
@@ -302,7 +302,7 @@ internal fun PlaceholderToolbar(onInsertPlaceholder: (String) -> Unit) {
             Text(
                 text = stringResource(R.string.label_insert),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -399,12 +399,12 @@ private fun MessagePreviewHeader() {
             Text(
                 text = stringResource(R.string.action_edit_message),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.primary,
             )
             Icon(
                 imageVector = Icons.Default.Edit,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
         }

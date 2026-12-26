@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
@@ -140,9 +139,9 @@ private fun QrCodePreview(
                 .widthIn(max = previewWidth)
                 .fillMaxWidth()
                 .aspectRatio(ARTWORK_ASPECT_RATIO)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(Color.White)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center,
     ) {
         if (qrPainter != null) {
@@ -269,7 +268,7 @@ private fun QrSaveAction(
     onSave: () -> Unit,
     modifier: Modifier,
 ) {
-    NeonCyanButton(
+    NeonButton(
         onClick = onSave,
         enabled = enabled,
         modifier = modifier,
@@ -299,16 +298,17 @@ private fun QrShareAction(
     onShare: () -> Unit,
     modifier: Modifier,
 ) {
-    NeonMagentaButton(
+    NeonButton(
         onClick = onShare,
         enabled = enabled,
         modifier = modifier,
+        style = NeonButtonStyle.SECONDARY,
     ) {
         if (isSharing) {
             CircularProgressIndicator(
                 modifier = Modifier.size(18.dp),
                 strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.primary,
             )
         } else {
             Icon(

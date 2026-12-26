@@ -1,7 +1,7 @@
 package com.kingpaging.qwelcome.ui.export
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -46,7 +46,7 @@ class ExportScreenTest {
                 ExportOptionCard(
                     title = "Full backup",
                     description = "Export selected templates",
-                    icon = Icons.Default.Backup,
+                    icon = Icons.Default.SettingsBackupRestore,
                     iconTint = Color.Red,
                     isLoading = true,
                     onClick = {},

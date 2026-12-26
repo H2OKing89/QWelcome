@@ -1,13 +1,16 @@
 package com.kingpaging.qwelcome.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 /** Shared color roles for the field workflow. */
 val CyberDarkScheme =
@@ -84,6 +87,16 @@ val CyberLightScheme =
         scrim = Color.Black,
     )
 
+/** 12 dp for what is tapped or typed in, menus and pop-up bars, 16 for cards, 28 for sheets and dialogs. */
+private val CyberShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(12.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(16.dp),
+        extraLarge = RoundedCornerShape(28.dp),
+    )
+
 data class CyberExtendedColors(
     val success: Color,
     val warning: Color,
@@ -127,6 +140,7 @@ fun CyberpunkTheme(
         MaterialTheme(
             colorScheme = if (darkTheme) CyberDarkScheme else CyberLightScheme,
             typography = cyberTypography(isDark = darkTheme),
+            shapes = CyberShapes,
             content = content,
         )
     }
