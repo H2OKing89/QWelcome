@@ -3,13 +3,22 @@ package com.kingpaging.qwelcome.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
 import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.PhoneUtils
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -18,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /** What the form says about a phone number and a password while they are typed, and once they are left. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CustomerIntakeLeavingFieldTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -150,6 +160,26 @@ class CustomerIntakeLeavingFieldTest {
             assertEquals(phone, hint, vm.uiState.value.customerPhoneError)
         }
     }
+
+    @Test
+    fun `leaving a field while the message is prepared keeps its errors, an edit does not`() =
+        runTest {
+            listOf(true, false).forEach { onlyLeft ->
+                val template = CompletableDeferred<Template>()
+                every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+                vm.onCustomerNameChanged("")
+                vm.onCustomerPhoneChanged("5025550123")
+
+                vm.onSmsClicked(FakeNavigator())
+                runCurrent()
+                if (onlyLeft) vm.onFieldLeft(IntakeField.CUSTOMER_PHONE) else vm.onCustomerPhoneChanged("5025550124")
+                template.complete(Template(id = "test", name = "Test", content = "Hi {{ customer_name }}, {{ ssid }}"))
+                advanceUntilIdle()
+
+                assertEquals(onlyLeft, vm.uiState.value.customerNameError != null)
+                assertEquals(if (onlyLeft) "(502) 555-0123" else "5025550124", vm.uiState.value.customerPhone)
+            }
+        }
 
     private fun newViewModel() =
         CustomerIntakeViewModel(savedStateHandle, mockStore, fakeResourceProvider, fakeTimeProvider, false)

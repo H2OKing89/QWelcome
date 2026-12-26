@@ -474,7 +474,7 @@ class CustomerIntakeViewModel(
                     _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
                     return@launch
                 }
-                if (!validateInputs(form, requirePhone, template)) {
+                if (!validateInputs(form, tappedRevision, requirePhone, template)) {
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
@@ -493,12 +493,24 @@ class CustomerIntakeViewModel(
 
     /** Validates the captured form without replacing newer edits with stale errors. */
     private fun validateInputs(
-        currentState: CustomerIntakeUiState,
+        tappedForm: CustomerIntakeUiState,
+        tappedRevision: Int,
         requirePhone: Boolean,
         activeTemplate: Template,
     ): Boolean {
-        val result = CustomerMessageValidator(resourceProvider).validate(currentState, requirePhone, activeTemplate)
-        updateState { state -> if (state == currentState) result.form else state }
+        val result = CustomerMessageValidator(resourceProvider).validate(tappedForm, requirePhone, activeTemplate)
+        // Not a comparison of the forms: leaving a field groups the phone number, and that is no edit.
+        if (formRevision == tappedRevision) {
+            updateState {
+                it.copy(
+                    customerNameError = result.form.customerNameError,
+                    customerPhoneError = result.form.customerPhoneError,
+                    accountNumberError = result.form.accountNumberError,
+                    ssidError = result.form.ssidError,
+                    passwordError = result.form.passwordError,
+                )
+            }
+        }
         return result.canSubmit
     }
 
