@@ -69,6 +69,16 @@ fields. Do not place a multiline editor with its own scrolling behavior inside
 that container. Multiline editing belongs in a dedicated dialog or un-nested
 layout with `imePadding()`.
 
+## Words
+
+- The app is "Hello by QKing". "Hello" alone is fine inside a sentence. Always write "Wi-Fi".
+- Sentence case everywhere: "Check for updates". Capitals only for names such as GitHub, QR and PDF.
+- One word per thing: template, in use, your profile, network name, customer name. A missing detail is named like
+  its button (`PLACEHOLDER_LABELS`).
+- Errors say what happened and what to do: "Couldn't save your profile. Try again." No class names, bytes,
+  JSON, HTTP or text of an exception. The log gets the kind of error, never what somebody pasted.
+- The built-in message is the owner's text. Do not reword it.
+
 ## Feedback
 
 - Confirm an action once, where it happened.

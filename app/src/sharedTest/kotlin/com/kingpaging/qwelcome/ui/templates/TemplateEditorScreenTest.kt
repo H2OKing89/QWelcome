@@ -346,7 +346,7 @@ class TemplateEditorScreenTest {
         val errorText =
             appContext.getString(
                 R.string.error_template_missing_placeholders,
-                "customer_name, ssid",
+                "Customer name, Network name",
             )
         composeRule.onNodeWithText(errorText).assertIsDisplayed()
     }
@@ -555,7 +555,7 @@ class TemplateEditorScreenTest {
         val messageField = composeRule.onNodeWithTag(TEMPLATE_CONTENT_FIELD_TEST_TAG)
 
         messageField.performTextReplacement("Hello ")
-        composeRule.onNodeWithText("Customer").performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_placeholder_customer)).performClick()
         composeRule.waitForIdle()
 
         messageField.assertTextContains("Hello {{ customer_name }}")

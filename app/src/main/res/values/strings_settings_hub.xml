@@ -1,5 +1,5 @@
 <resources>
-    <string name="settings_profile_title">Technician profile</string>
+    <string name="settings_profile_title">Your profile</string>
     <string name="settings_profile_edit">Edit profile</string>
     <string name="settings_profile_setup">Set up your profile</string>
     <string name="settings_profile_setup_hint">Add the details used in your message signature.</string>

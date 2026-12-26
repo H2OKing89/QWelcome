@@ -2,7 +2,7 @@
 
 Called Q Welcome up to version 2.7.3. The Android package ID (`com.kingpaging.qwelcome`) and the signing key stay the same, so installed copies keep updating. The GitHub repository was called `QWelcome` until December 2026.
 
-A modern Android app for fiber internet technicians to quickly send professional WiFi welcome messages to new customers.
+A modern Android app for fiber internet technicians to quickly send professional Wi-Fi welcome messages to new customers.
 
 ![Android](https://img.shields.io/badge/Android-26%2B-green?logo=android)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.0-blue?logo=kotlin)
@@ -13,7 +13,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 - **Quick Message Generation** — Fill in customer details and instantly generate a welcome message
 - **Multiple Send Options** — Text message, QR code or Share sheet
-- **QR Code Generation** — Generate WiFi QR codes customers can scan to connect
+- **QR Code Generation** — Generate Wi-Fi QR codes customers can scan to connect
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices

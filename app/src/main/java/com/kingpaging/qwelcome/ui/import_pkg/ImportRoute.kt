@@ -94,17 +94,15 @@ fun ImportRoute(
                         }
                     } catch (exception: IOException) {
                         Log.w(TAG, "File read error", exception)
-                        val detail = exception.message ?: exception.javaClass.simpleName
                         withContext(Dispatchers.Main) {
                             haptic.failed()
-                            showToast(context, resources.getString(R.string.toast_error_reading_file, detail))
+                            showToast(context, R.string.toast_could_not_open_file)
                         }
                     } catch (exception: Exception) {
                         Log.e(TAG, "Unexpected file error", exception)
-                        val detail = exception.message ?: exception.javaClass.simpleName
                         withContext(Dispatchers.Main) {
                             haptic.failed()
-                            showToast(context, resources.getString(R.string.toast_unexpected_error, detail))
+                            showToast(context, R.string.toast_could_not_open_file)
                         }
                     }
                 }
