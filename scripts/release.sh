@@ -64,7 +64,7 @@ check() {
 
     # Phones only look at the latest release, so an older version must not take its place.
     latest=$(github GET "$GITHUB_API/releases/latest" | jq -er .tag_name) ||
-        fail "GitHub did not answer as expected. Check that GITHUB_RELEASE_TOKEN is right and has not expired."
+        fail "GitHub did not answer as expected. Check that GITHUB_RELEASE_TOKEN is right and has not expired, and that the repository is still called $GITHUB_REPOSITORY."
     [ "$(printf '%s\n' "$latest" "$TAG" | sort -V | tail -1)" = "$TAG" ] ||
         fail "$latest is already out. Publishing $TAG now would hide it from phones."
     echo "Ready to release $VERSION (code $(property VERSION_CODE))."
