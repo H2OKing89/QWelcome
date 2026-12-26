@@ -181,6 +181,19 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
+    fun `a password set aside never comes back for another network`() {
+        vm.onSsidChanged("Example-Home-5G")
+        vm.onPasswordChanged("fiber-demo-2026")
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
+
+        vm.onSsidChanged("Example-Guest")
+        vm.onSecurityTypeChanged(WifiQrGenerator.DEFAULT_SECURITY_TYPE)
+
+        assertEquals("", vm.uiState.value.password)
+        assertFalse(vm.uiState.value.qrEnabled)
+    }
+
+    @Test
     fun `QR code opens without name and with a half typed phone number`() {
         vm.onCustomerPhoneChanged("502")
         vm.onSsidChanged("Example-Home-5G")

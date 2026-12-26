@@ -181,6 +181,8 @@ class CustomerIntakeViewModel(
             setShowQrSheet(true)
             return
         }
+        // A message that is still being prepared must not replace these errors with its own.
+        formRevision++
         updateState {
             it.copy(
                 ssidError = getWifiErrorMessage(WifiQrGenerator.validateSsid(it.ssid)),
@@ -284,7 +286,11 @@ class CustomerIntakeViewModel(
 
     fun onSsidChanged(ssid: String) {
         val value = ssid.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
-        updateState { it.copy(ssid = value, ssidError = liveSsidError(value)) }
+        updateState {
+            // A password set aside for an open network belongs to the old name, never to another network.
+            val password = if (it.isOpenNetwork && value != it.ssid) "" else it.password
+            it.copy(ssid = value, ssidError = liveSsidError(value), password = password)
+        }
         onFormEdited()
     }
 
