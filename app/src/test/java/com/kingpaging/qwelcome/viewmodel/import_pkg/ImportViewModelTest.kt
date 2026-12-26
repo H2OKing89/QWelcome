@@ -92,7 +92,7 @@ class ImportViewModelTest {
             vm.onImportConfirmed()
             advanceUntilIdle()
 
-            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any()) }
+            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any(), any()) }
         }
 
     @Test
@@ -112,7 +112,7 @@ class ImportViewModelTest {
     fun `confirm import transitions to Complete and emits success event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 1, techProfileImported = false)
 
             vm.onJsonContentReceived("{}")
@@ -140,7 +140,7 @@ class ImportViewModelTest {
                     review = BackupReview(),
                     warnings = emptyList(),
                 )
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 0, techProfileImported = true)
 
             vm.onJsonContentReceived("{}")
@@ -148,7 +148,14 @@ class ImportViewModelTest {
             vm.onImportConfirmed()
             advanceUntilIdle()
 
-            coVerify { mockRepo.applyFullBackup(any(), importTechProfile = true, importDefaultTemplate = true) }
+            coVerify {
+                mockRepo.applyFullBackup(
+                    any(),
+                    importTechProfile = true,
+                    importDefaultTemplate = true,
+                    review = any(),
+                )
+            }
             assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
         }
 
@@ -158,27 +165,29 @@ class ImportViewModelTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
             val changed = BackupReview(nameInUseAfterwards = "Other")
             coEvery { mockRepo.reviewBackup(any()) } returns changed
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns ImportApplyResult.Success(1, true)
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), validResult.review) } returns
+                ImportApplyResult.ChangedMeanwhile
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), changed) } returns
+                ImportApplyResult.Success(1, true)
             vm.onJsonContentReceived("{}")
             advanceUntilIdle()
 
             vm.onImportConfirmed()
             advanceUntilIdle()
 
-            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any()) }
             assertEquals(ImportStep.Validated(validResult.copy(review = changed)), vm.uiState.value.step)
             assertEquals(false, vm.uiState.value.isImporting)
 
             vm.onImportConfirmed()
             advanceUntilIdle()
-            coVerify(exactly = 1) { mockRepo.applyFullBackup(any(), any(), any()) }
+            assertTrue(vm.uiState.value.step is ImportStep.Complete)
         }
 
     @Test
     fun `apply error resets to Idle and emits failure event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Error("Write failed")
 
             vm.onJsonContentReceived("{}")

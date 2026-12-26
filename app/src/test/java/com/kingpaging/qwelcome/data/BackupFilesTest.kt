@@ -18,7 +18,10 @@ import java.io.File
  * Never regenerate a file to make a failing test pass: then a real backup would fail as well.
  */
 class BackupFilesTest {
-    private val store = mockk<SettingsStore>(relaxed = true)
+    private val store =
+        mockk<SettingsStore>(relaxed = true) {
+            coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+        }
     private val resources = FakeResourceProvider()
 
     private val install =
@@ -60,7 +63,7 @@ class BackupFilesTest {
                 assertEquals(version, emptyList<ImportWarning>(), result.warnings)
 
                 repository().applyFullBackup(result.backup, importTechProfile = true)
-                coVerify { store.restoreFullBackup(templates, profile, inUseId) }
+                coVerify { store.restoreFullBackup(templates, profile, inUseId, any()) }
             }
         }
 

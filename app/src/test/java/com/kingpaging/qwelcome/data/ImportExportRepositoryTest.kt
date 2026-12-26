@@ -18,7 +18,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ImportExportRepositoryTest {
-    private val settingsStore = mockk<SettingsStore>(relaxed = true)
+    private val settingsStore =
+        mockk<SettingsStore>(relaxed = true) {
+            coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+        }
     private val encodeDefaultsJson = Json { encodeDefaults = true }
 
     private val repository =
@@ -143,6 +146,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = null,
                     activeTemplateId = "template-1",
+                    reviewed = any(),
                 )
             }
             coVerify(exactly = 0) { settingsStore.saveTemplates(any()) }
@@ -177,6 +181,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = profile,
                     activeTemplateId = any(),
+                    reviewed = any(),
                 )
             }
         }
@@ -211,6 +216,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = null,
                     activeTemplateId = null,
+                    reviewed = any(),
                 )
             }
         }

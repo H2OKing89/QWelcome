@@ -354,15 +354,23 @@ class SettingsStore(
     /**
      * Applies all selected full-backup values in one DataStore transaction.
      * A null profile or active template ID leaves the corresponding stored value unchanged.
+     *
+     * @param reviewed what the review page showed. If a stored template is no longer the one shown there,
+     * nothing is written and the result is false.
      */
     suspend fun restoreFullBackup(
         templates: List<Template>,
         techProfile: TechProfile?,
         activeTemplateId: String?,
-    ) {
+        reviewed: List<BackupTemplate>? = null,
+    ): Boolean {
         TemplateStructureValidation.requireValidUserTemplates(templates)
         val validTemplates = templates
+        var isAsReviewed = true
         dataStore.updateData { preferences ->
+            isAsReviewed = reviewed.orEmpty().all { preferences.findTemplate(it.template.id) == it.mine }
+            if (!isAsReviewed) return@updateData preferences
+
             val builder = preferences.toBuilder()
 
             if (validTemplates.isNotEmpty()) {
@@ -387,6 +395,7 @@ class SettingsStore(
 
             builder.build()
         }
+        return isAsReviewed
     }
 
     suspend fun deleteTemplate(templateId: String) {

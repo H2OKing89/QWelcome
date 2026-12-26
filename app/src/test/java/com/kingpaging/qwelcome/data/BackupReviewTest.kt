@@ -20,9 +20,14 @@ class BackupReviewTest {
 
         assertEquals(
             listOf(
-                BackupTemplate(repair.copy(content = "Other text"), BackupChange.REPLACES, isInUse = true),
+                BackupTemplate(
+                    repair.copy(content = "Other text"),
+                    BackupChange.REPLACES,
+                    mine = repair,
+                    isInUse = true,
+                ),
                 BackupTemplate(template("new", "New one"), BackupChange.NEW),
-                BackupTemplate(install, BackupChange.UNCHANGED),
+                BackupTemplate(install, BackupChange.UNCHANGED, mine = install),
             ),
             review.templates,
         )
@@ -67,6 +72,13 @@ class BackupReviewTest {
 
         assertEquals(stored, backup.profileToRestore())
         assertEquals(BackupChange.UNCHANGED, reviewBackup(backup, listOf(builtIn), builtIn.id, stored).profile)
+    }
+
+    @Test
+    fun `an emoji at the limit of a profile line is not cut in half`() {
+        val backup = FullBackup.create(TechProfile(name = "A".repeat(499) + "\uD83D\uDE00"), emptyList())
+        assertEquals("A".repeat(499), backup.profileToRestore()?.name)
+        assertEquals("A".repeat(499), TechProfile(name = backup.techProfile.name).toProto().name)
     }
 
     @Test

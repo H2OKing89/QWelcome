@@ -17,6 +17,7 @@ internal class ImportApplyService(
         backup: FullBackup,
         importTechProfile: Boolean = false,
         importDefaultTemplate: Boolean = true,
+        review: BackupReview? = null,
     ): ImportApplyResult {
         return try {
             TemplateStructureValidation.findError(backup.templates)?.let { error ->
@@ -30,16 +31,21 @@ internal class ImportApplyService(
                     null
                 }
 
-            settingsStore.restoreFullBackup(
-                templates = backup.templates,
-                techProfile = techProfile,
-                activeTemplateId = activeTemplateId,
-            )
-
-            ImportApplyResult.Success(
-                templatesImported = backup.templates.size,
-                techProfileImported = techProfile != null,
-            )
+            val isRestored =
+                settingsStore.restoreFullBackup(
+                    templates = backup.templates,
+                    techProfile = techProfile,
+                    activeTemplateId = activeTemplateId,
+                    reviewed = review?.templates,
+                )
+            if (isRestored) {
+                ImportApplyResult.Success(
+                    templatesImported = backup.templates.size,
+                    techProfileImported = techProfile != null,
+                )
+            } else {
+                ImportApplyResult.ChangedMeanwhile
+            }
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: IOException) {

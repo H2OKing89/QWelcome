@@ -40,6 +40,23 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
+    fun restoreFullBackup_writesNothingWhenATemplateIsNoLongerAsReviewed() =
+        runBlocking {
+            val incoming = firstTemplate.copy(content = secondTemplate.content + " from the backup")
+            val reviewed = listOf(BackupTemplate(incoming, BackupChange.REPLACES, mine = firstTemplate))
+            val editedMeanwhile = firstTemplate.copy(name = "Edited meanwhile")
+            store.saveTemplate(editedMeanwhile)
+
+            assertFalse(store.restoreFullBackup(listOf(incoming), TechProfile(name = "Pat Sample"), null, reviewed))
+            assertTrue(editedMeanwhile in store.getUserTemplates())
+            assertEquals(TechProfile(), store.getTechProfile())
+
+            val reviewedAgain = listOf(BackupTemplate(incoming, BackupChange.REPLACES, mine = editedMeanwhile))
+            assertTrue(store.restoreFullBackup(listOf(incoming), null, null, reviewedAgain))
+            assertTrue(incoming in store.getUserTemplates())
+        }
+
+    @Test
     fun forgetRecentShareApps_clearsOnlyTheOldList() =
         runBlocking {
             context.protoDataStore.updateData { it.toBuilder().addRecentSharePackages("com.example.mail").build() }

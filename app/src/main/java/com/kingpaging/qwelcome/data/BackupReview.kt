@@ -6,6 +6,8 @@ enum class BackupChange { REPLACES, NEW, UNCHANGED }
 data class BackupTemplate(
     val template: Template,
     val change: BackupChange,
+    /** The stored version that was compared, null for a new template. */
+    val mine: Template? = null,
     /** True when customers get the stored version of it now. */
     val isInUse: Boolean = false,
 )
@@ -37,6 +39,7 @@ internal fun reviewBackup(
                         mine.isSameAs(template) -> BackupChange.UNCHANGED
                         else -> BackupChange.REPLACES
                     },
+                mine = mine,
                 isInUse = mine != null && mine.id == inUseId,
             )
         }

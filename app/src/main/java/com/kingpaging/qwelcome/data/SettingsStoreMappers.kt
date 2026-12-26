@@ -6,9 +6,9 @@ private const val TAG = "SettingsStoreMappers"
 private const val MAX_PROFILE_FIELD_LENGTH = 500
 
 fun TechProfile.toProto(): TechProfileProto {
-    val truncatedName = name.take(MAX_PROFILE_FIELD_LENGTH)
-    val truncatedTitle = title.take(MAX_PROFILE_FIELD_LENGTH)
-    val truncatedDept = dept.take(MAX_PROFILE_FIELD_LENGTH)
+    val truncatedName = name.cutToStoredLength()
+    val truncatedTitle = title.cutToStoredLength()
+    val truncatedDept = dept.cutToStoredLength()
 
     if (name.length > MAX_PROFILE_FIELD_LENGTH) {
         Log.w(TAG, "TechProfile name truncated from ${name.length} to $MAX_PROFILE_FIELD_LENGTH chars")
@@ -28,12 +28,16 @@ fun TechProfile.toProto(): TechProfileProto {
         .build()
 }
 
+/** Never ends in half an emoji, which could not be stored. */
+private fun String.cutToStoredLength(): String =
+    take(MAX_PROFILE_FIELD_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+
 /** The profile as it is stored: each line has a limit. */
 internal fun TechProfile.cutToStoredLength(): TechProfile =
     TechProfile(
-        name = name.take(MAX_PROFILE_FIELD_LENGTH),
-        title = title.take(MAX_PROFILE_FIELD_LENGTH),
-        dept = dept.take(MAX_PROFILE_FIELD_LENGTH),
+        name = name.cutToStoredLength(),
+        title = title.cutToStoredLength(),
+        dept = dept.cutToStoredLength(),
     )
 
 fun TechProfile.Companion.fromProto(proto: TechProfileProto): TechProfile {

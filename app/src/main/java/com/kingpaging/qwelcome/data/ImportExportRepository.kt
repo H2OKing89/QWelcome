@@ -104,12 +104,14 @@ class ImportExportRepository(
         backup: FullBackup,
         importTechProfile: Boolean = false,
         importDefaultTemplate: Boolean = true,
+        review: BackupReview? = null,
     ): ImportApplyResult =
         withContext(computationDispatcher) {
             importApplyService.applyFullBackup(
                 backup = backup,
                 importTechProfile = importTechProfile,
                 importDefaultTemplate = importDefaultTemplate,
+                review = review,
             )
         }
 }
@@ -154,6 +156,9 @@ sealed class ImportValidationResult {
  * Result of applying an import.
  */
 sealed class ImportApplyResult {
+    /** A template is no longer as the review page showed it. Nothing was written. */
+    data object ChangedMeanwhile : ImportApplyResult()
+
     data class Success(
         val templatesImported: Int,
         val techProfileImported: Boolean = false,

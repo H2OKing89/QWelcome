@@ -136,15 +136,11 @@ class ImportViewModel(
                     val applyResult =
                         when (val validationResult = currentStep.validationResult) {
                             is ImportValidationResult.ValidFullBackup -> {
-                                val reviewNow = repository.reviewBackup(validationResult.backup)
-                                if (reviewNow != validationResult.review) {
-                                    showChangedReview(validationResult.copy(review = reviewNow))
-                                    return@launch
-                                }
                                 repository.applyFullBackup(
                                     backup = validationResult.backup,
                                     importTechProfile = true,
                                     importDefaultTemplate = true,
+                                    review = validationResult.review,
                                 )
                             }
                             is ImportValidationResult.SharedTemplates,
@@ -157,6 +153,7 @@ class ImportViewModel(
                         }
 
                     when (applyResult) {
+                        ImportApplyResult.ChangedMeanwhile -> showChangedReview(currentStep.validationResult)
                         is ImportApplyResult.Success -> {
                             _uiState.update {
                                 it.copy(
@@ -200,7 +197,9 @@ class ImportViewModel(
     }
 
     /** A template was changed in another window meanwhile, so what was confirmed is not what would happen. */
-    private suspend fun showChangedReview(result: ImportValidationResult.ValidFullBackup) {
+    private suspend fun showChangedReview(shown: ImportValidationResult) {
+        if (shown !is ImportValidationResult.ValidFullBackup) return
+        val result = shown.copy(review = repository.reviewBackup(shown.backup))
         _uiState.update { it.copy(isImporting = false, step = ImportStep.Validated(result)) }
         _events.emit(ImportEvent.ImportFailed(resourceProvider.getString(R.string.import_changed_meanwhile)))
     }
