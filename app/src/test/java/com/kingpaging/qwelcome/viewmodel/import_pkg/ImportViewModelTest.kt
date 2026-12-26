@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.viewmodel.import_pkg
 
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.BackupReview
 import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportApplyResult
@@ -34,7 +35,7 @@ class ImportViewModelTest {
     private val validResult =
         ImportValidationResult.ValidFullBackup(
             backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
-            conflicts = emptyList(),
+            review = BackupReview(),
             warnings = emptyList(),
         )
 
@@ -135,7 +136,7 @@ class ImportViewModelTest {
             coEvery { mockRepo.validateImport(any()) } returns
                 ImportValidationResult.ValidFullBackup(
                     backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
-                    conflicts = emptyList(),
+                    review = BackupReview(),
                     warnings = emptyList(),
                 )
             coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
@@ -146,6 +147,7 @@ class ImportViewModelTest {
             vm.onImportConfirmed()
             advanceUntilIdle()
 
+            coVerify { mockRepo.applyFullBackup(any(), importTechProfile = true, importDefaultTemplate = true) }
             assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
         }
 

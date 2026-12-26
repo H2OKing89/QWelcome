@@ -18,13 +18,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.BackupChange
+import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.ui.components.NeonButton
@@ -46,6 +48,9 @@ internal fun ImportConfirmStep(
     ) {
         Text(stringResource(R.string.title_ready_to_import), style = MaterialTheme.typography.titleLarge)
         NeonPanel { ImportValidationDetails(validationResult) }
+        if (validationResult is ImportValidationResult.ValidFullBackup) {
+            validationResult.review.templates.forEach { key(it.template.id) { ImportTemplatePanel(it) } }
+        }
         ImportConfirmationActions(isLoading, onConfirm, onCancel)
     }
 }
@@ -80,14 +85,15 @@ private fun ImportReviewText(
 @Composable
 private fun ImportFullBackupDetails(result: ImportValidationResult.ValidFullBackup) {
     ImportReviewText(R.string.text_import_review_full_backup)
-    InfoRow(stringResource(R.string.label_backup_type), stringResource(R.string.export_type_full_backup))
     InfoRow(
-        stringResource(R.string.label_template_count),
-        result.backup.templates.size
-            .toString(),
+        stringResource(R.string.label_tech_profile),
+        when (result.review.profile) {
+            null -> stringResource(R.string.import_profile_missing)
+            BackupChange.UNCHANGED -> stringResource(R.string.import_profile_unchanged)
+            else -> stringResource(R.string.import_profile_becomes, result.backup.techProfile.describe())
+        },
     )
-    InfoRow(stringResource(R.string.label_tech_profile), stringResource(R.string.label_included))
-    ImportConflictInfo(result.hasConflicts, result.conflicts.size)
+    InfoRow(stringResource(R.string.import_in_use_afterwards), result.review.nameInUseAfterwards)
     ImportWarnings(result.warnings)
 }
 
@@ -103,14 +109,7 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
     warnings.forEach { warning ->
         val message =
             when (warning) {
-                is ImportWarning.NewerVersion ->
-                    stringResource(
-                        R.string.import_warning_newer_version,
-                        warning.importVersion,
-                        warning.supportedVersion,
-                    )
-                is ImportWarning.MissingField ->
-                    stringResource(R.string.import_warning_missing_field, warning.templateIdentifier, warning.fieldName)
+                ImportWarning.NewerVersion -> stringResource(R.string.import_warning_newer_version)
                 is ImportWarning.LongContent ->
                     stringResource(R.string.import_warning_long_content, warning.templateName, warning.length)
                 is ImportWarning.NeedsFixing ->
@@ -128,18 +127,8 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
     }
 }
 
-@Composable
-private fun ImportConflictInfo(
-    hasConflicts: Boolean,
-    count: Int,
-) {
-    if (hasConflicts) {
-        InfoRow(
-            stringResource(R.string.label_conflicts),
-            pluralStringResource(R.plurals.import_conflicts, count, count),
-        )
-    }
-}
+private fun ExportedTechProfile.describe(): String =
+    listOf(name, title, getDepartment()).filter { it.isNotBlank() }.joinToString(", ")
 
 @Composable
 private fun ImportConfirmationActions(

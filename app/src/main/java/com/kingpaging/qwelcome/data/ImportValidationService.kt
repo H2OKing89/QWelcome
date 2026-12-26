@@ -50,12 +50,7 @@ internal class ImportValidationService(
 
         val warnings = mutableListOf<ImportWarning>()
         if (metadata.schemaVersion > MAX_SUPPORTED_SCHEMA_VERSION) {
-            warnings.add(
-                ImportWarning.NewerVersion(
-                    importVersion = metadata.schemaVersion,
-                    supportedVersion = MAX_SUPPORTED_SCHEMA_VERSION,
-                ),
-            )
+            warnings.add(ImportWarning.NewerVersion)
         }
         return parseFullBackup(backupJson, warnings)
     }
@@ -85,23 +80,26 @@ internal class ImportValidationService(
             try {
                 json.decodeFromString<FullBackup>(jsonString)
             } catch (e: SerializationException) {
-                Log.e(TAG, "Failed to parse full backup", e)
-                return ImportValidationResult.Invalid(
-                    resourceProvider.getString(R.string.error_import_invalid_backup_format, e.message ?: ""),
-                )
+                // The exception quotes the file: never log or show it.
+                Log.e(TAG, "Failed to parse full backup: ${e.javaClass.simpleName}")
+                null
             }
-
-        TemplateStructureValidation.findError(backup.templates)?.let { error ->
-            return ImportValidationResult.Invalid(resourceProvider.getString(error.messageResId))
+        if (backup == null || TemplateStructureValidation.findError(backup.templates) != null) {
+            val isNewer = ImportWarning.NewerVersion in warnings
+            val message = if (isNewer) R.string.error_import_newer else R.string.error_import_damaged
+            return ImportValidationResult.Invalid(resourceProvider.getString(message))
         }
         warnings.addAll(validateTemplates(backup.templates))
 
-        val existingTemplates = settingsStore.getUserTemplates()
-        val conflicts = detectConflicts(backup.templates, existingTemplates)
-
         return ImportValidationResult.ValidFullBackup(
             backup = backup,
-            conflicts = conflicts,
+            review =
+                reviewBackup(
+                    backup = backup,
+                    stored = settingsStore.getAllTemplates(),
+                    inUseId = settingsStore.getActiveTemplateId(),
+                    myProfile = settingsStore.getTechProfile(),
+                ),
             warnings = warnings,
         )
     }
@@ -131,23 +129,5 @@ internal class ImportValidationService(
         }
 
         return warnings
-    }
-
-    private fun detectConflicts(
-        importTemplates: List<Template>,
-        existingTemplates: List<Template>,
-    ): List<TemplateConflict> {
-        val existingIds = existingTemplates.associateBy { it.id }
-        return importTemplates.mapNotNull { importTemplate ->
-            val existing = existingIds[importTemplate.id]
-            if (existing != null) {
-                TemplateConflict(
-                    importedTemplate = importTemplate,
-                    existingTemplate = existing,
-                )
-            } else {
-                null
-            }
-        }
     }
 }

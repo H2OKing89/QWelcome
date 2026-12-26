@@ -1,0 +1,26 @@
+{
+    "schemaVersion": 1,
+    "kind": "full-backup",
+    "exportedAt": "2026-01-28T15:04:05.123456Z",
+    "appVersion": "2.2.0",
+    "techProfile": {
+        "name": "Pat Sample",
+        "title": "Field Technician",
+        "dept": "Example Fiber"
+    },
+    "templates": [
+        {
+            "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+            "name": "Residential install",
+            "content": "Hi {{ customer_name }} 🎉\n\nWi-Fi: {{ ssid }}\nPassword: {{ password }}\n\n{{ tech_signature }}",
+            "createdAt": "2026-01-20T08:00:00Z",
+            "modifiedAt": "2026-01-25T10:00:00Z",
+            "slug": "residential_install"
+        }
+    ],
+    "defaults": {
+        "defaultTemplateId": "d290f1ee-6c54-4b01-90e6-d701748f0851"
+    },
+    "settings": null,
+    "defaultTemplateId": null
+}

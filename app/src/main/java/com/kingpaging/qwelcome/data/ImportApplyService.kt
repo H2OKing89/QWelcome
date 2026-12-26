@@ -22,16 +22,7 @@ internal class ImportApplyService(
             TemplateStructureValidation.findError(backup.templates)?.let { error ->
                 return ImportApplyResult.Error(resourceProvider.getString(error.messageResId))
             }
-            val techProfile =
-                if (importTechProfile) {
-                    TechProfile(
-                        name = backup.techProfile.name,
-                        title = backup.techProfile.title,
-                        dept = backup.techProfile.getDepartment(),
-                    )
-                } else {
-                    null
-                }
+            val techProfile = if (importTechProfile) backup.profileToRestore() else null
             val activeTemplateId =
                 if (importDefaultTemplate) {
                     backup.getEffectiveDefaultTemplateId() ?: DEFAULT_TEMPLATE_ID
@@ -47,23 +38,23 @@ internal class ImportApplyService(
 
             ImportApplyResult.Success(
                 templatesImported = backup.templates.size,
-                techProfileImported = importTechProfile,
+                techProfileImported = techProfile != null,
             )
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: IOException) {
             Log.e(TAG, "I/O failure while applying full backup", e)
-            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed, e.message ?: ""))
+            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed))
         } catch (e: SerializationException) {
             Log.e(TAG, "Serialization failure while applying full backup", e)
-            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed, e.message ?: ""))
+            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed))
         } catch (e: IllegalArgumentException) {
             Log.e(TAG, "Invalid import data while applying full backup", e)
-            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed, e.message ?: ""))
+            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed))
         } catch (e: Exception) {
             // Fallback for unexpected runtime failures from persistence/runtime layers.
             Log.e(TAG, "Failed to apply full backup", e)
-            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed, e.message ?: ""))
+            ImportApplyResult.Error(resourceProvider.getString(R.string.error_import_failed))
         }
     }
 }

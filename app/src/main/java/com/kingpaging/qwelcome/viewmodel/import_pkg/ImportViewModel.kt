@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.viewmodel.import_pkg
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val TAG = "ImportViewModel"
 
 sealed class ImportStep {
     object Idle : ImportStep()
@@ -108,10 +111,11 @@ class ImportViewModel(
                 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    Log.e(TAG, "Import failed: ${e.javaClass.simpleName}")
                     _uiState.update {
                         it.copy(
                             isImporting = false,
-                            error = "An unexpected error occurred: ${e.message}",
+                            error = resourceProvider.getString(R.string.error_import_failed),
                             step = ImportStep.Idle,
                         )
                     }
@@ -177,7 +181,8 @@ class ImportViewModel(
                 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    val errorMessage = resourceProvider.getString(R.string.error_unexpected_import, e.message ?: "")
+                    Log.e(TAG, "Import failed: ${e.javaClass.simpleName}")
+                    val errorMessage = resourceProvider.getString(R.string.error_import_failed)
                     _uiState.update {
                         it.copy(
                             isImporting = false,

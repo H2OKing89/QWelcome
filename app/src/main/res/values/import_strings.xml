@@ -6,8 +6,14 @@
     <string name="error_import_blank_template_name">Each imported template must have a name.</string>
     <string name="error_import_blank_template_content">Each imported template must have message content.</string>
     <string name="import_warnings_title">Review before importing</string>
-    <string name="import_warning_newer_version">This backup uses schema version %1$d; this app supports version %2$d. Some newer information may not be restored.</string>
-    <string name="import_warning_missing_field">Template “%1$s” is missing %2$s.</string>
+    <string name="import_warning_newer_version">This backup was made by a newer Hello. Some of it may not be restored.</string>
     <string name="import_warning_long_content">Template “%1$s” has long message content (%2$d characters).</string>
     <string name="import_warning_needs_fixing">Template “%1$s” can’t be used until you fix it. %2$s</string>
+    <string name="import_change_replaces">Replaces yours</string>
+    <string name="import_change_unchanged">Unchanged</string>
+    <string name="import_in_use_now">In use now</string>
+    <string name="import_profile_becomes">Your profile becomes: %1$s</string>
+    <string name="import_profile_unchanged">Same as yours</string>
+    <string name="import_profile_missing">Not included. Yours stays.</string>
+    <string name="import_in_use_afterwards">Message in use afterwards</string>
 </resources>

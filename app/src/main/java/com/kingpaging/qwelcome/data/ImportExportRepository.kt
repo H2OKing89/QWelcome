@@ -36,7 +36,7 @@ class ImportExportRepository(
     private val json =
         Json {
             ignoreUnknownKeys = true // Forward compatibility
-            isLenient = true // Tolerates trailing commas, unquoted strings (clipboard UX)
+            isLenient = true // Accepts text without quotes, which some chat apps remove
             prettyPrint = true // Human readable for sharing
             encodeDefaults = true // Include default values
             exceptionsWithDebugInfo = false // Errors are shown and logged; pasted text may be a customer message
@@ -138,13 +138,9 @@ sealed class ImportValidationResult {
 
     data class ValidFullBackup(
         val backup: FullBackup,
-        val conflicts: List<TemplateConflict>,
+        val review: BackupReview,
         val warnings: List<ImportWarning>,
-    ) : ImportValidationResult() {
-        val hasConflicts: Boolean get() = conflicts.isNotEmpty()
-        val hasWarnings: Boolean get() = warnings.isNotEmpty()
-        val hasTechProfile: Boolean get() = true
-    }
+    ) : ImportValidationResult()
 
     data class Invalid(
         val message: String,
@@ -166,17 +162,6 @@ sealed class ImportApplyResult {
 }
 
 /**
- * Represents a conflict between an imported template and an existing one.
- */
-data class TemplateConflict(
-    val importedTemplate: Template,
-    val existingTemplate: Template,
-) {
-    val templateId: String get() = importedTemplate.id
-    val templateName: String get() = importedTemplate.name
-}
-
-/**
  * Warnings generated during import validation.
  * These don't block import but inform the user of potential issues.
  */
@@ -184,23 +169,7 @@ sealed class ImportWarning {
     /**
      * The import was created by a newer version of the app.
      */
-    data class NewerVersion(
-        val importVersion: Int,
-        val supportedVersion: Int,
-    ) : ImportWarning() {
-        override fun toString() =
-            "Created by newer app version (schema v$importVersion, this app supports v$supportedVersion)"
-    }
-
-    /**
-     * A template is missing a required field.
-     */
-    data class MissingField(
-        val templateIdentifier: String,
-        val fieldName: String,
-    ) : ImportWarning() {
-        override fun toString() = "Template '$templateIdentifier' is missing '$fieldName'"
-    }
+    data object NewerVersion : ImportWarning()
 
     /**
      * A template has unusually long content.

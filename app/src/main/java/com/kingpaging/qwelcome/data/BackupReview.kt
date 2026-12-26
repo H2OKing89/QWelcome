@@ -1,0 +1,61 @@
+package com.kingpaging.qwelcome.data
+
+enum class BackupChange { REPLACES, NEW, UNCHANGED }
+
+/** One template of a backup and what restoring it does to the stored ones. */
+data class BackupTemplate(
+    val template: Template,
+    val change: BackupChange,
+    /** True when customers get the stored version of it now. */
+    val isInUse: Boolean = false,
+)
+
+/** What a restore will do, for the review page. The rules are those of [SettingsStore.restoreFullBackup]. */
+data class BackupReview(
+    /** Replaced ones first, because those are the ones to look at. */
+    val templates: List<BackupTemplate> = emptyList(),
+    /** Null when the backup has an empty profile. Yours then stays. */
+    val profile: BackupChange? = null,
+    val nameInUseAfterwards: String = "",
+)
+
+internal fun reviewBackup(
+    backup: FullBackup,
+    stored: List<Template>,
+    inUseId: String,
+    myProfile: TechProfile,
+): BackupReview {
+    val storedById = stored.associateBy { it.id }
+    val templates =
+        backup.templates.map { template ->
+            val mine = storedById[template.id]
+            BackupTemplate(
+                template = template,
+                change =
+                    when {
+                        mine == null -> BackupChange.NEW
+                        mine.isSameAs(template) -> BackupChange.UNCHANGED
+                        else -> BackupChange.REPLACES
+                    },
+                isInUse = mine != null && mine.id == inUseId,
+            )
+        }
+    val afterwards = storedById + backup.templates.associateBy { it.id }
+    val requestedId = backup.getEffectiveDefaultTemplateId() ?: DEFAULT_TEMPLATE_ID
+    return BackupReview(
+        templates = templates.sortedBy { it.change },
+        profile =
+            backup.profileToRestore()?.let {
+                if (it == myProfile) BackupChange.UNCHANGED else BackupChange.REPLACES
+            },
+        nameInUseAfterwards = (afterwards[requestedId] ?: afterwards[inUseId])?.name.orEmpty(),
+    )
+}
+
+/** Null for an empty profile: a backup from before it was filled in must not wipe the one of today. */
+internal fun FullBackup.profileToRestore(): TechProfile? =
+    TechProfile(name = techProfile.name, title = techProfile.title, dept = techProfile.getDepartment())
+        .takeUnless { it.name.isBlank() && it.title.isBlank() && it.dept.isBlank() }
+
+/** Dates and the old name in `slug` do not count: nobody sees them. */
+private fun Template.isSameAs(other: Template) = name == other.name && content == other.content && tags == other.tags

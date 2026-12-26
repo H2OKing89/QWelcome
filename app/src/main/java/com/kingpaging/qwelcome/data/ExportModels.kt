@@ -224,21 +224,3 @@ data class ExportMetadata(
     val schemaVersion: Int,
     val kind: String,
 )
-
-/**
- * Result of parsing an import string.
- */
-sealed class ImportParseResult {
-    data class TemplatePackResult(
-        val pack: TemplatePack,
-    ) : ImportParseResult()
-
-    data class FullBackupResult(
-        val backup: FullBackup,
-    ) : ImportParseResult()
-
-    data class Error(
-        val message: String,
-        val cause: Throwable? = null,
-    ) : ImportParseResult()
-}

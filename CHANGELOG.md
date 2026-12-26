@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Import Shows What It Will Do** - Before you confirm, each template of a backup says "New", "Replaces yours" or "Unchanged", and which one is in use now. The text of one that replaces yours is open to read. You also see whose profile you get and which message is in use afterwards.
 - **Calm While You Type** - Phone number and password no longer turn red before you are finished. The phone number counts the digits, and a value that is too short is marked when you leave the field.
 - **Phone Numbers You Can Check** - A complete number is shown as (502) 555-0123 as soon as you leave the field.
 - **Clearer Words Under the Phone Number** - One digit too many now says so, instead of "US numbers start with 1".
@@ -23,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Foreign Numbers** - A few numbers from abroad, such as Norwegian ones, were taken for US numbers. Messages would have opened with a stranger's number.
 - **Names in Capitals** - TJ, J.R., III and DEBRA'S PLACE come out right in the message.
+- **An Empty Profile Never Wipes Yours** - A backup from before you filled in your profile leaves it alone.
+- **Plain Words About a Bad Backup** - A damaged file is called damaged, without lines of computer text.
 - **No Messaging App** - If no app can open the text, Hello says so, instead of an empty Android window.
 - **Old Errors Go Away** - Choosing a template that does not need the account number or the password removes the error under that field.
 
