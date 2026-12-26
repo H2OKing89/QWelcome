@@ -18,8 +18,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -60,10 +62,9 @@ import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
+import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
@@ -91,7 +92,7 @@ class CustomerIntakeScreenTest {
     private lateinit var customerIntakeViewModel: CustomerIntakeViewModel
     private lateinit var templateSelectionViewModel: TemplateSelectionViewModel
     private lateinit var navigator: FakeNavigator
-    private lateinit var soundPlayer: FakeSoundPlayer
+    private lateinit var haptic: FakeHapticFeedback
 
     @Before
     fun setup() {
@@ -121,7 +122,7 @@ class CustomerIntakeScreenTest {
             )
 
         navigator = FakeNavigator()
-        soundPlayer = FakeSoundPlayer()
+        haptic = FakeHapticFeedback()
     }
 
     @After
@@ -342,7 +343,7 @@ class CustomerIntakeScreenTest {
         undoButton().assertIsDisplayed()
 
         templateSelectionViewModel.selectTemplate(unusable.id)
-        composeRule.waitUntil(timeoutMillis = 5_000L) { soundPlayer.beepCount == 1 }
+        composeRule.waitUntil(timeoutMillis = 5_000L) { haptic.buzzes == listOf(HapticFeedbackType.Reject) }
 
         undoButton().activate()
         nameField().assert(hasText("Jordan Example", substring = true))
@@ -587,7 +588,7 @@ class CustomerIntakeScreenTest {
                     LocalCustomerIntakeViewModel provides customerIntakeViewModel,
                     LocalTemplateSelectionViewModel provides templateSelectionViewModel,
                     LocalNavigator provides navigator,
-                    LocalSoundPlayer provides soundPlayer,
+                    LocalHapticFeedback provides haptic,
                 ) {
                     CustomerIntakeRoute(
                         onOpenSettings = { settingsOpened.set(true) },

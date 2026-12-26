@@ -26,10 +26,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
@@ -64,7 +62,6 @@ class CustomerIntakePasteTest {
                     LocalCustomerIntakeViewModel provides intakeViewModel,
                     LocalTemplateSelectionViewModel provides templateViewModel,
                     LocalNavigator provides FakeNavigator(),
-                    LocalSoundPlayer provides FakeSoundPlayer(),
                 ) {
                     CustomerIntakeRoute(onOpenSettings = {})
                 }

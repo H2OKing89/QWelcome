@@ -139,7 +139,7 @@ class CustomerIntakeViewModelTest {
             assertTrue(vm.uiState.value.qrEnabled)
         }
 
-        vm.onOpenNetworkChanged(true)
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
         assertEquals(WifiQrGenerator.SecurityType.OPEN, vm.uiState.value.securityType)
         assertEquals(
             "",
@@ -150,7 +150,7 @@ class CustomerIntakeViewModelTest {
         assertNull(vm.uiState.value.passwordError)
         assertTrue(vm.uiState.value.qrEnabled)
 
-        vm.onOpenNetworkChanged(false)
+        vm.onSecurityTypeChanged(WifiQrGenerator.DEFAULT_SECURITY_TYPE)
         assertEquals(WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL, vm.uiState.value.securityType)
         assertEquals("password123", vm.uiState.value.password)
         assertNull(vm.uiState.value.passwordError)

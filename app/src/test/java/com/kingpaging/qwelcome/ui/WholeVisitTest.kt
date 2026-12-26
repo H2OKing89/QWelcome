@@ -27,10 +27,8 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.navigation.AndroidNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
@@ -77,7 +75,6 @@ class WholeVisitTest {
                     LocalCustomerIntakeViewModel provides intake,
                     LocalTemplateSelectionViewModel provides templates,
                     LocalNavigator provides AndroidNavigator(app),
-                    LocalSoundPlayer provides FakeSoundPlayer(),
                 ) {
                     CustomerIntakeRoute(onOpenSettings = {})
                 }

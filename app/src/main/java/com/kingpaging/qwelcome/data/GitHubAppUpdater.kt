@@ -239,12 +239,7 @@ class GitHubAppUpdater internal constructor(
             VerificationResult.Success(file.absolutePath)
         }
 
-    override fun canRequestPackageInstalls(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            appContext.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
+    override fun canRequestPackageInstalls(): Boolean = appContext.packageManager.canRequestPackageInstalls()
 
     override fun createUnknownSourcesSettingsIntent(): Intent =
         Intent(
@@ -393,9 +388,6 @@ class GitHubAppUpdater internal constructor(
             DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "Too many redirects while downloading"
             DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "Server returned an unsupported response"
             DownloadManager.ERROR_UNKNOWN -> "Unknown download error"
-            DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "Waiting for Wi-Fi"
-            DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "Waiting for network"
-            DownloadManager.PAUSED_WAITING_TO_RETRY -> "Retrying download"
             else -> "Download failed"
         }
 

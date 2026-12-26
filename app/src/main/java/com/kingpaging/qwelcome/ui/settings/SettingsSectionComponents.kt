@@ -30,13 +30,11 @@ internal fun SettingsActionRow(
     description: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        enabled = enabled,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainer,
@@ -50,7 +48,7 @@ internal fun SettingsActionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (enabled) colors.primary else colors.onSurfaceVariant,
+                tint = colors.primary,
                 modifier = Modifier.size(24.dp),
             )
             Column(
@@ -60,7 +58,7 @@ internal fun SettingsActionRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                    color = colors.onSurface,
                 )
                 Text(
                     text = description,

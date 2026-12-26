@@ -43,8 +43,6 @@ internal fun SettingsProfileSection(
     onNameChange: (String) -> Unit,
     onTitleChange: (String) -> Unit,
     onDepartmentChange: (String) -> Unit,
-    onSaveProfile: () -> Unit,
-    showSaveAction: Boolean = true,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -53,9 +51,6 @@ internal fun SettingsProfileSection(
         ProfileEditorIntro()
         SettingsTechProfileFields(name, title, department, onNameChange, onTitleChange, onDepartmentChange)
         ProfileSignatureExample(name, title, department, hasUnsavedChanges)
-        if (showSaveAction) {
-            SettingsProfileSaveAction(hasUnsavedChanges, onSaveProfile)
-        }
     }
 }
 

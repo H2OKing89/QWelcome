@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -22,8 +21,7 @@ import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateText
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
+import com.kingpaging.qwelcome.testutil.resetTemplates
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesViewModel
@@ -57,7 +55,7 @@ class AddTemplatesRouteTest {
     @Before
     fun startWithOneTemplateInUse() =
         runBlocking {
-            store.resetToDefaultTemplate()
+            application.resetTemplates()
             store.saveTemplate(mine)
             store.setActiveTemplate(mine.id)
             Unit
@@ -66,7 +64,7 @@ class AddTemplatesRouteTest {
     @After
     fun clear() =
         runBlocking {
-            store.resetToDefaultTemplate()
+            application.resetTemplates()
             copy(ClipData.newPlainText("", ""))
         }
 
@@ -82,9 +80,7 @@ class AddTemplatesRouteTest {
         copy(clip)
         restoration.setContent {
             CyberpunkTheme {
-                CompositionLocalProvider(LocalSoundPlayer provides FakeSoundPlayer()) {
-                    AddTemplatesRoute(viewModel, fromClipboard = true, onClose = { closed++ })
-                }
+                AddTemplatesRoute(viewModel, fromClipboard = true, onClose = { closed++ })
             }
         }
         composeRule.waitUntil(TIMEOUT) { viewModel.uiState.value != AddTemplatesUiState.Reading }

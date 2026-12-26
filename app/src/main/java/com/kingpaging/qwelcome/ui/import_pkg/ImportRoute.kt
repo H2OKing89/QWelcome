@@ -14,13 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.MAX_IMPORT_SIZE_BYTES
 import com.kingpaging.qwelcome.data.formatBytesAsMb
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.ui.EventEmission
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.ui.templates.AddTemplatesScreen
 import com.kingpaging.qwelcome.ui.templates.TEMPLATE_FILE_TYPES
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportEvent
@@ -43,7 +45,7 @@ fun ImportRoute(
     onBack: () -> Unit,
     onImportComplete: () -> Unit,
 ) {
-    val soundPlayer = LocalSoundPlayer.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val clipboardManager = LocalClipboard.current
@@ -71,13 +73,14 @@ fun ImportRoute(
                             if (json != null) {
                                 viewModel.onJsonContentReceived(json)
                             } else {
+                                haptic.failed()
                                 showToast(context, R.string.toast_could_not_open_file)
                             }
                         }
                     } catch (exception: InputTooLargeException) {
                         Log.w(TAG, "Import input exceeds size limit", exception)
                         withContext(Dispatchers.Main) {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             showToast(
                                 context,
                                 resources.getString(R.string.toast_import_too_large, maxImportSizeLabel),
@@ -86,21 +89,21 @@ fun ImportRoute(
                     } catch (exception: SecurityException) {
                         Log.w(TAG, "File permission denied", exception)
                         withContext(Dispatchers.Main) {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             showToast(context, R.string.toast_permission_denied_read)
                         }
                     } catch (exception: IOException) {
                         Log.w(TAG, "File read error", exception)
                         val detail = exception.message ?: exception.javaClass.simpleName
                         withContext(Dispatchers.Main) {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             showToast(context, resources.getString(R.string.toast_error_reading_file, detail))
                         }
                     } catch (exception: Exception) {
                         Log.e(TAG, "Unexpected file error", exception)
                         val detail = exception.message ?: exception.javaClass.simpleName
                         withContext(Dispatchers.Main) {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             showToast(context, resources.getString(R.string.toast_unexpected_error, detail))
                         }
                     }
@@ -112,11 +115,15 @@ fun ImportRoute(
         val event = eventEmission?.event ?: return@LaunchedEffect
         try {
             when (event) {
-                is ImportEvent.ImportSuccess -> showToast(context, importSuccessMessage(resources, event))
+                is ImportEvent.ImportSuccess -> {
+                    haptic.worked()
+                    showToast(context, importSuccessMessage(resources, event))
+                }
                 is ImportEvent.ImportFailed -> {
-                    soundPlayer.playBeep()
+                    haptic.failed()
                     showToast(context, event.message)
                 }
+                is ImportEvent.ImportRejected -> haptic.failed()
                 is ImportEvent.RequestFileOpen -> filePickerLauncher.launch(TEMPLATE_FILE_TYPES)
             }
         } finally {
@@ -135,6 +142,7 @@ fun ImportRoute(
             onChooseReplace = addTemplatesViewModel::chooseReplace,
             onConfirm = addTemplatesViewModel::confirm,
             onClose = { if (addUiState is AddTemplatesUiState.Added) onImportComplete() else viewModel.reset() },
+            results = addTemplatesViewModel.results,
         )
         return
     }
@@ -156,11 +164,11 @@ fun ImportRoute(
                             ?.toString()
                     when {
                         text.isNullOrBlank() -> {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             Toast.makeText(context, R.string.toast_clipboard_empty, Toast.LENGTH_SHORT).show()
                         }
                         exceedsImportLimit(text, MAX_IMPORT_SIZE_BYTES) -> {
-                            soundPlayer.playBeep()
+                            haptic.failed()
                             showToast(
                                 context,
                                 resources.getString(R.string.toast_import_too_large, maxImportSizeLabel),
@@ -170,7 +178,7 @@ fun ImportRoute(
                     }
                 } catch (exception: SecurityException) {
                     Log.w(TAG, "Clipboard access denied", exception)
-                    soundPlayer.playBeep()
+                    haptic.failed()
                     Toast
                         .makeText(
                             context,

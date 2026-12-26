@@ -16,7 +16,6 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
 
@@ -26,8 +25,6 @@ fun ExportScreen(
     uiState: ExportUiState,
     actions: ExportActions,
 ) {
-    val haptic = rememberHapticFeedback()
-
     BackHandler { actions.onBack() }
 
     CyberpunkBackdrop {
@@ -37,10 +34,7 @@ fun ExportScreen(
                 NeonTopAppBar(
                     title = { Text(stringResource(R.string.title_export)) },
                     navigationIcon = {
-                        IconButton(onClick = {
-                            haptic()
-                            actions.onBack()
-                        }) {
+                        IconButton(onClick = actions.onBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),

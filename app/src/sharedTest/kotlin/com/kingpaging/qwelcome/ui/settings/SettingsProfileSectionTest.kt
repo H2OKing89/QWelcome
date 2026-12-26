@@ -50,8 +50,11 @@ class SettingsProfileSectionTest {
                         onNameChange = { name = it },
                         onTitleChange = { title = it },
                         onDepartmentChange = { department = it },
-                        onSaveProfile = { savedProfiles += TechProfile(name, title, department) },
                     )
+                    SettingsProfileSaveAction(hasUnsavedChanges = true) {
+                        savedProfiles +=
+                            TechProfile(name, title, department)
+                    }
                 }
             }
         }
@@ -89,7 +92,6 @@ class SettingsProfileSectionTest {
                         onNameChange = {},
                         onTitleChange = {},
                         onDepartmentChange = {},
-                        onSaveProfile = {},
                     )
                 }
             }
@@ -117,8 +119,8 @@ class SettingsProfileSectionTest {
                         onNameChange = { name = it },
                         onTitleChange = { title = it },
                         onDepartmentChange = { department = it },
-                        onSaveProfile = { persisted = edited },
                     )
+                    SettingsProfileSaveAction(hasUnsavedChanges = edited != persisted) { persisted = edited }
                 }
             }
         }

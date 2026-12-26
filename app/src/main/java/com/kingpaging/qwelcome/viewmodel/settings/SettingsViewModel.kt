@@ -470,12 +470,12 @@ sealed class SettingsEvent {
     /** Successful profile save; consumed only by an active collector. */
     data object ProfileSaved : SettingsEvent()
 
-    /** Informational toast without sound. */
+    /** Informational toast without a buzz. */
     data class ShowToast(
         val message: String,
     ) : SettingsEvent()
 
-    /** Error toast that should play an error beep in UI. */
+    /** Error toast that comes with the buzz for a mistake. */
     data class ShowToastError(
         val message: String,
     ) : SettingsEvent()

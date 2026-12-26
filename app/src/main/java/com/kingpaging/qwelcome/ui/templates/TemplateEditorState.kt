@@ -45,7 +45,6 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -228,7 +227,6 @@ internal fun TemplateEditorContent(
     val contentFocusRequester = remember { FocusRequester() }
     val contentInteractionSource = remember { MutableInteractionSource() }
     val showTagsSheet = rememberSaveable { mutableStateOf(false) }
-    val haptic = rememberHapticFeedback()
 
     BindTemplateEditorState(
         state = editorState,
@@ -286,11 +284,9 @@ internal fun TemplateEditorContent(
                     isNew = isNew,
                     canSave = saveEnabled,
                     onBack = {
-                        haptic()
                         editorState.dismiss(isDirty, onToggleDiscardDialog, onCancelEditing)
                     },
                     onSave = {
-                        haptic()
                         editorState.save(
                             isNew = isNew,
                             editorUiState = editorUiState,
@@ -339,7 +335,6 @@ internal fun TemplateEditorContent(
                         contentText = editorUiState.contentText,
                         contentError = editorUiState.contentError,
                         onOpenEditor = {
-                            haptic()
                             editorState.openContentEditor()
                         },
                     )
@@ -349,7 +344,6 @@ internal fun TemplateEditorContent(
                     TemplateTagsSummary(
                         tags = editorUiState.tags,
                         onOpen = {
-                            haptic()
                             showTagsSheet.value = true
                         },
                     )

@@ -6,7 +6,6 @@ import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,8 +23,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportViewModel
@@ -58,14 +55,12 @@ class ImportRouteActivityResultTest {
 
         composeRule.setContent {
             CyberpunkTheme {
-                CompositionLocalProvider(LocalSoundPlayer provides FakeSoundPlayer()) {
-                    ImportRoute(
-                        viewModel = importViewModel,
-                        addTemplatesViewModel = addTemplatesViewModel,
-                        onBack = {},
-                        onImportComplete = {},
-                    )
-                }
+                ImportRoute(
+                    viewModel = importViewModel,
+                    addTemplatesViewModel = addTemplatesViewModel,
+                    onBack = {},
+                    onImportComplete = {},
+                )
             }
         }
     }

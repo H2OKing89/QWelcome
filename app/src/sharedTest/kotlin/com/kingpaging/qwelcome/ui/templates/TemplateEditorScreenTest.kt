@@ -16,9 +16,7 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
@@ -42,7 +40,6 @@ class TemplateEditorScreenTest {
     private lateinit var settingsStore: SettingsStore
     private lateinit var templateEditorViewModel: TemplateEditorViewModel
     private lateinit var navigator: FakeNavigator
-    private lateinit var soundPlayer: FakeSoundPlayer
 
     @Before
     fun setup() {
@@ -54,7 +51,6 @@ class TemplateEditorScreenTest {
             appContext.protoDataStore.updateData { UserPreferences.getDefaultInstance() }
         }
         navigator = FakeNavigator()
-        soundPlayer = FakeSoundPlayer()
     }
 
     @After
@@ -686,7 +682,6 @@ class TemplateEditorScreenTest {
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalNavigator provides navigator,
-                    LocalSoundPlayer provides soundPlayer,
                 ) {
                     TemplateEditorRoute(
                         viewModel = templateEditorViewModel,

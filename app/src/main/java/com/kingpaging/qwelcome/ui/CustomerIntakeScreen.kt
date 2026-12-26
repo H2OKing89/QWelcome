@@ -49,7 +49,6 @@ import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
 import com.kingpaging.qwelcome.ui.components.QrCodeBottomSheet
 import com.kingpaging.qwelcome.util.WifiQrGenerator
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionUiState
 import kotlinx.coroutines.launch
 
@@ -125,7 +124,6 @@ internal fun CustomerIntakeScreen(
     onOpenTemplates: () -> Unit = {},
     onPasteTemplate: () -> Unit = {},
 ) {
-    val hapticFeedback = rememberHapticFeedback()
     val activeTemplate = templateUiState.templates.find { it.id == templateUiState.activeTemplateId }
     val templateContent = activeTemplate?.content.orEmpty()
     val compactHeader = LocalDensity.current.fontScale >= COMPACT_HEADER_FONT_SCALE
@@ -174,7 +172,6 @@ internal fun CustomerIntakeScreen(
                         val newCustomerDescription = stringResource(R.string.content_desc_new_customer)
                         TextButton(
                             onClick = {
-                                hapticFeedback()
                                 focusManager.clearFocus()
                                 advancedWifiOptionsExpanded = false
                                 securityDropdownExpanded = false
@@ -206,10 +203,7 @@ internal fun CustomerIntakeScreen(
                             )
                         }
                         IconButton(
-                            onClick = {
-                                hapticFeedback()
-                                onOpenSettings()
-                            },
+                            onClick = onOpenSettings,
                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                         ) {
                             Icon(
@@ -225,18 +219,9 @@ internal fun CustomerIntakeScreen(
             bottomBar = {
                 CustomerIntakeActionBar(
                     customerPhone = uiState.customerPhone,
-                    onSmsClick = {
-                        hapticFeedback()
-                        actions.onSmsClick()
-                    },
-                    onShowQrClick = {
-                        hapticFeedback()
-                        actions.onShowQr()
-                    },
-                    onShareClick = {
-                        hapticFeedback()
-                        actions.onShareClick()
-                    },
+                    onSmsClick = actions.onSmsClick,
+                    onShowQrClick = actions.onShowQr,
+                    onShareClick = actions.onShareClick,
                 )
             },
         ) { innerPadding ->
@@ -252,17 +237,14 @@ internal fun CustomerIntakeScreen(
                         expanded = templateDropdownExpanded,
                         onExpandedChange = { templateDropdownExpanded = it },
                         onPasteTemplate = {
-                            hapticFeedback()
                             templateDropdownExpanded = false
                             onPasteTemplate()
                         },
                         onTemplateSelected = {
-                            hapticFeedback()
                             actions.onTemplateSelected(it)
                             templateDropdownExpanded = false
                         },
                         onManageTemplates = {
-                            hapticFeedback()
                             templateDropdownExpanded = false
                             onOpenTemplates()
                         },
@@ -280,27 +262,17 @@ internal fun CustomerIntakeScreen(
                         onSsidChanged = actions.onSsidChanged,
                         advancedWifiOptionsExpanded = advancedWifiOptionsExpanded,
                         onAdvancedWifiOptionsExpandedChange = { expanded ->
-                            hapticFeedback()
                             advancedWifiOptionsExpanded = expanded
                             if (!expanded) securityDropdownExpanded = false
                         },
                         securityType = uiState.securityType,
                         securityDropdownExpanded = securityDropdownExpanded,
                         onSecurityDropdownExpandedChange = { securityDropdownExpanded = it },
-                        onSecurityTypeChanged = {
-                            hapticFeedback()
-                            actions.onSecurityTypeChanged(it)
-                        },
+                        onSecurityTypeChanged = actions.onSecurityTypeChanged,
                         isHiddenNetwork = uiState.isHiddenNetwork,
-                        onHiddenNetworkChanged = {
-                            hapticFeedback()
-                            actions.onHiddenNetworkChanged(it)
-                        },
+                        onHiddenNetworkChanged = actions.onHiddenNetworkChanged,
                         onPasswordChanged = actions.onPasswordChanged,
-                        onPasswordVisibilityToggle = {
-                            hapticFeedback()
-                            actions.onPasswordVisibilityToggle()
-                        },
+                        onPasswordVisibilityToggle = actions.onPasswordVisibilityToggle,
                         onAccountNumberChanged = actions.onAccountNumberChanged,
                         onPasted = actions.onPasted,
                         onFieldLeft = actions.onFieldLeft,

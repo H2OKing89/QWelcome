@@ -24,7 +24,6 @@
     <string name="toast_form_cleared">Form cleared for new customer</string>
     <string name="action_undo">Undo</string>
     <string name="toast_no_browser">No browser available to open link</string>
-    <string name="toast_untrusted_update_link">Blocked untrusted update link</string>
     <string name="toast_check_cooldown">Checked recently, try again in %1$ds</string>
     <string name="toast_rate_limited_retry">Rate limited by GitHub. Try again in %1$ds.</string>
     <string name="toast_rate_limited">Rate limited by GitHub. Try again later.</string>
@@ -59,10 +58,7 @@
 
     <!-- QR code bottom sheet -->
     <string name="toast_qr_saved">QR code saved to “Pictures/Hello by QKing”</string>
-    <string name="toast_failed_save">Failed to save: %1$s</string>
     <string name="toast_permission_denied">Permission denied</string>
-    <string name="toast_failed_create_temp">Failed to create temporary file</string>
-    <string name="toast_failed_share">Failed to share: %1$s</string>
     <string name="chooser_share_wifi_qr">Share Wi-Fi QR code</string>
 
     <!-- Template list -->
@@ -83,7 +79,6 @@
     <string name="content_desc_close_tags">Close tags</string>
     <string name="hint_add_tag">Add tag</string>
     <string name="content_desc_remove_tag">Remove tag: %1$s</string>
-    <string name="content_desc_filter_by_tag">Filter by tag: %1$s</string>
     <string name="content_desc_clear_search">Clear search</string>
     <string name="text_no_templates_match">No templates match \&quot;%1$s\&quot;</string>
     <string name="text_no_templates_match_with_filters">No templates match \&quot;%1$s\&quot; with the selected tags.</string>
@@ -98,14 +93,11 @@
     <string name="content_desc_use_named_template">Use %1$s</string>
     <string name="content_desc_preview_named_template">Preview %1$s</string>
     <string name="content_desc_invalid_template">Template needs fixing</string>
-    <string name="content_desc_edit_named_template">Edit %1$s</string>
-    <string name="content_desc_customize_named_template">Customize a copy of %1$s</string>
     <string name="text_more_tags">+%1$d</string>
     <string name="action_customize_copy">Customize a copy</string>
     <string name="action_add_tag">Add tag</string>
     <string name="action_clear_filters">Clear filters</string>
     <string name="action_edit_message">Edit message</string>
-    <string name="action_use_template">Use template</string>
     <string name="action_preview_template">Preview</string>
     <string name="action_rename_template">Rename</string>
     <string name="title_rename_template">Rename template</string>
@@ -118,9 +110,6 @@
     <string name="action_edit_template">Edit template</string>
     <string name="action_duplicate_template">Duplicate template</string>
     <string name="action_delete_template">Delete template</string>
-    <string name="content_desc_edit_template">Edit template</string>
-    <string name="content_desc_duplicate_template">Duplicate template</string>
-    <string name="content_desc_delete_template">Delete template</string>
     <string name="error_template_missing_placeholders">Missing: %1$s</string>
     <string name="error_template_broken_details">Fix or remove %1$s</string>
     <string name="error_template_detail_in_link">A web link would send customer details to a website: %1$s</string>
@@ -141,7 +130,6 @@
     <string name="title_edit_template">Edit Template</string>
     <string name="label_name">Name</string>
     <string name="label_insert">Insert</string>
-    <string name="hint_template_required_placeholders">Customer, SSID required</string>
     <string name="hint_template_empty_content">No message content yet — tap edit to add your message</string>
     <string name="label_placeholder_customer">Customer</string>
     <string name="label_placeholder_ssid">SSID</string>
@@ -188,15 +176,11 @@
 
     <!-- QR code bottom sheet -->
     <string name="title_wifi_qr_code">WiFi QR Code</string>
-    <string name="content_desc_wifi_qr_code">WiFi QR Code</string>
-    <string name="label_network">Network:</string>
     <string name="label_security">Security:</string>
     <string name="share_text_wifi_sign">Wi-Fi name: %1$s\nPassword: %2$s\n\nOn this phone: open Wi-Fi settings, choose this name and enter the password. Other phones can scan the code in the picture.</string>
     <string name="share_text_wifi_sign_hidden">Wi-Fi name: %1$s\nPassword: %2$s\nSecurity: %3$s\n\nThis network is hidden. On this phone: open Wi-Fi settings, choose Add network, and enter these details. Other phones can scan the code in the picture.</string>
     <string name="share_text_wifi_sign_open_hidden">Wi-Fi name: %1$s\nNo password needed. This network is hidden: open Wi-Fi settings, choose Add network, and enter the name.</string>
     <string name="share_text_wifi_sign_open">Wi-Fi name: %1$s\nNo password needed. Choose this name in your Wi-Fi settings.</string>
-
-    <!-- Header branding -->
 
     <!-- Customer Intake Screen -->
     <string name="label_template">Template</string>
@@ -220,18 +204,14 @@
     <string name="content_desc_hide_password">Hide password</string>
     <string name="content_desc_show_password">Show password</string>
     <string name="label_account_number">Account number</string>
-    <string name="header_send">Send</string>
     <string name="action_sms">Text</string>
     <string name="action_share">Share</string>
     <string name="action_show_qr">QR code</string>
     <string name="content_desc_new_customer">New Customer</string>
     <string name="content_desc_settings">Settings</string>
-    <string name="content_desc_send_sms">Send SMS</string>
-    <string name="content_desc_show_qr">Show QR Code</string>
     <string name="content_desc_warning">Warning</string>
 
     <!-- Open Network Support -->
-    <string name="label_open_network">Open Network (No Password)</string>
     <string name="hint_password_disabled">Password not required for open networks</string>
 
     <!-- Settings Screen -->
@@ -241,33 +221,17 @@
     <string name="dialog_discard_changes_message">You have unsaved changes that will be lost.</string>
     <string name="action_discard">Discard</string>
     <string name="action_keep_editing">Keep editing</string>
-    <string name="header_tech_profile">Tech Profile</string>
     <string name="label_tech_name">Tech name</string>
     <string name="label_title">Title</string>
     <string name="label_department_line">Department / line</string>
-    <string name="header_message_templates">Message Templates</string>
-    <string name="text_manage_templates_description">Create, edit, duplicate, and manage your message templates.</string>
     <string name="text_currently_using_template">Currently using: %1$s</string>
-    <string name="action_manage_templates_plain">Manage Templates</string>
     <string name="action_save_profile">Save Profile</string>
-    <string name="label_no_changes">No changes</string>
-    <string name="header_data_management">Data Management</string>
-    <string name="text_data_management_description">Export templates to share with your team, or import from a backup.</string>
-    <string name="text_export_disabled_unsaved">Export is disabled until changes are saved.</string>
-    <string name="action_save_first">Save First</string>
-    <string name="action_export">Export</string>
-    <string name="action_import">Import</string>
-    <string name="header_privacy">Privacy</string>
     <string name="label_crash_reporting">Crash reporting</string>
     <string name="label_screen_capture_protection">Screen capture protection</string>
-    <string name="text_screen_capture_protection_description">Blocks screenshots, hides this app\'s content in the recents screen, and prevents it from appearing on non-secure displays (e.g. screen recording or casting).</string>
     <string name="toast_failed_save_privacy_settings">Failed to save privacy settings</string>
     <string name="toast_failed_save_profile">Failed to save profile</string>
-    <string name="header_about">About</string>
-    <string name="content_desc_version_info">Version information</string>
     <string name="label_version_format">Version %1$s</string>
     <string name="status_up_to_date">Up to date</string>
-    <string name="content_desc_download_update">Download update</string>
     <string name="status_update_available">v%1$s available</string>
     <string name="title_update_available">Update Available</string>
     <string name="text_update_download_confirm">Download v%1$s (%2$s)? This may use mobile data.</string>
@@ -288,14 +252,10 @@
     <string name="action_install_update">Install Update</string>
     <string name="action_open_install_settings">Allow Install</string>
     <string name="action_retry_install">Retry Install</string>
-    <string name="content_desc_dismiss_update">Dismiss update</string>
-    <string name="status_check_failed">Check failed</string>
-    <string name="content_desc_check_updates">Check for updates</string>
     <string name="status_checking_updates">Checking&#8230;</string>
     <string name="action_check_updates">Check for Updates</string>
     <string name="action_open_release_page">Release notes and download</string>
     <string name="error_update_install_unavailable">Android installer is unavailable on this device</string>
-    <string name="toast_settings_unavailable">Unable to open system settings</string>
 
     <!-- Accessibility / Shared Actions -->
     <string name="action_save">Save</string>
@@ -304,25 +264,9 @@
     <string name="action_done">Done</string>
     <string name="action_create">Create</string>
     <string name="action_delete">Delete</string>
-    <string name="action_edit">Edit</string>
-    <string name="action_duplicate">Duplicate</string>
-    <string name="action_more">More</string>
-    <string name="action_less">Less</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="content_desc_import_data">Import data</string>
-    <string name="content_desc_show_less_placeholders">Show fewer placeholders</string>
-    <string name="content_desc_show_more_placeholders">Show more placeholders</string>
     <string name="content_desc_search_templates">Search templates</string>
-
-    <!-- Template Help -->
-    <string name="title_template_variables">Available Variables</string>
-    <string name="template_var_customer_name">Customer\'s name</string>
-    <string name="template_var_ssid">WiFi network name</string>
-    <string name="template_var_password">WiFi password</string>
-    <string name="template_var_tech_name">Your name (from profile)</string>
-    <string name="template_var_tech_phone">Your phone (from profile)</string>
-    <string name="template_var_account_number">Customer account number</string>
-    <string name="button_show_variables">Show Variables</string>
 
     <!-- Plurals -->
     <plurals name="template_count">
@@ -338,13 +282,7 @@
         <item quantity="other">%1$d templates and your profile were imported</item>
     </plurals>
 
-    <!-- Open Network / QR labels -->
-    <string name="label_open_no_password">Open (No Password)</string>
-
-    <!-- Template variables sheet -->
-    <string name="template_var_tech_signature">Technician signature block</string>
-    <string name="help_tap_copy">Tap the copy icon to copy a variable</string>
-    <string name="action_copy_placeholder">Copy %1$s</string>
+    <!-- Template tags -->
     <string name="tag_residential">Residential</string>
     <string name="tag_business">Business</string>
     <string name="tag_install">Install</string>

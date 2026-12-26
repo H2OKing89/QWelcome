@@ -8,12 +8,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.ui.EventEmission
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.export.ExportEvent
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
@@ -25,7 +27,7 @@ fun ExportRoute(
     viewModel: ExportViewModel,
     onBack: () -> Unit,
 ) {
-    val soundPlayer = LocalSoundPlayer.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = LocalNavigator.current
@@ -51,7 +53,7 @@ fun ExportRoute(
             when (event) {
                 is ExportEvent.ExportSuccess -> Unit
                 is ExportEvent.ExportError -> {
-                    soundPlayer.playBeep()
+                    haptic.failed()
                     val message = event.message ?: resources.getString(R.string.error_export_failed)
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
@@ -66,6 +68,7 @@ fun ExportRoute(
                 }
                 is ExportEvent.RequestFileSave -> saveFileLauncher.launch(event.suggestedName)
                 is ExportEvent.FileSaved -> {
+                    haptic.worked()
                     val typeName = resources.getString(event.type.labelRes())
                     Toast
                         .makeText(
@@ -75,7 +78,7 @@ fun ExportRoute(
                         ).show()
                 }
                 is ExportEvent.FileSaveFailed -> {
-                    soundPlayer.playBeep()
+                    haptic.failed()
                     Toast.makeText(context, R.string.toast_failed_save_file, Toast.LENGTH_LONG).show()
                 }
             }
