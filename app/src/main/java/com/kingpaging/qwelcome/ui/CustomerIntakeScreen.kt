@@ -82,6 +82,11 @@ internal class CustomerFormFocusTargets {
             uiState.customerNameError != null -> customerName
             uiState.customerPhoneError != null -> customerPhone
             uiState.accountNumberError != null -> accountNumber
+            else -> firstInvalidForQr(uiState)
+        }
+
+    fun firstInvalidForQr(uiState: CustomerIntakeUiState): FormFieldFocusTarget? =
+        when {
             uiState.ssidError != null -> ssid
             uiState.passwordError != null -> password
             else -> null
@@ -151,7 +156,7 @@ internal fun CustomerIntakeScreen(
     if (uiState.showQrSheet) {
         QrCodeBottomSheet(
             ssid = uiState.ssid,
-            password = uiState.password,
+            password = if (uiState.isOpenNetwork) "" else uiState.password,
             isOpenNetwork = uiState.isOpenNetwork,
             securityType = uiState.securityType,
             isHiddenNetwork = uiState.isHiddenNetwork,
@@ -221,10 +226,15 @@ internal fun CustomerIntakeScreen(
             },
             bottomBar = {
                 CustomerIntakeActionBar(
+                    customerPhone = uiState.customerPhone,
                     copySuccess = copySuccess,
                     onSmsClick = {
                         hapticFeedback()
                         actions.onSmsClick()
+                    },
+                    onShowQrClick = {
+                        hapticFeedback()
+                        actions.onShowQr()
                     },
                     onShareClick = {
                         hapticFeedback()
@@ -301,10 +311,6 @@ internal fun CustomerIntakeScreen(
                         onAccountNumberChanged = actions.onAccountNumberChanged,
                         onPasted = actions.onPasted,
                         onFieldLeft = actions.onFieldLeft,
-                        onShowQrClick = {
-                            hapticFeedback()
-                            actions.onShowQr()
-                        },
                         requiresAccount =
                             MessageTemplate.usesPlaceholder(templateContent, MessageTemplate.KEY_ACCOUNT_NUMBER),
                         requiresPassword =

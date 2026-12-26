@@ -101,7 +101,6 @@ fun TemplateListScreen(
     onSetActiveTemplate: (String) -> Unit,
     onDuplicateAndEdit: (Template) -> Unit,
     onDuplicateTemplate: (Template) -> Unit,
-    onTextToColleague: (String) -> Unit,
     onShareAsText: (String) -> Unit,
     onShareAsFile: (List<String>) -> Unit,
     onShowDeleteConfirmation: (Template) -> Unit,
@@ -312,10 +311,6 @@ fun TemplateListScreen(
                                 onDuplicate = {
                                     haptic()
                                     onDuplicateTemplate(template)
-                                },
-                                onTextToColleague = {
-                                    haptic()
-                                    onTextToColleague(template.id)
                                 },
                                 onShare = {
                                     haptic()

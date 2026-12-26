@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
@@ -28,7 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +60,7 @@ import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.ui.components.displayLabelResource
 import com.kingpaging.qwelcome.ui.theme.WifiDetailStyle
 import com.kingpaging.qwelcome.util.WifiQrGenerator
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun CustomerFormFields(
@@ -77,7 +83,6 @@ internal fun CustomerFormFields(
     onAccountNumberChanged: (String) -> Unit,
     onPasted: (IntakeField) -> Unit,
     onFieldLeft: (IntakeField) -> Unit,
-    onShowQrClick: () -> Unit,
     requiresAccount: Boolean = false,
     requiresPassword: Boolean = false,
 ) {
@@ -125,11 +130,6 @@ internal fun CustomerFormFields(
             securityDropdownExpanded = securityDropdownExpanded,
             onSecurityDropdownExpandedChange = onSecurityDropdownExpandedChange,
             onSecurityTypeChanged = onSecurityTypeChanged,
-        )
-        CustomerIntakeQrCodeSection(
-            uiState = uiState,
-            enabled = uiState.qrEnabled,
-            onShowQrClick = onShowQrClick,
         )
     }
 }
@@ -277,7 +277,10 @@ private fun WifiPasswordField(
 ) {
     val focusManager = LocalFocusManager.current
     var passwordFocused by remember { mutableStateOf(false) }
-    val error = uiState.passwordError.takeIf { required || uiState.password.isNotEmpty() }
+    val error =
+        uiState.passwordError.takeIf {
+            required || uiState.password.isNotEmpty() || uiState.passwordNeededForQr
+        }
     val spaceHint =
         rememberSpaceHint(
             value = uiState.password,
@@ -345,8 +348,20 @@ private fun AdvancedWifiOptions(
 ) {
     val expandedLabel = stringResource(R.string.state_expanded)
     val collapsedLabel = stringResource(R.string.state_collapsed)
+    val scope = rememberCoroutineScope()
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
     NeonButton(
-        onClick = { onExpandedChange(!expanded) },
+        onClick = {
+            onExpandedChange(!expanded)
+            if (!expanded) {
+                scope.launch {
+                    // The options are there one frame later. Without this they open behind the button bar.
+                    withFrameNanos {}
+                    withFrameNanos {}
+                    bringIntoViewRequester.bringIntoView()
+                }
+            }
+        },
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -355,10 +370,17 @@ private fun AdvancedWifiOptions(
                 },
         style = NeonButtonStyle.TERTIARY,
     ) {
-        Text(
-            text = stringResource(R.string.label_advanced_wifi_options),
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.label_advanced_wifi_options))
+            Text(
+                stringResource(
+                    if (isHiddenNetwork) R.string.wifi_options_hidden else R.string.wifi_options_not_hidden,
+                    stringResource(securityType.displayLabelResource()),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Icon(
             imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
             contentDescription = null,
@@ -366,14 +388,19 @@ private fun AdvancedWifiOptions(
     }
 
     if (expanded) {
-        AdvancedWifiOptionsSection(
-            isHiddenNetwork = isHiddenNetwork,
-            onHiddenNetworkChanged = onHiddenNetworkChanged,
-            securityType = securityType,
-            securityDropdownExpanded = securityDropdownExpanded,
-            onSecurityDropdownExpandedChange = onSecurityDropdownExpandedChange,
-            onSecurityTypeChanged = onSecurityTypeChanged,
-        )
+        Column(
+            modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AdvancedWifiOptionsSection(
+                isHiddenNetwork = isHiddenNetwork,
+                onHiddenNetworkChanged = onHiddenNetworkChanged,
+                securityType = securityType,
+                securityDropdownExpanded = securityDropdownExpanded,
+                onSecurityDropdownExpandedChange = onSecurityDropdownExpandedChange,
+                onSecurityTypeChanged = onSecurityTypeChanged,
+            )
+        }
     }
 }
 
@@ -391,6 +418,11 @@ private fun AdvancedWifiOptionsSection(
         expanded = securityDropdownExpanded,
         onExpandedChange = onSecurityDropdownExpandedChange,
         onSecurityTypeChanged = onSecurityTypeChanged,
+    )
+    Text(
+        stringResource(R.string.wifi_security_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     NetworkOptionToggle(
         value = isHiddenNetwork,
@@ -449,14 +481,19 @@ private fun SecurityTypeSelector(
         modifier = Modifier.fillMaxWidth(),
     ) {
         listOf(
-            WifiQrGenerator.SecurityType.OPEN,
-            WifiQrGenerator.SecurityType.WPA2_PSK,
-            WifiQrGenerator.SecurityType.WPA_WPA2_PERSONAL,
-            WifiQrGenerator.SecurityType.WPA3_SAE,
             WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
+            WifiQrGenerator.SecurityType.WPA3_SAE,
+            WifiQrGenerator.SecurityType.OPEN,
         ).forEach { option ->
             DropdownMenuItem(
                 text = { Text(stringResource(option.displayLabelResource())) },
+                trailingIcon =
+                    if (option == securityType) {
+                        ({ Icon(Icons.Filled.Check, contentDescription = null) })
+                    } else {
+                        null
+                    },
+                modifier = Modifier.semantics { selected = option == securityType },
                 onClick = {
                     onSecurityTypeChanged(option)
                     onExpandedChange(false)

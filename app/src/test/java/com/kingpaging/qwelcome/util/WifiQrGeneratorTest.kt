@@ -137,16 +137,15 @@ class WifiQrGeneratorTest {
     // ========== WiFi String Generation Tests ==========
 
     @Test
-    fun `all five security modes encode scanner compatible hidden network payloads`() {
+    fun `all security modes encode scanner compatible hidden network payloads`() {
         val expected =
             mapOf(
                 WifiQrGenerator.SecurityType.OPEN to "WIFI:T:nopass;S:MyNetwork;H:true;;",
-                WifiQrGenerator.SecurityType.WPA2_PSK to "WIFI:T:WPA;S:MyNetwork;P:password123;H:true;;",
-                WifiQrGenerator.SecurityType.WPA_WPA2_PERSONAL to "WIFI:T:WPA;S:MyNetwork;P:password123;H:true;;",
                 WifiQrGenerator.SecurityType.WPA3_SAE to "WIFI:T:SAE;S:MyNetwork;P:password123;H:true;;",
                 WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL to "WIFI:T:WPA;S:MyNetwork;P:password123;H:true;;",
             )
         assertEquals(WifiQrGenerator.SecurityType.entries.toSet(), expected.keys)
+        assertEquals("each entry makes another code", expected.size, expected.values.toSet().size)
         expected.forEach { (mode, payload) ->
             assertEquals(
                 payload,

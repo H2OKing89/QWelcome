@@ -14,11 +14,9 @@ object WifiQrGenerator {
         val qrValue: String,
     ) {
         OPEN("nopass"),
-        WPA2_PSK("WPA"),
-        WPA_WPA2_PERSONAL("WPA"),
         WPA3_SAE("SAE"),
 
-        // Transition networks retain the standard PSK QR value for scanner compatibility.
+        // The same code is right for a router set to WPA2 only or WPA/WPA2, so those have no entry of their own.
         WPA2_WPA3_PERSONAL("WPA"),
     }
 

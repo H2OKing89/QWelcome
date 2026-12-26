@@ -127,15 +127,15 @@ class TemplateListScreenTest {
     }
 
     @Test
-    fun textToColleague_opensMessagesWithoutANumber() {
+    fun shareAsText_opensTheShareSheetWithTheWholeTemplate() {
         setScreenContent()
 
-        chooseInCardMenu(spanishTemplate, R.string.action_text_to_colleague)
+        chooseInCardMenu(spanishTemplate, R.string.action_share_more)
+        composeRule.onNodeWithText(appContext.getString(R.string.share_as_text)).performClick()
 
-        composeRule.waitUntil { navigator.smsCalls.isNotEmpty() }
-        val call = navigator.smsCalls.single()
-        assertEquals("", call.phoneNumber)
-        assertEquals(spanishTemplate.content, TemplateText.read(call.message).single().content)
+        composeRule.waitUntil(timeoutMillis = 5_000) { navigator.shareCalls.isNotEmpty() }
+        val shared = navigator.shareCalls.single().message
+        assertEquals(spanishTemplate.content, TemplateText.read(shared).single().content)
     }
 
     @Test
@@ -186,7 +186,6 @@ class TemplateListScreenTest {
                     onSetActiveTemplate = {},
                     onDuplicateAndEdit = {},
                     onDuplicateTemplate = {},
-                    onTextToColleague = {},
                     onShareAsText = {},
                     onShareAsFile = {},
                     onShowDeleteConfirmation = {},

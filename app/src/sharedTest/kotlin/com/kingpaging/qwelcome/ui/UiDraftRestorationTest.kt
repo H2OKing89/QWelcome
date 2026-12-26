@@ -103,7 +103,6 @@ class UiDraftRestorationTest {
                     onSetActiveTemplate = {},
                     onDuplicateAndEdit = {},
                     onDuplicateTemplate = {},
-                    onTextToColleague = {},
                     onShareAsText = {},
                     onShareAsFile = {},
                     onShowDeleteConfirmation = {},

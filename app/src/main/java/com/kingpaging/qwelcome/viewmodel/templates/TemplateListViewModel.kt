@@ -117,10 +117,9 @@ sealed class TemplateListEvent {
         val template: Template,
     ) : TemplateListEvent()
 
-    /** One template as readable text, for a colleague in the messaging app or for any other app. */
+    /** One template as readable text, for any chat. */
     data class TextReady(
         val text: String,
-        val forMessages: Boolean,
     ) : TemplateListEvent()
 
     data class FileReady(
@@ -355,16 +354,10 @@ class TemplateListViewModel(
         return template.duplicate(name)
     }
 
-    fun textToColleague(templateId: String) = shareText(templateId, forMessages = true)
-
-    fun shareAsText(templateId: String) = shareText(templateId, forMessages = false)
-
-    private fun shareText(
-        templateId: String,
-        forMessages: Boolean,
-    ) = share(listOf(templateId)) { templates ->
-        TemplateListEvent.TextReady(TemplateText.write(templates.single()), forMessages)
-    }
+    fun shareAsText(templateId: String) =
+        share(listOf(templateId)) { templates ->
+            TemplateListEvent.TextReady(TemplateText.write(templates.single()))
+        }
 
     fun shareAsFile(templateIds: List<String>) =
         share(templateIds) { templates ->

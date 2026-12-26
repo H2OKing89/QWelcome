@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,7 +36,7 @@ class CustomerIntakeSecurityTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun securityDropdownOffersExactlyFiveModesAndKeepsOffSelectable() {
+    fun securityDropdownOffersOneEntryPerCodeAndTicksTheChosenOne() {
         val state = mutableStateOf(CustomerIntakeUiState(ssid = "Mode test", password = "password123"))
         val expanded = mutableStateOf(false)
         val selections = mutableListOf<WifiQrGenerator.SecurityType>()
@@ -65,17 +66,14 @@ class CustomerIntakeSecurityTest {
                         onAccountNumberChanged = {},
                         onPasted = {},
                         onFieldLeft = {},
-                        onShowQrClick = {},
                     )
                 }
             }
         }
         val expected =
             linkedMapOf(
-                WifiQrGenerator.SecurityType.OPEN to R.string.security_off,
-                WifiQrGenerator.SecurityType.WPA2_PSK to R.string.security_wpa2,
-                WifiQrGenerator.SecurityType.WPA_WPA2_PERSONAL to R.string.security_wpa_wpa2_personal,
                 WifiQrGenerator.SecurityType.WPA3_SAE to R.string.security_wpa3_sae,
+                WifiQrGenerator.SecurityType.OPEN to R.string.security_off,
                 WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL to R.string.security_wpa2_wpa3_personal,
             )
         composeRule
@@ -88,7 +86,8 @@ class CustomerIntakeSecurityTest {
                 .onNodeWithText(context.getString(R.string.label_wifi_security))
                 .performScrollTo()
                 .performClick()
-            composeRule.onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction()).assertCountEquals(5)
+            composeRule.onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction()).assertCountEquals(3)
+            composeRule.onAllNodes(isSelected() and hasAnyAncestor(isPopup())).assertCountEquals(1)
             expected.values.forEach { resource ->
                 composeRule
                     .onNode(hasText(context.getString(resource)) and hasAnyAncestor(isPopup()))

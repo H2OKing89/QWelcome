@@ -48,7 +48,7 @@ class QrCodeSheetContentTest {
                             QrCodeNetworkDetails(
                                 ssid = "Technician WiFi",
                                 isOpenNetwork = false,
-                                securityType = WifiQrGenerator.SecurityType.WPA2_PSK,
+                                securityType = WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
                             ),
                         isSaving = false,
                         isSharing = false,
@@ -80,7 +80,12 @@ class QrCodeSheetContentTest {
                 CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
                     QrCodeScrollableContent(
                         qrPainter = ColorPainter(Color.Black),
-                        network = QrCodeNetworkDetails("Office WiFi", false, WifiQrGenerator.SecurityType.WPA2_PSK),
+                        network =
+                            QrCodeNetworkDetails(
+                                "Office WiFi",
+                                false,
+                                WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
+                            ),
                         isSaving = false,
                         isSharing = false,
                         actions =
@@ -121,7 +126,7 @@ class QrCodeSheetContentTest {
             CyberpunkTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
-                    network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_PSK),
+                    network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL),
                     isSaving = busyAction.value == 0,
                     isSharing = busyAction.value == 1,
                     actions = QrCodeSheetActions({}, {}, {}),
@@ -230,8 +235,6 @@ class QrCodeSheetContentTest {
         val expected =
             mapOf(
                 WifiQrGenerator.SecurityType.OPEN to R.string.security_off,
-                WifiQrGenerator.SecurityType.WPA2_PSK to R.string.security_wpa2,
-                WifiQrGenerator.SecurityType.WPA_WPA2_PERSONAL to R.string.security_wpa_wpa2_personal,
                 WifiQrGenerator.SecurityType.WPA3_SAE to R.string.security_wpa3_sae,
                 WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL to R.string.security_wpa2_wpa3_personal,
             )
@@ -261,7 +264,7 @@ class QrCodeSheetContentTest {
             CyberpunkTheme {
                 QrCodeScrollableContent(
                     qrPainter = ColorPainter(Color.White),
-                    network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_PSK),
+                    network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL),
                     isSaving = false,
                     isSharing = false,
                     actions = QrCodeSheetActions({}, {}),
@@ -280,7 +283,12 @@ class QrCodeSheetContentTest {
                 Column {
                     QrCodeSheetContent(
                         qrPainter = ColorPainter(Color.White),
-                        network = QrCodeNetworkDetails("Guest WiFi", true, WifiQrGenerator.SecurityType.WPA2_PSK),
+                        network =
+                            QrCodeNetworkDetails(
+                                "Guest WiFi",
+                                true,
+                                WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
+                            ),
                         isSaving = false,
                         isSharing = false,
                         actions = QrCodeSheetActions({}, {}),

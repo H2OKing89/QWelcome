@@ -303,13 +303,10 @@ class TemplateListViewModelTest {
     fun `a template is shared as text that can be read back`() =
         runTest {
             vm.events.test {
-                vm.textToColleague(userTemplate.id)
-                val forColleague = awaitItem() as TemplateListEvent.TextReady
                 vm.shareAsText(userTemplate.id)
-                val forOtherApps = awaitItem() as TemplateListEvent.TextReady
+                val event = awaitItem() as TemplateListEvent.TextReady
 
-                assertTrue(forColleague.forMessages && !forOtherApps.forMessages)
-                val read = TemplateText.read(forColleague.text).single()
+                val read = TemplateText.read(event.text).single()
                 assertEquals(listOf(userTemplate.name, userTemplate.content), listOf(read.name, read.content))
             }
         }
@@ -341,7 +338,7 @@ class TemplateListViewModelTest {
             coEvery { mockStore.getUserTemplates() } returns listOf(long)
 
             vm.events.test {
-                vm.textToColleague(long.id)
+                vm.shareAsText(long.id)
                 assertTrue(awaitItem() is TemplateListEvent.Error)
                 vm.shareAsFile(listOf(long.id))
                 assertTrue(awaitItem() is TemplateListEvent.Error)
@@ -357,7 +354,7 @@ class TemplateListViewModelTest {
             vm.events.test {
                 vm.shareAsFile(listOf(broken.id))
                 assertEquals(broken, (awaitItem() as TemplateListEvent.ShareBlocked).template)
-                vm.textToColleague(broken.id)
+                vm.shareAsText(broken.id)
                 assertEquals(broken, (awaitItem() as TemplateListEvent.ShareBlocked).template)
             }
         }

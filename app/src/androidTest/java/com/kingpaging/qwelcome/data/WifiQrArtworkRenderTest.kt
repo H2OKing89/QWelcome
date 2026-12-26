@@ -110,7 +110,7 @@ class WifiQrArtworkRenderTest {
             WifiQrImageRequest(
                 ssid = "Office;Guest,\\\"Lobby",
                 password = "p;ass,w\\\"rd",
-                securityType = WifiQrGenerator.SecurityType.WPA2_PSK,
+                securityType = WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
                 isHiddenNetwork = true,
             ),
             WifiQrImageRequest(
@@ -122,7 +122,7 @@ class WifiQrArtworkRenderTest {
             WifiQrImageRequest(
                 "W".repeat(32),
                 "p".repeat(63),
-                securityType = WifiQrGenerator.SecurityType.WPA_WPA2_PERSONAL,
+                securityType = WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
             ),
             WifiQrImageRequest("🏠".repeat(8), "password123"),
         )

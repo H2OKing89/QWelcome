@@ -104,10 +104,11 @@ fun CustomerIntakeRoute(
                     is UiEvent.TemplateBlocked -> launch { showTemplateMessage(event.toMessage(context)) }
                     is UiEvent.ValidationFailed -> {
                         soundPlayer.playBeep()
-                        formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.let { target ->
-                            target.focusRequester.requestFocus()
-                            target.bringIntoViewRequester.bringIntoView()
-                        }
+                        formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.show()
+                    }
+                    is UiEvent.WifiDetailsInvalid -> {
+                        soundPlayer.playBeep()
+                        formFocusTargets.firstInvalidForQr(customerIntakeViewModel.uiState.value)?.show()
                     }
                     is UiEvent.ActionFailed -> soundPlayer.playBeep()
                 }
@@ -175,7 +176,7 @@ fun CustomerIntakeRoute(
                 onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
                 onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
                 onCopyClick = { customerIntakeViewModel.onCopyClicked(navigator) },
-                onShowQr = { customerIntakeViewModel.setShowQrSheet(true) },
+                onShowQr = customerIntakeViewModel::onShowQrClicked,
             ),
         onOpenSettings = onOpenSettings,
         onOpenTemplates = onOpenTemplates,
@@ -184,6 +185,11 @@ fun CustomerIntakeRoute(
 }
 
 private const val COPY_SUCCESS_DURATION_MILLIS = 1_500L
+
+private suspend fun FormFieldFocusTarget.show() {
+    focusRequester.requestFocus()
+    bringIntoViewRequester.bringIntoView()
+}
 
 private fun CustomerFormFocusTargets.moveOn(
     form: CustomerIntakeUiState,

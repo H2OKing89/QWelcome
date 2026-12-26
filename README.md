@@ -12,7 +12,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 ## Features
 
 - **Quick Message Generation** — Fill in customer details and instantly generate a welcome message
-- **Multiple Send Options** — SMS, Share sheet, or Copy to clipboard
+- **Multiple Send Options** — Text message, QR code, Share sheet, or Copy to clipboard
 - **QR Code Generation** — Generate WiFi QR codes customers can scan to connect
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates

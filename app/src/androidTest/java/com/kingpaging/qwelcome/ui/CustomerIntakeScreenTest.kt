@@ -28,10 +28,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
@@ -136,7 +134,7 @@ class CustomerIntakeScreenTest {
         }
 
     @Test
-    fun customerIntake_renders_core_fields_and_qr_disabled_by_default() {
+    fun customerIntake_renders_core_fields_and_actions() {
         setScreenContent()
         val context = appContext
 
@@ -154,7 +152,7 @@ class CustomerIntakeScreenTest {
             .assertIsDisplayed()
         composeRule.onNodeWithContentDescription(context.getString(R.string.content_desc_settings)).assertIsDisplayed()
 
-        composeRule.onNodeWithText(context.getString(R.string.action_show_qr)).assertIsNotEnabled()
+        assertAllActionsDisplayed()
     }
 
     @Test
@@ -179,7 +177,7 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
-    fun showQr_becomes_enabled_when_valid_wifi_credentials_entered() {
+    fun showQr_needsOnlyTheWifiDetails() {
         setScreenContent()
         val context = appContext
         val ssidLabel = context.getString(R.string.label_wifi_ssid)
@@ -187,12 +185,15 @@ class CustomerIntakeScreenTest {
 
         composeRule
             .onNode(editableFieldWithLabel(ssidLabel))
-            .performTextInput("QWelcome-Test-Network")
+            .performTextInput("Example-Home-5G")
+        composeRule.onNodeWithText(context.getString(R.string.action_show_qr)).performClick()
+        composeRule.onNode(editableFieldWithLabel(passwordLabel)).assertIsFocused()
         composeRule
             .onNode(editableFieldWithLabel(passwordLabel))
             .performTextInput("password123")
 
-        composeRule.onNodeWithText(context.getString(R.string.action_show_qr)).assertIsEnabled()
+        composeRule.onNodeWithText(context.getString(R.string.action_show_qr)).performClick()
+        composeRule.runOnIdle { assertTrue(customerIntakeViewModel.uiState.value.showQrSheet) }
     }
 
     @Test
@@ -234,12 +235,16 @@ class CustomerIntakeScreenTest {
     }
 
     @Test
-    fun pinnedActions_remainVisibleAfterScrollingToWifiQr() {
+    fun wifiOptions_openAboveTheActions() {
         setSuppliedScreenContent()
 
-        composeRule.onNodeWithText(appContext.getString(R.string.action_show_qr)).performScrollTo()
+        composeRule
+            .onNodeWithText(appContext.getString(R.string.label_advanced_wifi_options))
+            .performScrollTo()
+            .performClick()
 
-        assertPinnedActionsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.label_hidden_network)).assertIsDisplayed()
+        assertAllActionsDisplayed()
     }
 
     @Test
@@ -282,8 +287,10 @@ class CustomerIntakeScreenTest {
         fieldLabels.zipWithNext().forEach { (current, next) ->
             composeRule.onNode(editableFieldWithLabel(appContext.getString(current))).performImeAction()
             composeRule.onNode(editableFieldWithLabel(appContext.getString(next))).assertIsFocused()
-            assertPinnedActionsDisplayed()
+            assertDisplayed(R.string.action_sms, R.string.action_show_qr)
         }
+        // Share and Copy leave their room to the form while the keyboard is open.
+        composeRule.onNodeWithText(appContext.getString(R.string.action_copy)).assertDoesNotExist()
     }
 
     @Test
@@ -294,8 +301,7 @@ class CustomerIntakeScreenTest {
             actions = noOpCustomerIntakeActions().copy(onSmsClick = { smsRequested.set(true) }),
         )
 
-        composeRule.onNodeWithText(appContext.getString(R.string.action_show_qr)).performScrollTo()
-        assertPinnedActionsDisplayed()
+        assertAllActionsDisplayed()
         composeRule.onNodeWithText(appContext.getString(R.string.action_sms)).performClick()
 
         assertTrue(smsRequested.get())
@@ -532,8 +538,13 @@ class CustomerIntakeScreenTest {
     private fun editableFieldWithLabel(label: String): SemanticsMatcher =
         hasSetTextAction() and hasText(label, substring = true)
 
-    private fun assertPinnedActionsDisplayed() {
-        listOf(R.string.action_sms, R.string.action_share, R.string.action_copy).forEach { label ->
+    private fun assertAllActionsDisplayed() =
+        assertDisplayed(R.string.action_sms, R.string.action_show_qr, R.string.action_share, R.string.action_copy)
+
+    private fun assertDisplayed(
+        @StringRes vararg labels: Int,
+    ) {
+        labels.forEach { label ->
             composeRule.onNodeWithText(appContext.getString(label)).assertIsDisplayed()
         }
     }
