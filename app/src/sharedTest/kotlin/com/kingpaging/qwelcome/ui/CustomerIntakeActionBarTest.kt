@@ -3,18 +3,21 @@ package com.kingpaging.qwelcome.ui
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -92,6 +95,7 @@ class CustomerIntakeActionBarTest {
             listOf(1f, 1.15f, 1.3f, 1.5f, 2f).forEach { scale ->
                 width.value = windowWidth
                 fontScale.value = scale
+                composeRule.onNodeWithTag(BAR).assertWidthIsEqualTo(windowWidth)
                 val button = button(R.string.action_sms).getUnclippedBoundsInRoot()
                 val node = composeRule.onNodeWithText("(502) 555-0123", useUnmergedTree = true)
                 val number = node.getUnclippedBoundsInRoot()
@@ -135,6 +139,7 @@ class CustomerIntakeActionBarTest {
             listOf(1f, 1.15f, 1.3f).forEach { scale ->
                 width.value = windowWidth
                 fontScale.value = scale
+                composeRule.onNodeWithTag(BAR).assertWidthIsEqualTo(windowWidth)
                 val bounds =
                     listOf("", "5025550123").map { number ->
                         phone.value = number
@@ -162,7 +167,8 @@ class CustomerIntakeActionBarTest {
                 LocalDensity provides Density(LocalDensity.current.density, fontScale.value),
             ) {
                 CyberpunkTheme {
-                    Box(Modifier.width(width.value)) {
+                    // Also wider than the phone that runs the test.
+                    Box(Modifier.requiredWidth(width.value).testTag(BAR)) {
                         CustomerIntakeActionBar(
                             customerPhone = phone.value,
                             onSmsClick = { taps += "text" },
@@ -176,6 +182,7 @@ class CustomerIntakeActionBarTest {
         }
 
     private companion object {
+        const val BAR = "bar"
         val MAX_HEIGHT_WHILE_TYPING = 95.dp
     }
 }

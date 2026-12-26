@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **Copy Button** - Share does the same: choose Copy in Android's share window. A message copied there stays on the clipboard when you tap New customer, so copy something else before you paste for the next one.
+- **Copy Button** - From Android 10 on, the window behind Share has its own Copy. A message copied there stays on the clipboard when you tap New customer, so copy something else before you paste for the next one.
 
 ### Fixed
 
