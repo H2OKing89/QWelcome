@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.11.0] - 2026-12-25
+
 ### Changed
 
 - **Text and QR Code Side by Side** - Both buttons now always sit at the bottom, so there is no more scrolling to the QR code. The Text button, called SMS before, shows the number it will use. Share and Copy are below, and step aside while the keyboard is open to leave more room for the form.
