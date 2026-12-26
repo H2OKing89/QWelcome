@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.12.0] - 2026-12-26
+
 ### Changed
 
 - **One Steady Row of Buttons** - Text, QR code and Share now sit in one row that stays the same when the keyboard opens or closes. Before, Share and Copy popped in and pushed everything up.
-- **Wi-Fi Sign Easier to Read** - Larger text, and I, l and 1 look different in the network name. A hidden network says so. The code copes better with stains and scratches.
+- **Wi-Fi Sign Easier to Read** - Larger text, and I, l and 1 look different in the network name. A hidden network says so. The code copes better with stains and scratches. The saved picture is now made for A4 or Letter paper and is ready faster.
 - **Sharing the Sign Helps on the Same Phone** - Next to the picture stands the network name, the password and how to connect, for customers who cannot scan their own screen.
 - **Two Kinds of Buzz, No Beep** - One buzz for "it worked", another for "something is missing or failed". A tap alone no longer buzzes.
 - **Plainer Words** - Each thing has one name everywhere, errors are whole sentences, and Privacy says when customer details are cleared.
