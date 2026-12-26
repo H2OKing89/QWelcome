@@ -46,7 +46,9 @@ Keep field numbers stable. Add removed field numbers to `reserved`; reusing them
 
 ## Device Tests
 
-These tests need a phone or an emulator. GitLab compiles them but does not run them, so somebody has to start them: all of them before every release, and the matching class after a change to a screen, to navigation or to saved data. They run in the debug or smoke app, which is removed afterwards together with everything it had saved. The real app beside it is not touched.
+The tests in `app/src/sharedTest` also run with the unit tests, on an Android that Robolectric imitates. That is not a phone: no keyboard opens and no font is measured, so they are part of the device tests as well.
+
+The others need a phone or an emulator. GitLab compiles them but does not run them, so somebody has to start them: all of them before every release, and the matching class after a change to a screen, to navigation or to saved data. They run in the debug or smoke app, which is removed afterwards together with everything it had saved. The real app beside it is not touched.
 
 Always name the phone. Without `--serial` the tests start on every connected device. This lists the serials:
 

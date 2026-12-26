@@ -35,6 +35,7 @@ import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
+import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
@@ -96,6 +97,7 @@ class CustomerIntakeFieldsTest {
 
     @Test
     fun wifiDetails_giveEveryCharacterTheSameWidth() {
+        onlyOnAPhone("needs real fonts")
         listOf(R.string.label_wifi_ssid, R.string.label_wifi_password).forEach { label ->
             field(label).performScrollTo().performTextInput(EASILY_CONFUSED)
 

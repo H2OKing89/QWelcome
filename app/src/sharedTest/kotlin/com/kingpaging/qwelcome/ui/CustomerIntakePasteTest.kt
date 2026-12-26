@@ -30,6 +30,7 @@ import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
+import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
@@ -206,6 +207,7 @@ class CustomerIntakePasteTest {
 
     @Test
     fun withAScreenReader_nothingMovesByItself() {
+        onlyOnAPhone("needs Android's accessibility service")
         val accessibility = appContext.getSystemService(AccessibilityManager::class.java)
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val service = automation.serviceInfo
