@@ -23,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +74,21 @@ class CustomerIntakeSavedFormTest {
         assertNotNull(vm.uiState.value.customerPhoneError)
         assertNotNull(vm.uiState.value.ssidError)
         assertNotNull(vm.uiState.value.passwordError)
+    }
+
+    @Test
+    fun `an open network comes back without an error for the password set aside`() {
+        vm.onSsidChanged("Example-Guest")
+        vm.onPasswordChanged("short")
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
+        vm.onFieldLeft(IntakeField.PASSWORD)
+        val before = vm.uiState.value
+        assertNull(before.passwordError)
+
+        reopenAfterAndroidClosedTheApp()
+
+        assertEquals(before, vm.uiState.value)
+        assertNull(vm.uiState.value.passwordError)
     }
 
     @Test

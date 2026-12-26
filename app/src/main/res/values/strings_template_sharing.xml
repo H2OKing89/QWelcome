@@ -91,7 +91,6 @@
     <string name="action_choose_other_file">Choose another file</string>
 
     <!-- Sharing -->
-    <string name="action_text_to_colleague">Text to a colleague</string>
     <string name="action_share_more">Share…</string>
     <string name="share_templates_title">Share templates</string>
     <string name="share_templates_hint">Everything you typed into a template goes with it.</string>

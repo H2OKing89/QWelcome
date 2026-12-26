@@ -183,6 +183,24 @@ class CustomerIntakeLeavingFieldTest {
         }
 
     @Test
+    fun `a message still being prepared does not take away what the QR code needs`() =
+        runTest {
+            val template = CompletableDeferred<Template>()
+            every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+            vm.onCustomerNameChanged("Jordan Example")
+            vm.onSsidChanged("Example-Home-5G")
+
+            vm.onShareClicked(FakeNavigator())
+            runCurrent()
+            vm.onShowQrClicked()
+            template.complete(Template(id = "test", name = "Test", content = "Hi {{ customer_name }}, {{ ssid }}"))
+            advanceUntilIdle()
+
+            assertNotNull(vm.uiState.value.passwordError)
+            assertTrue(vm.uiState.value.passwordNeededForQr)
+        }
+
+    @Test
     fun `errors of the empty form do not reach the one that Undo brings back`() =
         runTest {
             val template = CompletableDeferred<Template>()

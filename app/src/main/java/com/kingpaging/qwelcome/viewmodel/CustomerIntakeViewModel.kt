@@ -53,6 +53,9 @@ sealed class UiEvent {
     /** Emitted when user action is blocked by validation or other issue */
     data object ValidationFailed : UiEvent()
 
+    /** The QR code needs another network name or password. Errors of the other details do not matter for it. */
+    data object WifiDetailsInvalid : UiEvent()
+
     /** Emitted when an action fails after button press */
     data object ActionFailed : UiEvent()
 }
@@ -155,7 +158,7 @@ class CustomerIntakeViewModel(
             form.copy(
                 customerPhoneError = finishedPhoneError(form.customerPhone),
                 ssidError = liveSsidError(form.ssid),
-                passwordError = finishedPasswordError(form.password),
+                passwordError = if (form.isOpenNetwork) null else finishedPasswordError(form.password),
             )
         checkInactivityTimeout()
     }
@@ -170,6 +173,31 @@ class CustomerIntakeViewModel(
             val next = transform(current)
             if (next.showQrSheet && !next.qrEnabled) next.copy(showQrSheet = false) else next
         }
+    }
+
+    /** Opens the QR code, or marks what it still needs. A half-typed phone number does not hold it up. */
+    fun onShowQrClicked() {
+        if (_uiState.value.qrEnabled) {
+            setShowQrSheet(true)
+            return
+        }
+        // A message that is still being prepared must not replace these errors with its own.
+        formRevision++
+        updateState {
+            it.copy(
+                ssidError = getWifiErrorMessage(WifiQrGenerator.validateSsid(it.ssid)),
+                passwordError =
+                    if (it.isOpenNetwork) {
+                        null
+                    } else {
+                        finishedPasswordError(it.password)
+                            ?: getWifiErrorMessage(WifiQrGenerator.validatePassword(it.password))
+                    },
+                passwordNeededForQr = true,
+            )
+        }
+        recordUserActivity()
+        viewModelScope.launch { _uiEvent.emit(UiEvent.WifiDetailsInvalid) }
     }
 
     /** Closing the QR code is activity too, so the form then stays for the normal 10 minutes. */
@@ -258,13 +286,19 @@ class CustomerIntakeViewModel(
 
     fun onSsidChanged(ssid: String) {
         val value = ssid.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
-        updateState { it.copy(ssid = value, ssidError = liveSsidError(value)) }
+        updateState {
+            // A password set aside for an open network belongs to the old name, never to another network.
+            val password = if (it.isOpenNetwork && value != it.ssid) "" else it.password
+            it.copy(ssid = value, ssidError = liveSsidError(value), password = password)
+        }
         onFormEdited()
     }
 
     fun onPasswordChanged(password: String) {
         val value = password.withoutOuterLineBreaks().take(MAX_FIELD_LENGTH)
-        updateState { it.copy(password = value, passwordError = livePasswordError(value)) }
+        updateState {
+            it.copy(password = value, passwordError = livePasswordError(value), passwordNeededForQr = false)
+        }
         onFormEdited()
     }
 
@@ -293,8 +327,18 @@ class CustomerIntakeViewModel(
                         customerPhoneError = it.customerPhoneError ?: finishedPhoneError(it.customerPhone),
                     )
                 }
+            // Choosing an open network takes the cursor out of the password, which then does not matter.
             IntakeField.PASSWORD ->
-                updateState { it.copy(passwordError = it.passwordError ?: finishedPasswordError(it.password)) }
+                updateState {
+                    if (it.isOpenNetwork) {
+                        it
+                    } else {
+                        it.copy(
+                            passwordError =
+                                it.passwordError ?: finishedPasswordError(it.password),
+                        )
+                    }
+                }
             else -> return
         }
         savedForm.write(_uiState.value, savedForm.lastActivityAt)
@@ -332,7 +376,7 @@ class CustomerIntakeViewModel(
 
     /**
      * Toggles open network mode. When enabled, password validation is skipped
-     * and the password field is cleared/disabled (for guest networks without passwords).
+     * and the password field is empty and disabled (for guest networks without passwords).
      */
     fun onOpenNetworkChanged(isOpen: Boolean) {
         val securityType =
@@ -344,13 +388,14 @@ class CustomerIntakeViewModel(
         onSecurityTypeChanged(securityType)
     }
 
+    /** The typed password waits while the network is open, so a wrong tap in the menu does not cost it. */
     fun onSecurityTypeChanged(securityType: WifiQrGenerator.SecurityType) {
         val isOpen = securityType == WifiQrGenerator.SecurityType.OPEN
         updateState { state ->
             state.copy(
                 securityType = securityType,
-                password = if (isOpen) "" else state.password,
-                passwordError = if (isOpen) null else state.passwordError,
+                passwordError = if (isOpen) null else finishedPasswordError(state.password),
+                passwordNeededForQr = false,
             )
         }
         onFormEdited()
@@ -510,6 +555,7 @@ class CustomerIntakeViewModel(
                     accountNumberError = result.form.accountNumberError,
                     ssidError = result.form.ssidError,
                     passwordError = result.form.passwordError,
+                    passwordNeededForQr = false,
                 )
             }
         }

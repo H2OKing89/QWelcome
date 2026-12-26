@@ -101,7 +101,6 @@ class CustomerIntakeUiStateTest {
                 ssid = "UPPERCASE_WIFI",
                 password = "SECRET_password",
                 accountNumber = "ACC-001",
-                securityType = WifiQrGenerator.SecurityType.OPEN,
             ).toCustomerData()
 
         assertEquals("Jane Doe", data.customerName)
@@ -109,6 +108,6 @@ class CustomerIntakeUiStateTest {
         assertEquals("UPPERCASE_WIFI", data.ssid)
         assertEquals("SECRET_password", data.password)
         assertEquals("ACC-001", data.accountNumber)
-        assertEquals(true, data.isOpenNetwork)
+        assertEquals(false, data.isOpenNetwork)
     }
 }

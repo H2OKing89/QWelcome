@@ -36,6 +36,8 @@ data class CustomerIntakeUiState(
     val isHiddenNetwork: Boolean = false,
     /** Whether the QR code bottom sheet is currently shown */
     val showQrSheet: Boolean = false,
+    /** The QR code was asked for without a password, so its error shows even if the message needs none. */
+    val passwordNeededForQr: Boolean = false,
     /** True after the privacy limit emptied the form, until the next detail is typed. */
     val clearedForPrivacy: Boolean = false,
 ) {
@@ -165,7 +167,8 @@ data class CustomerIntakeUiState(
                 },
             customerPhone = customerPhone,
             ssid = ssid,
-            password = password,
+            // An open network keeps the typed password on the form, but it must not leave with the message.
+            password = if (isOpenNetwork) "" else password,
             accountNumber = accountNumber.trim(),
             isOpenNetwork = isOpenNetwork,
         )

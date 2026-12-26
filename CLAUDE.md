@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Write customer details to a new place:** name, phone, account number, network, password or the finished message in a file, setting, log line, crash report, notification or request to a server. The places that exist on purpose are the form and `SavedIntakeForm` (memory only), the message the technician sends, shares or copies, and the QR sign the technician saves, shares or prints.
 - **Use a real person, phone number or employer** in code, tests, screenshots or commit messages. Take Jordan Example, (502) 555-0123, Example-Home-5G and Example Fiber.
 - **Change the clipboard**, except when the technician taps Copy, or to remove the app's own message. Customer details are pasted from another app.
-- **Change the package ID** `com.kingpaging.qwelcome`, the signing key or the GitHub address in `UpdateChecker.kt`. Installed copies would get no more updates.
+- **Change the package ID** `com.kingpaging.qwelcome`, the signing key or the GitHub address in `UpdateChecker.kt`. Installed copies would get no more updates. Only when the owner has renamed the repository does the address follow, see Common Pitfalls in the release guide.
 - **Change or reuse a field number** in `user_preferences.proto`. Add removed numbers to `reserved`. Saved data depends on it.
 - **Weaken what hides customer details** without asking: the 10-minute limit, screen capture protection, the hidden card in the app switcher, `backup_rules.xml` and `data_extraction_rules.xml`.
 - **Add a permission, a network call or a library**, or raise `minSdk`, without asking.

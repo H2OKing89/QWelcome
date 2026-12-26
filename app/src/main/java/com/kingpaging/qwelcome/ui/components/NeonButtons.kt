@@ -33,6 +33,7 @@ fun NeonButton(
     glowColor: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true,
     style: NeonButtonStyle = NeonButtonStyle.PRIMARY,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -61,7 +62,7 @@ fun NeonButton(
             },
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
         modifier = modifier.heightIn(min = 48.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = contentPadding,
         content = content,
     )
 }

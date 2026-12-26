@@ -65,7 +65,6 @@ fun TemplateListRoute(
         },
         onDuplicateAndEdit = viewModel::duplicateAndEdit,
         onDuplicateTemplate = viewModel::duplicateTemplate,
-        onTextToColleague = viewModel::textToColleague,
         onShareAsText = viewModel::shareAsText,
         onShareAsFile = viewModel::shareAsFile,
         onShowDeleteConfirmation = viewModel::showDeleteConfirmation,
@@ -117,18 +116,13 @@ private fun CollectTemplateListEffects(
     }
 }
 
-/** Messages gets no number, so it asks for the person and then shows the text to send. */
 private fun TemplateListEvent.handToOtherApp(
     navigator: Navigator,
     context: Context,
 ): Boolean {
     when (this) {
         is TemplateListEvent.TextReady ->
-            if (forMessages) {
-                navigator.openSms(phoneNumber = "", message = text)
-            } else {
-                navigator.shareText(text, chooserTitle = context.getString(R.string.share_templates_title))
-            }
+            navigator.shareText(text, chooserTitle = context.getString(R.string.share_templates_title))
         is TemplateListEvent.FileReady -> navigator.shareFile(uri, "application/json", fileName, subject)
         else -> return false
     }

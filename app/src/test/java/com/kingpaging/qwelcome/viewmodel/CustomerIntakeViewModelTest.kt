@@ -129,7 +129,7 @@ class CustomerIntakeViewModelTest {
     }
 
     @Test
-    fun `protected security changes preserve credentials and legacy open toggle clears them`() {
+    fun `protected security changes preserve credentials and an open network only sets the password aside`() {
         vm.onSsidChanged("TestWiFi")
         vm.onPasswordChanged("password123")
         WifiQrGenerator.SecurityType.entries.filterNot { it == WifiQrGenerator.SecurityType.OPEN }.forEach { mode ->
@@ -141,15 +141,20 @@ class CustomerIntakeViewModelTest {
 
         vm.onOpenNetworkChanged(true)
         assertEquals(WifiQrGenerator.SecurityType.OPEN, vm.uiState.value.securityType)
-        assertEquals("", vm.uiState.value.password)
+        assertEquals(
+            "",
+            vm.uiState.value
+                .toCustomerData()
+                .password,
+        )
         assertNull(vm.uiState.value.passwordError)
         assertTrue(vm.uiState.value.qrEnabled)
 
         vm.onOpenNetworkChanged(false)
         assertEquals(WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL, vm.uiState.value.securityType)
-        assertEquals("", vm.uiState.value.password)
+        assertEquals("password123", vm.uiState.value.password)
         assertNull(vm.uiState.value.passwordError)
-        assertFalse(vm.uiState.value.qrEnabled)
+        assertTrue(vm.uiState.value.qrEnabled)
     }
 
     @Test
@@ -168,8 +173,68 @@ class CustomerIntakeViewModelTest {
             assertTrue(vm.uiState.value.isOpenNetwork)
             assertTrue(vm.uiState.value.qrEnabled)
             assertNull(vm.uiState.value.passwordError)
-            assertEquals("", vm.uiState.value.password)
-            assertEquals(1, navigator.shareCalls.size)
+            assertFalse("short" in navigator.shareCalls.single().message)
+
+            vm.onSecurityTypeChanged(WifiQrGenerator.DEFAULT_SECURITY_TYPE)
+            assertEquals("short", vm.uiState.value.password)
+            assertNotNull(vm.uiState.value.passwordError)
+        }
+
+    @Test
+    fun `a password set aside never comes back for another network`() {
+        vm.onSsidChanged("Example-Home-5G")
+        vm.onPasswordChanged("fiber-demo-2026")
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
+
+        vm.onSsidChanged("Example-Guest")
+        vm.onSecurityTypeChanged(WifiQrGenerator.DEFAULT_SECURITY_TYPE)
+
+        assertEquals("", vm.uiState.value.password)
+        assertFalse(vm.uiState.value.qrEnabled)
+    }
+
+    @Test
+    fun `QR code opens without name and with a half typed phone number`() {
+        vm.onCustomerPhoneChanged("502")
+        vm.onSsidChanged("Example-Home-5G")
+        vm.onPasswordChanged("fiber-demo-2026")
+
+        vm.onShowQrClicked()
+
+        assertTrue(vm.uiState.value.showQrSheet)
+        assertNull(vm.uiState.value.customerNameError)
+    }
+
+    @Test
+    fun `QR code marks the missing Wi-Fi details and nothing else`() =
+        runTest {
+            vm.uiEvent.test {
+                vm.onShowQrClicked()
+
+                assertEquals(UiEvent.WifiDetailsInvalid, awaitItem())
+                assertFalse(vm.uiState.value.showQrSheet)
+                assertNotNull(vm.uiState.value.ssidError)
+                assertNotNull(vm.uiState.value.passwordError)
+                assertTrue(vm.uiState.value.passwordNeededForQr)
+                assertNull(vm.uiState.value.customerNameError)
+
+                vm.onPasswordChanged("f")
+                assertNull(vm.uiState.value.passwordError)
+                assertFalse(vm.uiState.value.passwordNeededForQr)
+            }
+        }
+
+    @Test
+    fun `QR code of an open network needs the name only`() =
+        runTest {
+            vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
+            vm.uiEvent.test {
+                vm.onShowQrClicked()
+
+                assertEquals(UiEvent.WifiDetailsInvalid, awaitItem())
+                assertNotNull(vm.uiState.value.ssidError)
+                assertNull(vm.uiState.value.passwordError)
+            }
         }
 
     @Test

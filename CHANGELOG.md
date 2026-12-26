@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Changed
+
+- **Text and QR Code Side by Side** - Both buttons now always sit at the bottom, so there is no more scrolling to the QR code. The Text button, called SMS before, shows the number it will use. Share and Copy are below, and step aside while the keyboard is open to leave more room for the form.
+- **QR Code Says What Is Missing** - Tapping it too early takes you to the network name or password that is still needed.
+- **Shorter Wi-Fi Security Menu** - Three choices instead of five: "WPA2 / WPA3", "WPA3 only" and "Open, no password". Two of the old ones made exactly the same QR code as the first. The row shows what is chosen without opening it.
+- **One Way to Share a Template** - "Text to a colleague" is gone. "Share…" does the same, and Messages is in its list.
+
+### Fixed
+
+- **Password Survives a Wrong Tap** - Choosing an open network by mistake no longer deletes the password you typed.
 
 ## [2.10.0] - 2026-12-25
 

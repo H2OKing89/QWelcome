@@ -9,11 +9,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
@@ -80,9 +82,11 @@ class MainActivityPrivacyTest {
         type(R.string.label_account_number, "100200")
         type(R.string.label_wifi_ssid, "Example-Home-5G")
         type(R.string.label_wifi_password, "fiber-demo-2026")
-        composeRule
-            .onNodeWithText(application.getString(R.string.action_copy))
-            .performSemanticsAction(SemanticsActions.OnClick)
+        // Copy is back as soon as the keyboard is closed.
+        Espresso.closeSoftKeyboard()
+        val copy = composeRule.onAllNodesWithText(application.getString(R.string.action_copy))
+        composeRule.waitUntil(TIMEOUT_MILLIS) { copy.fetchSemanticsNodes().isNotEmpty() }
+        copy.onFirst().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(TIMEOUT_MILLIS) { "fiber-demo-2026" in textToPaste() }
         val message = textToPaste()
 
