@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -100,9 +101,9 @@ class SettingsScreenNavigationTest {
         nameField().performScrollTo().performTextReplacement("Jordan")
         composeRule.onNodeWithText(appContext.getString(R.string.action_save_profile)).performClick()
 
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.settings_profile_saved_status))
-            .assertIsDisplayed()
+        // Saving closes the keyboard, and the line under it only shows when that has finished.
+        val savedStatus = composeRule.onNodeWithText(appContext.getString(R.string.settings_profile_saved_status))
+        composeRule.waitUntil(timeoutMillis = 5_000) { savedStatus.isDisplayed() }
         composeRule.onAllNodes(hasSetTextAction()).assertCountEquals(3)
         nameField().assertTextContains("Jordan")
         composeRule.onAllNodesWithText(appContext.getString(R.string.action_save_profile)).assertCountEquals(0)
