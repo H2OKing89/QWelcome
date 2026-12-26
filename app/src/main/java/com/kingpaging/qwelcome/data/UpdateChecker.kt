@@ -11,8 +11,9 @@ import java.net.URL
 
 private const val TAG = "UpdateChecker"
 
-// Keeps the old repository name on purpose: every installed version looks for updates at this address.
-private const val GITHUB_API_URL = "https://api.github.com/repos/H2OKing89/QWelcome/releases/latest"
+// Versions up to 2.10.0 ask for the old name H2OKing89/QWelcome, and GitHub sends them on to this one.
+// That ends for good when a new repository gets the old name.
+private const val GITHUB_API_URL = "https://api.github.com/repos/H2OKing89/Hello_by_QKing/releases/latest"
 private val SHA_256_HEX_REGEX = Regex("^[a-fA-F0-9]{64}$")
 internal val TRUSTED_UPDATE_HOSTS =
     setOf(

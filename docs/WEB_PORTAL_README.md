@@ -461,13 +461,13 @@ A: No hard limit, but browser storage is typically 5-10MB per site.
 ## 🆘 Need Help?
 
 **Found a bug?**  
-Report it on [GitHub Issues](https://github.com/H2OKing89/QWelcome/issues)
+Report it on [GitHub Issues](https://github.com/H2OKing89/Hello_by_QKing/issues)
 
 **Have a question?**  
-Ask in [GitHub Discussions](https://github.com/H2OKing89/QWelcome/discussions)
+Ask in [GitHub Discussions](https://github.com/H2OKing89/Hello_by_QKing/discussions)
 
 **Want a feature?**  
-Suggest it on [GitHub Issues](https://github.com/H2OKing89/QWelcome/issues) with the "enhancement" label
+Suggest it on [GitHub Issues](https://github.com/H2OKing89/Hello_by_QKing/issues) with the "enhancement" label
 
 ---
 
