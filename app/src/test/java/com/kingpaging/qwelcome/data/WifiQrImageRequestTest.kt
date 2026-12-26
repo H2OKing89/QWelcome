@@ -21,7 +21,8 @@ class WifiQrImageRequestTest {
             listOf(
                 R.string.share_text_wifi_sign to listOf("Example-Home-5G", "fiber-demo-2026"),
                 R.string.share_text_wifi_sign_open to listOf("Example-Guest"),
-                R.string.share_text_wifi_sign_hidden to listOf("Example-IoT", "fiber-demo-2026"),
+                R.string.security_wpa2_wpa3_personal to emptyList(),
+                R.string.share_text_wifi_sign_hidden to listOf("Example-IoT", "fiber-demo-2026", "text"),
                 R.string.share_text_wifi_sign_open_hidden to listOf("Example-Guest"),
             ),
             used,

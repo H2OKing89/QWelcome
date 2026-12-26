@@ -22,13 +22,20 @@ data class WifiQrImageRequest(
     internal val isOpen: Boolean
         get() = effectiveSecurityType == WifiQrGenerator.SecurityType.OPEN
 
-    /** Goes beside a shared picture, which often arrives on the very phone that should connect. */
-    internal fun shareText(text: (Int, Array<String>) -> String): String =
+    /**
+     * Goes beside a shared picture, which often arrives on the very phone that should connect. A hidden
+     * network is added by hand there, and phones then ask for the security too.
+     */
+    internal fun shareText(string: (Int, Array<String>) -> String): String =
         when {
-            isOpen && isHiddenNetwork -> text(R.string.share_text_wifi_sign_open_hidden, arrayOf(ssid))
-            isOpen -> text(R.string.share_text_wifi_sign_open, arrayOf(ssid))
-            isHiddenNetwork -> text(R.string.share_text_wifi_sign_hidden, arrayOf(ssid, password))
-            else -> text(R.string.share_text_wifi_sign, arrayOf(ssid, password))
+            isOpen && isHiddenNetwork -> string(R.string.share_text_wifi_sign_open_hidden, arrayOf(ssid))
+            isOpen -> string(R.string.share_text_wifi_sign_open, arrayOf(ssid))
+            isHiddenNetwork -> {
+                val isWpa3 = effectiveSecurityType == WifiQrGenerator.SecurityType.WPA3_SAE
+                val security = if (isWpa3) R.string.security_wpa3_sae else R.string.security_wpa2_wpa3_personal
+                string(R.string.share_text_wifi_sign_hidden, arrayOf(ssid, password, string(security, emptyArray())))
+            }
+            else -> string(R.string.share_text_wifi_sign, arrayOf(ssid, password))
         }
 
     internal fun payload(): String =
