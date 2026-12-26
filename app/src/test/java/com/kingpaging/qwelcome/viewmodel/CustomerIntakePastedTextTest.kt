@@ -254,22 +254,19 @@ class CustomerIntakePastedTextTest {
         val navigator = FakeNavigator()
         vm.onSmsClicked(navigator)
         vm.onShareClicked(navigator)
-        vm.onCopyClicked(navigator)
         advanceUntilIdle()
 
         assertEquals(kind, listOf("+15025550123" to message), navigator.smsCalls.map { it.phoneNumber to it.message })
         assertEquals(kind, listOf(message), navigator.shareCalls.map { it.message })
-        assertEquals(kind, listOf(message), navigator.copyCalls.map { it.text })
     }
 
     private fun TestScope.assertNothingGoesOut(kind: String) {
         val navigator = FakeNavigator()
         vm.onSmsClicked(navigator)
         vm.onShareClicked(navigator)
-        vm.onCopyClicked(navigator)
         advanceUntilIdle()
 
-        assertEquals(kind, 0, navigator.smsCalls.size + navigator.shareCalls.size + navigator.copyCalls.size)
+        assertEquals(kind, 0, navigator.smsCalls.size + navigator.shareCalls.size)
         assertFalse(kind, form.qrEnabled)
         vm.setShowQrSheet(true)
         assertFalse(kind, form.showQrSheet)

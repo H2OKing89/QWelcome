@@ -21,7 +21,6 @@
     <string name="error_account_empty">Account number is required</string>
 
     <!-- Toast messages -->
-    <string name="toast_copy_failed">Failed to copy to clipboard</string>
     <string name="toast_form_cleared">Form cleared for new customer</string>
     <string name="action_undo">Undo</string>
     <string name="toast_no_browser">No browser available to open link</string>
@@ -221,8 +220,6 @@
     <string name="header_send">Send</string>
     <string name="action_sms">Text</string>
     <string name="action_share">Share</string>
-    <string name="action_copy">Copy</string>
-    <string name="action_copied">Copied!</string>
     <string name="action_show_qr">QR code</string>
     <string name="content_desc_new_customer">New Customer</string>
     <string name="content_desc_settings">Settings</string>

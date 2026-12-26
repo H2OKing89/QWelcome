@@ -19,22 +19,17 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -43,33 +38,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
-import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 import com.kingpaging.qwelcome.util.PhoneUtils
 
 private const val LARGE_FONT_SCALE = 1.3f
-private val RoomForIcons = 340.dp
+private val RoomForIcons = 352.dp
+
+/** Below this the number goes under the word Text instead of being cut off. */
+private val RoomForOneLine = 320.dp
 
 /**
- * Persistent actions; validation and external handoff remain owned by the route. While the keyboard is
- * open, Share and Copy step aside, so that more of the form is in view.
+ * Persistent actions; validation and external handoff remain owned by the route. All in one row that
+ * stays as it is when the keyboard opens or closes, so nothing jumps.
  */
 @Composable
 internal fun CustomerIntakeActionBar(
     customerPhone: String,
-    copySuccess: Boolean,
     onSmsClick: () -> Unit,
     onShowQrClick: () -> Unit,
     onShareClick: () -> Unit,
-    onCopyClick: () -> Unit,
     keyboardOpen: Boolean = isKeyboardOpen(),
 ) {
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -79,16 +71,14 @@ internal fun CustomerIntakeActionBar(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Column(
-                    modifier =
-                        Modifier
-                            .widthIn(max = 720.dp)
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    MainActions(customerPhone, keyboardOpen, onSmsClick, onShowQrClick)
-                    if (!keyboardOpen) ShareAndCopy(copySuccess, onShareClick, onCopyClick)
-                }
+                Actions(
+                    customerPhone,
+                    keyboardOpen,
+                    onSmsClick,
+                    onShowQrClick,
+                    onShareClick,
+                    Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
         }
     }
@@ -103,41 +93,58 @@ private fun isKeyboardOpen(): Boolean {
 }
 
 @Composable
-private fun MainActions(
+private fun Actions(
     customerPhone: String,
     keyboardOpen: Boolean,
     onSmsClick: () -> Unit,
     onShowQrClick: () -> Unit,
+    onShareClick: () -> Unit,
+    modifier: Modifier,
 ) {
     val fontScale = LocalDensity.current.fontScale
     if (fontScale > LARGE_FONT_SCALE) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextAction(customerPhone, showIcon = false, onSmsClick, Modifier.fillMaxWidth())
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextAction(customerPhone, showIcon = false, onSmsClick, Modifier.fillMaxWidth(), oneLine = true)
             // Two tall buttons and the keyboard would leave no room for the field that is typed in.
-            if (!keyboardOpen) QrAction(showIcon = true, onShowQrClick, Modifier.fillMaxWidth())
+            if (!keyboardOpen) {
+                Row(
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QrAction(showIcon = true, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
+                    ShareAction(onShareClick, Modifier.fillMaxHeight())
+                }
+            }
         }
         return
     }
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         val showIcons = maxWidth >= RoomForIcons * fontScale
+        val oneLine = maxWidth >= RoomForOneLine * fontScale
         Row(
-            // Both as tall as the taller one.
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            // All as tall as the tallest one.
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TextAction(
                 customerPhone,
                 showIcons,
                 onSmsClick,
-                Modifier.weight(TEXT_WEIGHT).fillMaxHeight(),
+                oneLine = oneLine,
+                modifier = Modifier.weight(TEXT_WEIGHT).fillMaxHeight(),
             )
             QrAction(showIcons, onShowQrClick, Modifier.weight(1f).fillMaxHeight())
+            ShareAction(onShareClick, Modifier.fillMaxHeight())
         }
     }
 }
 
 private const val TEXT_WEIGHT = 1.75f
 private val CompactPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+private val TightPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
 
 /** Names the number, so that a wrong one is noticed before Messages opens. */
 @Composable
@@ -146,12 +153,32 @@ private fun TextAction(
     showIcon: Boolean,
     onClick: () -> Unit,
     modifier: Modifier,
+    oneLine: Boolean,
 ) {
-    NeonButton(onClick = onClick, modifier = modifier, contentPadding = CompactPadding) {
+    NeonButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = if (oneLine) CompactPadding else TightPadding,
+    ) {
         if (showIcon) ActionIcon(Icons.AutoMirrored.Filled.Send)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.action_sms))
-            if (PhoneUtils.isValid(customerPhone)) Text(PhoneUtils.format(customerPhone), softWrap = false)
+        val number = customerPhone.takeIf(PhoneUtils::isValid)?.let(PhoneUtils::format)
+        if (oneLine) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.action_sms))
+                if (number != null) Text(number, softWrap = false)
+            }
+        } else {
+            Box(contentAlignment = Alignment.Center) {
+                // Two empty lines, so that the buttons do not grow when the number is complete.
+                Column {
+                    Text("")
+                    Text("")
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.action_sms))
+                    if (number != null) Text(number, softWrap = false)
+                }
+            }
         }
     }
 }
@@ -180,52 +207,24 @@ private fun ActionIcon(icon: ImageVector) {
     Spacer(Modifier.width(8.dp))
 }
 
+/** Rarely used, so it is the smallest. Android's own window behind it can copy the message as well. */
 @Composable
-private fun ShareAndCopy(
-    copySuccess: Boolean,
-    onShareClick: () -> Unit,
-    onCopyClick: () -> Unit,
+private fun ShareAction(
+    onClick: () -> Unit,
+    modifier: Modifier,
 ) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+    NeonButton(
+        onClick = onClick,
+        modifier = modifier.width(48.dp),
+        glowColor = MaterialTheme.colorScheme.tertiary,
+        style = NeonButtonStyle.SECONDARY,
+        contentPadding = PaddingValues(0.dp),
     ) {
-        TextButton(
-            onClick = onShareClick,
-            modifier = Modifier.sizeIn(minHeight = 48.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        ) {
-            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.action_share))
-        }
-        TextButton(
-            onClick = onCopyClick,
-            modifier = Modifier.sizeIn(minHeight = 48.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            colors =
-                ButtonDefaults.textButtonColors(
-                    contentColor =
-                        if (copySuccess) {
-                            LocalCyberColors.current.success
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                ),
-        ) {
-            Icon(
-                if (copySuccess) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringResource(if (copySuccess) R.string.action_copied else R.string.action_copy),
-                // Only the confirmation is announced, not the label changing back to Copy.
-                modifier = Modifier.semantics { if (copySuccess) liveRegion = LiveRegionMode.Polite },
-            )
-        }
+        Icon(
+            Icons.Filled.Share,
+            contentDescription = stringResource(R.string.action_share),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -237,11 +236,9 @@ private fun CustomerIntakeActionBarPreview() {
     CyberpunkTheme(darkTheme = true) {
         CustomerIntakeActionBar(
             customerPhone = "(502) 555-0123",
-            copySuccess = false,
             onSmsClick = {},
             onShowQrClick = {},
             onShareClick = {},
-            onCopyClick = {},
         )
     }
 }

@@ -1,12 +1,8 @@
 package com.kingpaging.qwelcome.navigation
 
 import android.content.ActivityNotFoundException
-import android.content.ClipDescription
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.core.content.IntentCompat
@@ -14,9 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,19 +65,5 @@ class AndroidNavigatorHandoffTest {
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         val inside = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
         assertEquals(MESSAGE, inside?.getStringExtra(Intent.EXTRA_TEXT))
-    }
-
-    @Test
-    fun copiedMessage_isMarkedAsSensitive() {
-        // Android lets only the app in front look at the clipboard.
-        composeRule.waitUntil(timeoutMillis = 5_000) { composeRule.activity.hasWindowFocus() }
-        navigator.copyToClipboard("Hello by QKing test message", MESSAGE)
-
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val description = clipboard.primaryClipDescription
-        assertNotNull(description)
-        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-        assertTrue(description!!.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
-        navigator.clearFromClipboard("Hello by QKing test message")
     }
 }

@@ -2,13 +2,9 @@ package com.kingpaging.qwelcome.navigation
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.PersistableBundle
 import android.util.Log
 import android.widget.Toast
 import com.kingpaging.qwelcome.R
@@ -51,23 +47,6 @@ interface Navigator {
         fileName: String,
         subject: String,
     )
-
-    /**
-     * Copies text to the system clipboard.
-     * @param label A user-visible label for the clipboard data
-     * @param text The text content to copy
-     * @return true if the operation succeeded, false if it failed
-     */
-    fun copyToClipboard(
-        label: String,
-        text: String,
-    ): Boolean
-
-    /**
-     * Empties the system clipboard, but only when what is on it was copied with this label. Text from
-     * other apps stays: technicians copy the next customer's details there.
-     */
-    fun clearFromClipboard(label: String)
 }
 
 private const val TAG = "AndroidNavigator"
@@ -161,55 +140,6 @@ class AndroidNavigator(
         } catch (e: ActivityNotFoundException) {
             Log.e(TAG, "No share target available for a file", e)
             Toast.makeText(context, R.string.toast_no_share_app, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    override fun copyToClipboard(
-        label: String,
-        text: String,
-    ): Boolean {
-        return try {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            if (clipboard == null) {
-                Log.e(TAG, "Failed to get ClipboardManager")
-                return false
-            }
-            val clip =
-                ClipData.newPlainText(label, text).apply {
-                    description.extras =
-                        PersistableBundle().apply {
-                            val sensitiveKey =
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    ClipDescription.EXTRA_IS_SENSITIVE
-                                } else {
-                                    "android.content.extra.IS_SENSITIVE"
-                                }
-                            putBoolean(sensitiveKey, true)
-                        }
-                }
-            clipboard.setPrimaryClip(clip)
-            true
-        } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException accessing clipboard", e)
-            false
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to copy to clipboard: ${e::class.java.simpleName}", e)
-            false
-        }
-    }
-
-    override fun clearFromClipboard(label: String) {
-        try {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            // Only the description is read. Reading text of another app would show a note about it.
-            if (clipboard?.primaryClipDescription?.label?.toString() != label) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                clipboard.clearPrimaryClip()
-            } else {
-                clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to clear clipboard: ${e::class.java.simpleName}", e)
         }
     }
 }

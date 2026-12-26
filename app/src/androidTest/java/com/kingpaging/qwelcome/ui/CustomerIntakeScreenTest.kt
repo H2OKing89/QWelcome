@@ -165,7 +165,6 @@ class CustomerIntakeScreenTest {
                     templateUiState = TemplateSelectionUiState(isLoading = false),
                     snackbarHostState = remember { SnackbarHostState() },
                     formFocusTargets = remember { CustomerFormFocusTargets() },
-                    copySuccess = false,
                     actions = noOpCustomerIntakeActions(),
                     onOpenSettings = {},
                     onOpenTemplates = {},
@@ -289,8 +288,6 @@ class CustomerIntakeScreenTest {
             composeRule.onNode(editableFieldWithLabel(appContext.getString(next))).assertIsFocused()
             assertDisplayed(R.string.action_sms, R.string.action_show_qr)
         }
-        // Share and Copy leave their room to the form while the keyboard is open.
-        composeRule.onNodeWithText(appContext.getString(R.string.action_copy)).assertDoesNotExist()
     }
 
     @Test
@@ -538,8 +535,10 @@ class CustomerIntakeScreenTest {
     private fun editableFieldWithLabel(label: String): SemanticsMatcher =
         hasSetTextAction() and hasText(label, substring = true)
 
-    private fun assertAllActionsDisplayed() =
-        assertDisplayed(R.string.action_sms, R.string.action_show_qr, R.string.action_share, R.string.action_copy)
+    private fun assertAllActionsDisplayed() {
+        assertDisplayed(R.string.action_sms, R.string.action_show_qr)
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_share)).assertIsDisplayed()
+    }
 
     private fun assertDisplayed(
         @StringRes vararg labels: Int,
@@ -570,7 +569,6 @@ class CustomerIntakeScreenTest {
                             templateUiState = TemplateSelectionUiState(isLoading = false),
                             snackbarHostState = remember { SnackbarHostState() },
                             formFocusTargets = remember { CustomerFormFocusTargets() },
-                            copySuccess = false,
                             actions = actions,
                             onOpenSettings = {},
                         )
@@ -618,7 +616,6 @@ class CustomerIntakeScreenTest {
             onFieldLeft = {},
             onSmsClick = {},
             onShareClick = {},
-            onCopyClick = {},
             onShowQr = {},
         )
 }

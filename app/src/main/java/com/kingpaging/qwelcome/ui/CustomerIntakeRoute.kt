@@ -32,7 +32,6 @@ import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.UiEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -58,7 +57,6 @@ fun CustomerIntakeRoute(
     val scope = rememberCoroutineScope()
     val activity = LocalActivity.current
     var undoJob by remember { mutableStateOf<Job?>(null) }
-    var copySuccess by remember { mutableStateOf(false) }
 
     suspend fun showTemplateMessage(message: String) {
         soundPlayer.playBeep()
@@ -84,20 +82,10 @@ fun CustomerIntakeRoute(
     }
 
     LaunchedEffect(customerIntakeViewModel, lifecycleOwner) {
-        var copySuccessResetJob: Job? = null
         customerIntakeViewModel.uiEvent
             .flowWithLifecycle(lifecycleOwner.lifecycle, Lifecycle.State.STARTED)
             .collect { event ->
                 when (event) {
-                    is UiEvent.CopySuccess -> {
-                        copySuccessResetJob?.cancel()
-                        copySuccess = true
-                        copySuccessResetJob =
-                            launch {
-                                delay(COPY_SUCCESS_DURATION_MILLIS)
-                                copySuccess = false
-                            }
-                    }
                     is UiEvent.ShowToast -> {
                         Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                     }
@@ -131,12 +119,11 @@ fun CustomerIntakeRoute(
         templateUiState = templateUiState,
         snackbarHostState = snackbarHostState,
         formFocusTargets = formFocusTargets,
-        copySuccess = copySuccess,
         actions =
             CustomerIntakeActions(
                 onDismissQr = { customerIntakeViewModel.setShowQrSheet(false) },
                 onClearForm = {
-                    customerIntakeViewModel.onNewCustomerClicked(navigator)?.let { undoToken ->
+                    customerIntakeViewModel.clearFormWithUndo()?.let { undoToken ->
                         undoJob?.cancel()
                         snackbarHostState.currentSnackbarData?.dismiss()
                         undoJob =
@@ -175,7 +162,6 @@ fun CustomerIntakeRoute(
                 onFieldLeft = customerIntakeViewModel::onFieldLeft,
                 onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
                 onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
-                onCopyClick = { customerIntakeViewModel.onCopyClicked(navigator) },
                 onShowQr = customerIntakeViewModel::onShowQrClicked,
             ),
         onOpenSettings = onOpenSettings,
@@ -183,8 +169,6 @@ fun CustomerIntakeRoute(
         onPasteTemplate = onPasteTemplate,
     )
 }
-
-private const val COPY_SUCCESS_DURATION_MILLIS = 1_500L
 
 private suspend fun FormFieldFocusTarget.show() {
     focusRequester.requestFocus()

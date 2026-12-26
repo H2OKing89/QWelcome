@@ -8,13 +8,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -62,21 +66,51 @@ class CustomerIntakeActionBarTest {
     fun everyButton_callsItsOwnAction() {
         setBar()
 
-        listOf(R.string.action_sms, R.string.action_show_qr, R.string.action_share, R.string.action_copy)
-            .forEach { button(it).performClick() }
+        button(R.string.action_sms).performClick()
+        button(R.string.action_show_qr).performClick()
+        share().performClick()
 
-        composeRule.runOnIdle { assertEquals(listOf("text", "qr", "share", "copy"), taps) }
+        composeRule.runOnIdle { assertEquals(listOf("text", "qr", "share"), taps) }
     }
 
     @Test
-    fun whileTyping_shareAndCopyStepAside() {
+    fun keyboard_changesNothingInTheRow() {
+        setBar()
+        val before = share().getUnclippedBoundsInRoot()
+
         keyboardOpen.value = true
+
+        assertEquals(before, share().getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun number_isNeverCutOff() {
+        onlyOnAPhone("measures text")
         setBar()
 
-        button(R.string.action_sms).assertIsDisplayed()
-        button(R.string.action_show_qr).assertIsDisplayed()
-        button(R.string.action_share).assertDoesNotExist()
-        button(R.string.action_copy).assertDoesNotExist()
+        listOf(320.dp, 344.dp, 360.dp, 384.dp, 411.dp, 448.dp).forEach { windowWidth ->
+            listOf(1f, 1.15f, 1.3f, 1.5f, 2f).forEach { scale ->
+                width.value = windowWidth
+                fontScale.value = scale
+                val button = button(R.string.action_sms).getUnclippedBoundsInRoot()
+                val node = composeRule.onNodeWithText("(502) 555-0123", useUnmergedTree = true)
+                val number = node.getUnclippedBoundsInRoot()
+                val case = "$windowWidth $scale $number in $button"
+                node.assertIsDisplayed()
+                assertTrue(case, number.left >= button.left && number.right <= button.right)
+                assertTrue(case, number.top >= button.top && number.bottom <= button.bottom)
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val text = layouts.single()
+                assertEquals(case, 1, text.lineCount)
+                val needed = text.getLineRight(0) - text.getLineLeft(0)
+                assertTrue("$case needs $needed, has ${text.size}", needed <= text.size.width + 1)
+                assertTrue(
+                    "$case needs ${text.getLineBottom(0)}, has ${text.size}",
+                    text.getLineBottom(0) <= text.size.height + 1,
+                )
+            }
+        }
     }
 
     @Test
@@ -120,6 +154,8 @@ class CustomerIntakeActionBarTest {
         @StringRes label: Int,
     ) = composeRule.onNodeWithText(context.getString(label))
 
+    private fun share() = composeRule.onNodeWithContentDescription(context.getString(R.string.action_share))
+
     private fun setBar() =
         composeRule.setContent {
             CompositionLocalProvider(
@@ -129,11 +165,9 @@ class CustomerIntakeActionBarTest {
                     Box(Modifier.width(width.value)) {
                         CustomerIntakeActionBar(
                             customerPhone = phone.value,
-                            copySuccess = false,
                             onSmsClick = { taps += "text" },
                             onShowQrClick = { taps += "qr" },
                             onShareClick = { taps += "share" },
-                            onCopyClick = { taps += "copy" },
                             keyboardOpen = keyboardOpen.value,
                         )
                     }

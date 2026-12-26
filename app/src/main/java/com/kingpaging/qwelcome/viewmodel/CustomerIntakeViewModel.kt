@@ -41,9 +41,6 @@ sealed class UiEvent {
         val message: String,
     ) : UiEvent()
 
-    /** Emitted when message is successfully copied to clipboard - triggers visual feedback */
-    data object CopySuccess : UiEvent()
-
     /** The message in use would reach the customer with a gap or program code, so nothing was sent. */
     data class TemplateBlocked(
         val template: Template,
@@ -90,9 +87,6 @@ class CustomerIntakeViewModel(
         // still appear. A name or account number is just cut. Android gets the saved form in one
         // message, and an endless paste would close the app.
         private const val MAX_FIELD_LENGTH = 256
-
-        // Names the app, because New customer finds its own message on the clipboard by this label.
-        private const val MESSAGE_CLIP_LABEL = "Hello by QKing customer message"
 
         /**
          * What is wrong with a phone number, or null if nothing is. [PhoneUtils] alone decides that, so the
@@ -213,16 +207,6 @@ class CustomerIntakeViewModel(
         // Back from the other app, so the next tap is a new request and not a double tap.
         lastHandoffs.clear()
         checkInactivityTimeout()
-    }
-
-    /**
-     * Starts the next customer, and takes a copied message of the last one off the clipboard, where it
-     * could be pasted to the wrong person. The privacy limit cannot do that: Android keeps the
-     * clipboard from apps in the background. Returns the token for [undoClearForm].
-     */
-    fun onNewCustomerClicked(navigator: Navigator): Long? {
-        navigator.clearFromClipboard(MESSAGE_CLIP_LABEL)
-        return clearFormWithUndo()
     }
 
     /**
@@ -491,22 +475,8 @@ class CustomerIntakeViewModel(
             navigator.shareText(message)
         }
 
-    fun onCopyClicked(navigator: Navigator): Job {
-        val tappedFormNumber = _formNumber.value
-        return launchMessageAction(handoff = null, requirePhone = false) { _, message ->
-            // New customer has cleared the clipboard since the tap, so the last message must not follow.
-            if (_formNumber.value != tappedFormNumber) return@launchMessageAction
-            if (navigator.copyToClipboard(MESSAGE_CLIP_LABEL, message)) {
-                _uiEvent.emit(UiEvent.CopySuccess)
-            } else {
-                _uiEvent.emit(UiEvent.ActionFailed)
-                _uiEvent.emit(UiEvent.ShowToast(resourceProvider.getString(R.string.toast_copy_failed)))
-            }
-        }
-    }
-
     private fun launchMessageAction(
-        handoff: Handoff?,
+        handoff: Handoff,
         requirePhone: Boolean,
         perform: suspend (CustomerIntakeUiState, String) -> Unit,
     ): Job {
@@ -525,7 +495,7 @@ class CustomerIntakeViewModel(
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
-                if (handoff != null && isRepeatTap(handoff, tappedRevision, template)) return@launch
+                if (isRepeatTap(handoff, tappedRevision, template)) return@launch
                 perform(form, generateMessage(template, form))
             } catch (exception: CancellationException) {
                 throw exception

@@ -340,41 +340,6 @@ class CustomerIntakeViewModelTest {
         }
 
     @Test
-    fun `onCopyClicked with valid fields copies once and confirms only on the button`() =
-        runTest {
-            val navigator = FakeNavigator()
-            fillValidFields()
-
-            vm.uiEvent.test {
-                vm.onCopyClicked(navigator)
-                advanceUntilIdle()
-
-                assertEquals(1, navigator.copyCalls.size)
-                assertTrue(navigator.copyCalls[0].text.contains("Alice"))
-
-                assertEquals(UiEvent.CopySuccess, awaitItem())
-                expectNoEvents()
-            }
-        }
-
-    @Test
-    fun `onCopyClicked when clipboard fails emits ActionFailed and toast`() =
-        runTest {
-            val navigator = FakeNavigator().apply { clipboardSucceeds = false }
-            fillValidFields()
-
-            vm.uiEvent.test {
-                vm.onCopyClicked(navigator)
-                advanceUntilIdle()
-
-                val event1 = awaitItem()
-                assertTrue(event1 is UiEvent.ActionFailed)
-                val event2 = awaitItem()
-                assertTrue(event2 is UiEvent.ShowToast)
-            }
-        }
-
-    @Test
     fun `New customer empties every field without a pop-up`() =
         runTest {
             fillValidFields()
@@ -443,11 +408,9 @@ class CustomerIntakeViewModelTest {
                     assertEquals(blocked, awaitItem())
                     vm.onShareClicked(navigator)
                     assertEquals(blocked, awaitItem())
-                    vm.onCopyClicked(navigator)
-                    assertEquals(blocked, awaitItem())
                     expectNoEvents()
                 }
-                assertEquals(0, navigator.smsCalls.size + navigator.shareCalls.size + navigator.copyCalls.size)
+                assertEquals(0, navigator.smsCalls.size + navigator.shareCalls.size)
             }
         }
 
@@ -621,10 +584,10 @@ class CustomerIntakeViewModelTest {
             vm.onPasswordChanged("a".repeat(64))
             val navigator = FakeNavigator()
 
-            vm.onCopyClicked(navigator)
+            vm.onShareClicked(navigator)
             advanceUntilIdle()
 
-            assertEquals(1, navigator.copyCalls.size)
+            assertEquals(1, navigator.shareCalls.size)
             assertNotNull(vm.uiState.value.passwordError)
             assertFalse(vm.uiState.value.qrEnabled)
             vm.setShowQrSheet(true)

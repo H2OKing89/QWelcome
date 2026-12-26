@@ -1,8 +1,6 @@
 package com.kingpaging.qwelcome.ui
 
 import android.app.Application
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -21,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -98,17 +97,15 @@ class WholeVisitTest {
     }
 
     @Test
-    fun aCopiedMessageIsGoneWithTheNextCustomer() {
-        tap(R.string.action_copy)
-        composeRule.waitUntil(timeoutMillis = 5_000) { copiedText() != null }
-        assertIsWholeMessage(copiedText().orEmpty())
+    fun afterSharingTheNextCustomerStartsWithAnEmptyForm() {
+        tapSymbol(R.string.action_share)
+        val chooser = nextStartedActivity()
+        val shared = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
+        assertIsWholeMessage(shared?.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
 
-        composeRule
-            .onNodeWithContentDescription(app.getString(R.string.content_desc_new_customer))
-            .performSemanticsAction(SemanticsActions.OnClick)
+        tapSymbol(R.string.content_desc_new_customer)
         composeRule.waitForIdle()
 
-        assertTrue(copiedText().isNullOrEmpty())
         fields.keys.forEach { label ->
             field(label).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         }
@@ -130,17 +127,15 @@ class WholeVisitTest {
         return checkNotNull(intent)
     }
 
-    private fun copiedText(): String? {
-        val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        return clipboard.primaryClip
-            ?.getItemAt(0)
-            ?.text
-            ?.toString()
-    }
-
     private fun tap(
         @StringRes label: Int,
     ) = composeRule.onNodeWithText(app.getString(label)).performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun tapSymbol(
+        @StringRes description: Int,
+    ) = composeRule
+        .onNodeWithContentDescription(app.getString(description))
+        .performSemanticsAction(SemanticsActions.OnClick)
 
     private fun field(
         @StringRes label: Int,
