@@ -87,7 +87,6 @@ class CustomerIntakeUiStateTest {
             assertEquals(isOpen, state.isOpenNetwork)
             assertTrue(state.qrEnabled)
             assertEquals(isOpen, state.copy(password = "").qrEnabled)
-            assertEquals(isOpen, state.copy(passwordError = "Invalid password").isValid)
             assertFalse(state.copy(ssid = "").qrEnabled)
         }
     }

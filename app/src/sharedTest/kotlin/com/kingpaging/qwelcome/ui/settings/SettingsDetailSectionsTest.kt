@@ -13,12 +13,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -75,37 +73,9 @@ class SettingsDetailSectionsTest {
     }
 
     @Test
-    fun unsavedProfile_blocksExportAndKeepsImportAvailable() {
+    fun export_opens() {
         var exports = 0
-        var imports = 0
-        setBackupContent(
-            hasUnsavedChanges = true,
-            onExport = { exports++ },
-            onImport = { imports++ },
-        )
-
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.settings_backup_export_title))
-            .assertIsNotEnabled()
-            .performTouchInput { click() }
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.settings_backup_save_profile_first))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.settings_backup_import_title))
-            .assertIsEnabled()
-            .performClick()
-
-        composeRule.runOnIdle {
-            assertEquals(0, exports)
-            assertEquals(1, imports)
-        }
-    }
-
-    @Test
-    fun savedProfile_allowsExport() {
-        var exports = 0
-        setBackupContent(hasUnsavedChanges = false, onExport = { exports++ })
+        setBackupContent(onExport = { exports++ })
 
         composeRule
             .onNodeWithText(appContext.getString(R.string.settings_backup_export_title))
@@ -117,7 +87,7 @@ class SettingsDetailSectionsTest {
 
     @Test
     fun backupPage_warnsBeforeAPhoneChange() {
-        setBackupContent(hasUnsavedChanges = false)
+        setBackupContent()
 
         composeRule
             .onNodeWithText("Save a backup before you change or reset this one.", substring = true)
@@ -149,7 +119,6 @@ class SettingsDetailSectionsTest {
     }
 
     private fun setBackupContent(
-        hasUnsavedChanges: Boolean,
         onExport: () -> Unit = {},
         onImport: () -> Unit = {},
     ) {
@@ -157,7 +126,6 @@ class SettingsDetailSectionsTest {
             CyberpunkTheme {
                 CenteredFormColumn(padding = PaddingValues()) {
                     SettingsDataManagementSection(
-                        hasUnsavedChanges = hasUnsavedChanges,
                         onOpenExport = onExport,
                         onOpenImport = onImport,
                     )

@@ -9,6 +9,7 @@ import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -219,7 +220,7 @@ class CustomerIntakePastedTextTest {
             }
         }
 
-        vm.onOpenNetworkChanged(true)
+        vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
         assertFalse(form.passwordHasHiddenCharacter)
     }
 

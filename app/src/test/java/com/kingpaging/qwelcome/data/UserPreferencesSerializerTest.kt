@@ -2,7 +2,6 @@ package com.kingpaging.qwelcome.data
 
 import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,7 +41,9 @@ class UserPreferencesSerializerTest {
             UserPreferencesSerializer.writeTo(UserPreferences.parseFrom(healthyFile), output)
 
             assertEquals("flush", calls.last())
-            assertArrayEquals(healthyFile, written.toByteArray())
+            // The reserved list of share apps is written last, so the same bytes come in another order.
+            assertEquals(healthyFile.size, written.size())
+            assertEquals(UserPreferences.parseFrom(healthyFile), UserPreferences.parseFrom(written.toByteArray()))
         }
 
     @Test

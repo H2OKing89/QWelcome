@@ -117,15 +117,6 @@ class SettingsStore(
 
     val privacySettingsFlow: Flow<PrivacySettings> = dataStore.data.readPrivacySettings()
 
-    suspend fun savePrivacySettings(settings: PrivacySettings) {
-        dataStore.updateData { preferences ->
-            preferences
-                .toBuilder()
-                .setPrivacySettings(settings.toProto())
-                .build()
-        }
-    }
-
     suspend fun updatePrivacySettings(transform: (PrivacySettings) -> PrivacySettings) {
         dataStore.updateData { preferences ->
             preferences
@@ -294,18 +285,6 @@ class SettingsStore(
         return updatedPreferences == restoredPreferences
     }
 
-    suspend fun restoreActiveTemplate(templateId: String): String {
-        var restoredTemplateId = DEFAULT_TEMPLATE_ID
-        dataStore.updateData { preferences ->
-            restoredTemplateId = preferences.resolveValidTemplateId(templateId)
-            preferences
-                .toBuilder()
-                .setActiveTemplateId(restoredTemplateId)
-                .build()
-        }
-        return restoredTemplateId
-    }
-
     suspend fun saveTemplate(template: Template) {
         TemplateStructureValidation.requireValidUserTemplates(listOf(template))
         dataStore.updateData { prefs ->
@@ -415,24 +394,6 @@ class SettingsStore(
                 builder.activeTemplateId = DEFAULT_TEMPLATE_ID
             }
             builder.build()
-        }
-    }
-
-    /** Up to 2.9.0 the app kept a list of the apps used for sharing. Reserve field 6 in the version after 2.10.0. */
-    suspend fun forgetRecentShareApps() {
-        dataStore.updateData { prefs ->
-            if (prefs.recentSharePackagesCount == 0) prefs else prefs.toBuilder().clearRecentSharePackages().build()
-        }
-    }
-
-    suspend fun resetToDefaultTemplate() {
-        dataStore.updateData { prefs ->
-            prefs
-                .toBuilder()
-                .clearTemplates()
-                .clearTemplateLastUsedEpochMillis()
-                .setActiveTemplateId(DEFAULT_TEMPLATE_ID)
-                .build()
         }
     }
 

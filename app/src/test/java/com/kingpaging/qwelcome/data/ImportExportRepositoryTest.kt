@@ -153,7 +153,6 @@ class ImportExportRepositoryTest {
             }
             coVerify(exactly = 0) { settingsStore.saveTemplates(any()) }
             coVerify(exactly = 0) { settingsStore.saveTechProfile(any()) }
-            coVerify(exactly = 0) { settingsStore.restoreActiveTemplate(any()) }
             coVerify(exactly = 0) { settingsStore.setActiveTemplate(any()) }
         }
 

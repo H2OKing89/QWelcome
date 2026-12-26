@@ -104,15 +104,6 @@ data class Template(
     }
 
     /**
-     * Create a copy with updated modification timestamp.
-     */
-    fun withUpdatedContent(newContent: String): Template =
-        copy(
-            content = newContent,
-            modifiedAt = currentIsoTimestamp(),
-        )
-
-    /**
      * Create a copy with updated name, slug, and modification timestamp.
      * Always regenerates the slug to keep it consistent with the name.
      */

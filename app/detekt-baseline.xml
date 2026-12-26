@@ -6,13 +6,12 @@
     <ID>ConstructorParameterNaming:UpdateChecker.kt:GitHubRelease$val html_url: String</ID>
     <ID>ConstructorParameterNaming:UpdateChecker.kt:GitHubRelease$val tag_name: String</ID>
     <ID>LongMethod:ContentEditorDialog.kt:@Composable internal fun ContentEditorField</ID>
-    <ID>LongMethod:ContentEditorDialog.kt:@OptIn(ExperimentalLayoutApi::class) @Composable internal fun ContentEditorDialog</ID>
+    <ID>LongMethod:ContentEditorDialog.kt:@Composable internal fun ContentEditorDialog</ID>
     <ID>LongMethod:ExportService.kt:ExportService$suspend fun exportTemplatePack: ExportResult</ID>
     <ID>LongMethod:ImportViewModel.kt:ImportViewModel$fun onImportConfirmed</ID>
     <ID>LongMethod:MainActivity.kt:MainActivity$override fun onCreate</ID>
     <ID>LongMethod:QrCodeBottomSheet.kt:@Composable fun QrCodeBottomSheet</ID>
     <ID>LongMethod:TemplateCard.kt:@Suppress("FunctionNaming", "LongParameterList") @Composable private fun TemplateCardHeader</ID>
-    <ID>LongMethod:TemplateVariablesSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun TemplateVariablesSheet</ID>
     <ID>MagicNumber:CustomerIntakeViewModel.kt:CustomerIntakeViewModel.Companion$10</ID>
     <ID>MagicNumber:CustomerIntakeViewModel.kt:CustomerIntakeViewModel.Companion$11</ID>
     <ID>MagicNumber:CyberpunkBackdrop.kt:0xFF05030A</ID>

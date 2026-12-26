@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 private const val HOME_ID = "0b6f7c52-8d1e-4c3a-9f27-5a1d3e8b4c60"
 private const val SHOP_ID = "c94e2a17-3b5d-4f80-8e6c-7d2f1a0b9e35"
@@ -50,6 +51,26 @@ class StoredSettingsTest {
             )
         }
 
+    /** Up to 2.9.0 the app kept a list of the apps used for sharing. Its number is reserved now. */
+    @Test
+    fun `a file with the old list of share apps opens and can be saved again`() =
+        runTest {
+            val stored = storedSettings("2.8.0")
+            assertTrue("com.example.messages" in stored.decodeToString())
+
+            val changed =
+                UserPreferencesSerializer
+                    .readFrom(stored.inputStream())
+                    .toBuilder()
+                    .setActiveTemplateId(HOME_ID)
+                    .build()
+            val saved = ByteArrayOutputStream().also { UserPreferencesSerializer.writeTo(changed, it) }.toByteArray()
+            val reopened = UserPreferencesSerializer.readFrom(saved.inputStream())
+
+            assertEquals(changed, reopened)
+            assertValuesKnownTo273(reopened.toBuilder().setActiveTemplateId(SHOP_ID).build())
+        }
+
     private fun assertValuesKnownTo273(settings: UserPreferences) {
         assertEquals(SHOP_ID, settings.activeTemplateId)
         assertEquals(
@@ -83,7 +104,6 @@ class StoredSettingsTest {
             ),
             settings.templatesList.map { Template.fromProto(it) },
         )
-        assertEquals(listOf("com.example.messages", "com.example.mail"), settings.recentSharePackagesList)
     }
 }
 

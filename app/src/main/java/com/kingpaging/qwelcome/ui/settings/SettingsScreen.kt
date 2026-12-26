@@ -165,8 +165,6 @@ fun SettingsScreen(
                                 onNameChange = { draft.name = it },
                                 onTitleChange = { draft.title = it },
                                 onDepartmentChange = { draft.department = it },
-                                onSaveProfile = { onSaveProfile(draft.toProfile()) },
-                                showSaveAction = false,
                             )
                         SettingsSection.PRIVACY ->
                             SettingsPrivacySection(
@@ -182,7 +180,6 @@ fun SettingsScreen(
                             )
                         SettingsSection.BACKUP ->
                             SettingsDataManagementSection(
-                                hasUnsavedChanges = hasUnsavedChanges,
                                 onOpenExport = onOpenExport,
                                 onOpenImport = onOpenImport,
                             )

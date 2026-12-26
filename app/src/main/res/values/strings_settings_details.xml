@@ -11,5 +11,4 @@
     <string name="settings_backup_export_summary">Choose templates and profile details to save or share.</string>
     <string name="settings_backup_import_title">Import a file</string>
     <string name="settings_backup_import_summary">Open a backup or template file. Review it before restoring.</string>
-    <string name="settings_backup_save_profile_first">Save your profile changes before exporting a backup.</string>
 </resources>

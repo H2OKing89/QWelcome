@@ -2,7 +2,6 @@ package com.kingpaging.qwelcome.ui.templates
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,7 +68,6 @@ internal fun compactTemplatePreview(content: String): String =
         .replace(PreviewWhitespace, " ")
         .trim()
 
-@OptIn(ExperimentalFoundationApi::class)
 @Suppress("FunctionNaming", "LongMethod")
 @Composable
 internal fun TemplateCard(
@@ -410,12 +408,7 @@ private fun TemplateTagMetadata(tags: List<String>) {
     Text(
         text = summary,
         style = MaterialTheme.typography.labelSmall,
-        color =
-            if (tags.isEmpty()) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =

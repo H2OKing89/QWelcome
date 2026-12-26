@@ -19,7 +19,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * Application class for Hello by QKing, called Q Welcome up to version 2.7.3.
@@ -87,11 +86,6 @@ class QWelcomeApplication : Application() {
         applicationScope.launch {
             startupCoordinator.state.collectLatest { state ->
                 if (state == AppStartupState.Ready) {
-                    try {
-                        appContainer.settingsStore.forgetRecentShareApps()
-                    } catch (exception: IOException) {
-                        Log.w(TAG, "Failed to clear the old list of share apps", exception)
-                    }
                     appContainer.settingsStore.privacySettingsFlow.collect { settings ->
                         crashlytics.isCrashlyticsCollectionEnabled =
                             !BuildConfig.DEBUG &&

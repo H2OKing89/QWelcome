@@ -110,6 +110,11 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        // Renovate reports new versions.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+        error += "UnusedResources"
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Screen tests in sharedTest also run on the computer and need the texts of the app.
