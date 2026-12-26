@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,7 +75,7 @@ internal fun TemplateLibraryControls(
             OutlinedButton(
                 onClick = onOpenTags,
                 enabled = hasTags,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 modifier =
                     Modifier
@@ -134,12 +133,12 @@ internal fun TemplateSearchField(
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         decorationBox = { innerTextField ->
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = MaterialTheme.shapes.small,
                 color = colors.surfaceContainer,
                 border =
                     BorderStroke(
                         width = if (isFocused) 1.5.dp else 1.dp,
-                        color = if (isFocused) colors.primary else colors.outlineVariant,
+                        color = if (isFocused) colors.primary else colors.outline,
                     ),
             ) {
                 Row(

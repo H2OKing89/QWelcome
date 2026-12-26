@@ -150,7 +150,7 @@ internal fun TemplatePreviewSheet(
                         .ifEmpty { listOf(stringResource(R.string.text_no_tags)) }
                         .joinToString(" • "),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp),

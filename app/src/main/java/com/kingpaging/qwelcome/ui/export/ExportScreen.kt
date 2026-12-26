@@ -3,7 +3,7 @@ package com.kingpaging.qwelcome.ui.export
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +56,8 @@ fun ExportScreen(
                 ExportOptionCard(
                     title = stringResource(R.string.export_type_full_backup),
                     description = stringResource(R.string.text_export_full_backup_description),
-                    icon = Icons.Default.Backup,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
+                    icon = Icons.Default.SettingsBackupRestore,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     isLoading = uiState.isExporting && uiState.currentlyExportingType == ExportType.FULL_BACKUP,
                     onClick = actions.onFullBackupRequested,
                 )

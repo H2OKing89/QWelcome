@@ -20,7 +20,28 @@ Use a 4dp base grid. The common values have distinct roles:
 The use of both 12dp and 16dp is intentional: 12dp groups content inside a
 compact component, while 16dp establishes screen and section structure.
 
+## Colours And Corners
+
+One colour, one meaning:
+
+| Colour | Meaning |
+| --- | --- |
+| `primary` (lavender) | It can be tapped, or it is the one in use |
+| `error` | Delete, discard, or something is wrong |
+| `LocalCyberColors.success` | Done |
+| `onSurfaceVariant` (grey) | Help texts, symbols that only decorate, menu dots |
+| `secondary` and `tertiary` containers | Labels such as "New" and calm notes, never a control |
+
+Never make a text paler with `alpha`: it must stay readable in the sun. Only what is switched off may be pale,
+but not the line that says why it is off.
+
+Take corners from `MaterialTheme.shapes`, never from a number: `small` (12dp) for buttons, fields and menus,
+`medium` (16dp) for cards, `extraLarge` (28dp) for sheets and dialogs.
+
 ## Icons
+
+No cloud: nothing in this app leaves the phone by itself. No two entries of one menu share a symbol.
+
 
 Use these glyph sizes consistently:
 

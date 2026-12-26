@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +48,7 @@ internal fun SettingsOverview(
     SettingsActionRow(
         title = stringResource(R.string.settings_backup_title),
         description = stringResource(R.string.settings_backup_summary),
-        icon = Icons.Filled.Backup,
+        icon = Icons.Filled.SettingsBackupRestore,
         onClick = { onOpenSection(SettingsSection.BACKUP) },
     )
     SettingsOverviewHeading(R.string.settings_app_heading)
@@ -79,7 +78,7 @@ private fun SettingsProfileSummary(
         modifier = Modifier.fillMaxWidth(),
         color = colors.primaryContainer,
         contentColor = colors.onPrimaryContainer,
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.medium,
     ) {
         Row(
             modifier = Modifier.padding(20.dp),

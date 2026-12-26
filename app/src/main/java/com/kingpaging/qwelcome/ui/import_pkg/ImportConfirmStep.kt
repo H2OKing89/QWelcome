@@ -144,7 +144,7 @@ private fun ImportConfirmationActions(
     onCancel: () -> Unit,
 ) {
     if (isLoading) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+        CircularProgressIndicator()
         Text(
             stringResource(R.string.status_importing),
             style = MaterialTheme.typography.bodyMedium,

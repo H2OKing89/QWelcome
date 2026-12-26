@@ -2,6 +2,7 @@
 
 package com.kingpaging.qwelcome.ui.templates
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,7 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.ui.components.topBarButtonColors
 
 @Composable
 internal fun TemplateEditorTopBar(
@@ -55,7 +58,8 @@ internal fun TemplateEditorTopBar(
             FilledTonalButton(
                 onClick = onSave,
                 enabled = canSave,
-                modifier = Modifier.semantics { contentDescription = saveLabel },
+                colors = topBarButtonColors(),
+                modifier = Modifier.padding(end = 12.dp).semantics { contentDescription = saveLabel },
             ) {
                 Text(saveLabel)
             }

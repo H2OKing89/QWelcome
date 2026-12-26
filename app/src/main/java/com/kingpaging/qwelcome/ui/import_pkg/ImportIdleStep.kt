@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FileCopy
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,10 +55,10 @@ internal fun ImportIdleStep(
 @Composable
 private fun ImportIdleIntro() {
     Icon(
-        imageVector = Icons.Default.UploadFile,
+        imageVector = Icons.Default.FileOpen,
         contentDescription = stringResource(R.string.content_desc_import_data),
         modifier = Modifier.size(48.dp),
-        tint = MaterialTheme.colorScheme.secondary,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
         stringResource(R.string.title_import_intro),
@@ -89,7 +89,7 @@ private fun ImportSourceActions(
 
 @Composable
 private fun ImportDecodingIndicator() {
-    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+    CircularProgressIndicator()
     Text(
         stringResource(R.string.status_decoding),
         style = MaterialTheme.typography.bodyMedium,
@@ -108,7 +108,7 @@ private fun ImportSourceButtons(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
-            Icons.Default.UploadFile,
+            Icons.Default.FileOpen,
             contentDescription = stringResource(R.string.content_desc_select_file_to_import),
             modifier = Modifier.size(20.dp),
         )
@@ -122,7 +122,7 @@ private fun ImportSourceButtons(
         style = NeonButtonStyle.SECONDARY,
     ) {
         Icon(
-            Icons.Default.FileCopy,
+            Icons.Default.ContentPaste,
             contentDescription = stringResource(R.string.content_desc_paste_from_clipboard),
             modifier = Modifier.size(20.dp),
         )

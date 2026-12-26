@@ -3,15 +3,16 @@
 package com.kingpaging.qwelcome.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,7 @@ fun InteractivePlaceholderChip(
     Surface(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = 48.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = chipColor.copy(alpha = containerAlpha),
         border =
             BorderStroke(
@@ -49,11 +50,13 @@ fun InteractivePlaceholderChip(
                 color = chipColor.copy(alpha = borderAlpha),
             ),
     ) {
-        Text(
-            text = PLACEHOLDER_LABELS[placeholder]?.let { stringResource(it) } ?: placeholder,
-            style = MaterialTheme.typography.labelMedium,
-            color = chipColor.copy(alpha = textAlpha),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = PLACEHOLDER_LABELS[placeholder]?.let { stringResource(it) } ?: placeholder,
+                style = MaterialTheme.typography.labelMedium,
+                color = chipColor.copy(alpha = textAlpha),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            )
+        }
     }
 }

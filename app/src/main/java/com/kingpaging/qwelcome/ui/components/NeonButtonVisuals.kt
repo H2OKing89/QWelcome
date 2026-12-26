@@ -42,8 +42,6 @@ private fun onAccentColor(
 ): Color =
     when (accentColor) {
         colorScheme.primary -> colorScheme.onPrimary
-        colorScheme.secondary -> colorScheme.onSecondary
-        colorScheme.tertiary -> colorScheme.onTertiary
         colorScheme.error -> colorScheme.onError
         else -> if (accentColor.luminance() > LIGHT_ACCENT_LUMINANCE_THRESHOLD) Color.Black else Color.White
     }

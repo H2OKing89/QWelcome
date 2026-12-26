@@ -62,6 +62,7 @@ import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonWarningBanner
+import com.kingpaging.qwelcome.ui.components.topBarButtonColors
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import com.kingpaging.qwelcome.viewmodel.templates.filterAndOrderTemplates
 
@@ -176,7 +177,6 @@ fun TemplateListScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),
-                                tint = MaterialTheme.colorScheme.primary,
                             )
                         }
                     },
@@ -346,7 +346,6 @@ fun TemplateListScreen(
                                             onUpdateSearchQuery("")
                                             onClearTagFilter()
                                         },
-                                        glowColor = MaterialTheme.colorScheme.secondary,
                                         style = NeonButtonStyle.TERTIARY,
                                     ) {
                                         Text(stringResource(R.string.action_clear_filters))
@@ -407,10 +406,8 @@ private fun AddTemplateMenu(
         },
     )
 
-    Box {
-        FilledTonalButton(onClick = {
-            expanded = true
-        }) {
+    Box(Modifier.padding(end = 12.dp)) {
+        FilledTonalButton(onClick = { expanded = true }, colors = topBarButtonColors()) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(R.string.content_desc_add_template),
@@ -462,7 +459,7 @@ private fun DeleteConfirmationDialog(
         confirmButton = {
             NeonButton(
                 onClick = onConfirm,
-                glowColor = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error,
                 style = NeonButtonStyle.PRIMARY,
             ) {
                 Text(stringResource(R.string.action_delete))
@@ -471,7 +468,6 @@ private fun DeleteConfirmationDialog(
         dismissButton = {
             NeonButton(
                 onClick = onDismiss,
-                glowColor = MaterialTheme.colorScheme.secondary,
                 style = NeonButtonStyle.TERTIARY,
             ) {
                 Text(stringResource(R.string.action_cancel))

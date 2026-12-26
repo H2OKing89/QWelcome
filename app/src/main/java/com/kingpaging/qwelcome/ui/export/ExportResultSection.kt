@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
+import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 
 @Composable
@@ -90,7 +91,7 @@ private fun ExportResultHeader(
     Text(
         stringResource(R.string.status_export_ready, typeName, templateCountText),
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.secondary,
+        color = LocalCyberColors.current.success,
     )
 }
 
