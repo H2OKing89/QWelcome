@@ -17,4 +17,4 @@ Renew each token before its date, replace the value of the variable in GitLab un
 | Variable | Needed for | Expires |
 | ---------- | ------- | ------- |
 | `RENOVATE_TOKEN` | The weekly merge requests with library updates | 2027-12-21 |
-| `GITHUB_RELEASE_TOKEN` | Publishing a release. Without it the jobs `release` and `publish` stop at their first check | Not noted yet. GitHub shows it under **Settings → Developer settings → Personal access tokens → Fine-grained tokens** |
+| `GITHUB_RELEASE_TOKEN` | Publishing a release. Without it the jobs `release` and `publish` stop at their first check | About 2027-12-26. GitHub shows the exact day under **Settings → Developer settings → Personal access tokens → Fine-grained tokens** |
