@@ -259,7 +259,7 @@ class SettingsScreenUpdateDialogTest {
             intended(
                 allOf(
                     hasAction(Intent.ACTION_VIEW),
-                    hasData("https://github.com/H2OKing89/QWelcome/releases/latest"),
+                    hasData("https://github.com/H2OKing89/Hello_by_QKing/releases/latest"),
                 ),
             )
         } finally {

@@ -137,4 +137,4 @@ private fun showToast(
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private const val LATEST_RELEASE_URI = "https://github.com/H2OKing89/QWelcome/releases/latest"
+private const val LATEST_RELEASE_URI = "https://github.com/H2OKing89/Hello_by_QKing/releases/latest"

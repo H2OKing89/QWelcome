@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-readonly GITHUB_REPOSITORY="H2OKing89/QWelcome"
+readonly GITHUB_REPOSITORY="H2OKing89/Hello_by_QKing"
 # Another address is only for trying the script on a computer. GitLab always talks to GitHub itself.
 [ -z "${CI:-}" ] || unset GITHUB_API
 readonly GITHUB_API="${GITHUB_API:-https://api.github.com}/repos/$GITHUB_REPOSITORY"

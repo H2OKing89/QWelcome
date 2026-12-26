@@ -301,7 +301,7 @@ Google Play Protect asks to scan the app: tap **Scan app**, wait for "This app l
 
 ### Phase 8 — Verify
 
-- [ ] GitHub Release page exists at `https://github.com/H2OKing89/QWelcome/releases/tag/vX.Y.Z`
+- [ ] GitHub Release page exists at `https://github.com/H2OKing89/Hello_by_QKing/releases/tag/vX.Y.Z`
 - [ ] APK is attached and downloadable
 - [ ] Release body contains correct changelog
 - [ ] The GitLab jobs `release` and `publish` completed successfully
@@ -319,7 +319,7 @@ Set these in GitLab under **Settings → CI/CD → Variables**, each with the en
 | `KEYSTORE_PASSWORD` | Password of the keystore |
 | `KEY_PASSWORD` | Password of the key `qwelcome` in it |
 | `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
-| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `QWelcome` only, with **Contents: Read and write**. Write its end date into [GitLab CI](GITLAB_CI.md#expires) |
+| `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `Hello_by_QKing` only, with **Contents: Read and write**. Write its end date into [GitLab CI](GITLAB_CI.md#expires) |
 
 Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
 
@@ -392,7 +392,7 @@ For an AI agent performing a release, here is the exact sequence of operations.
 
 If the bad version is already published, stop more phones from taking it first:
 
-1. On GitHub open the release, click the pencil (**Edit**), tick **Set as a pre-release** and click **Update release**. Phones then see the version before it as the latest one. To check, open <https://github.com/H2OKing89/QWelcome/releases/latest>: it has to show that version.
+1. On GitHub open the release, click the pencil (**Edit**), tick **Set as a pre-release** and click **Update release**. Phones then see the version before it as the latest one. To check, open <https://github.com/H2OKing89/Hello_by_QKing/releases/latest>: it has to show that version.
 2. A phone that has already downloaded the bad version keeps offering it. Do not tap **Install Update** there; wait for the correction.
 3. A phone that has it installed gets the correction as a normal update. Only if it cannot wait: export a **Full Backup** to a new file, uninstall the app, install the older APK from GitHub, import the file and set the switches under **Settings → Privacy & protection** again, because the backup does not contain them. Uninstalling is needed because Android does not install an older version over a newer one.
 4. Never delete the tag, the release or its APK. The correction gets a new version number.
@@ -441,6 +441,7 @@ Then make the correction:
 | Tag already exists | Re-running bump for same version | Delete the local tag (`git tag -d vX.Y.Z`) and let the script recreate it. |
 | Tag accidentally pushed to remote | The tag was pushed too early, or the `release` job failed because of the tagged commit | In this order: stop a running `publish` job of this tag, and do not start one. Then look on GitHub: if the version is already published, leave both tags alone, release the correction as a new version and stop here. Only if it is not published: if the commit was the cause, fix it on `master` first. Delete the tag in GitLab under **Code → Tags** (a protected tag cannot be deleted with `git push`). Delete it on GitHub too if it is there. Then `git tag -d vX.Y.Z`, retag on `master` and push. GitLab never moves or deletes a tag on GitHub by itself. |
 | The `release` job says CI/CD variables are missing | A variable is not set, or the tag is not protected | See [Release Secrets](#release-secrets). |
+| `publish` stops with `Moved Permanently` | The GitHub repository was renamed. Browsers and installed apps are sent on to the new name, this script is not | Write the new name into `GITHUB_REPOSITORY` in `scripts/release.sh` and `GITHUB_API_URL` in `UpdateChecker.kt`. Never create another repository with an old name such as `QWelcome`: GitHub then stops sending on, and installed apps find no more updates. |
 | Tag points to wrong commit after amend | Amended the release commit after tagging | Delete tag (`git tag -d vX.Y.Z`), amend, re-tag (`git tag -a vX.Y.Z -m "Release vX.Y.Z"`). |
 | Tag points to wrong commit after squash/rebase merge | Tag was created on the release branch; squash/rebase creates new commits on `master` | Always retag on `master` after merge: `git tag -d vX.Y.Z && git tag -a vX.Y.Z -m "Release vX.Y.Z"` then push. |
 | Tag pushed prematurely with `--follow-tags` | `git push --follow-tags` pushes annotated tags reachable from pushed commits | Always use `git push -u origin HEAD` (no `--follow-tags`) when pushing the branch. Recovery: see "Tag accidentally pushed to remote". |

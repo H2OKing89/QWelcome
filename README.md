@@ -1,6 +1,6 @@
 # Hello by QKing
 
-Called Q Welcome up to version 2.7.3. The Android package ID (`com.kingpaging.qwelcome`), the signing key and the GitHub repository name stay the same, so installed copies keep updating.
+Called Q Welcome up to version 2.7.3. The Android package ID (`com.kingpaging.qwelcome`) and the signing key stay the same, so installed copies keep updating. The GitHub repository was called `QWelcome` until December 2026.
 
 A modern Android app for fiber internet technicians to quickly send professional WiFi welcome messages to new customers.
 
@@ -29,7 +29,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 
 ### Option A: Download APK
 
-1. Go to [Releases](https://github.com/H2OKing89/QWelcome/releases)
+1. Go to [Releases](https://github.com/H2OKing89/Hello_by_QKing/releases)
 2. Download the APK from the latest release
 3. Open the file. If Android asks, allow your browser or file app to install unknown apps, then go back
 4. Tap **Install**
@@ -90,7 +90,7 @@ app/src/main/java/com/kingpaging/qwelcome/
 
 ## Source and automation
 
-[GitLab](https://gitlab.qking.dev/H2OKing/hello-by-qking) is the primary development repository. The protected default branch is mirrored to [GitHub](https://github.com/H2OKing89/QWelcome); use GitLab for new changes. Existing GitHub releases and the app's GitHub-based updater remain in place. See [GitLab CI and mirror operations](docs/GITLAB_CI.md) for coverage and limitations.
+[GitLab](https://gitlab.qking.dev/H2OKing/hello-by-qking) is the primary development repository. The protected default branch is mirrored to [GitHub](https://github.com/H2OKing89/Hello_by_QKing); use GitLab for new changes. Existing GitHub releases and the app's GitHub-based updater remain in place. See [GitLab CI and mirror operations](docs/GITLAB_CI.md) for coverage and limitations.
 
 ## Development
 
