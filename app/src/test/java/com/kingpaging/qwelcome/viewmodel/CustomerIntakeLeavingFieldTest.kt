@@ -23,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -179,6 +180,24 @@ class CustomerIntakeLeavingFieldTest {
                 assertEquals(onlyLeft, vm.uiState.value.customerNameError != null)
                 assertEquals(if (onlyLeft) "(502) 555-0123" else "5025550124", vm.uiState.value.customerPhone)
             }
+        }
+
+    @Test
+    fun `errors of the empty form do not reach the one that Undo brings back`() =
+        runTest {
+            val template = CompletableDeferred<Template>()
+            every { mockStore.activeTemplateFlow } returns flow { emit(template.await()) }
+            vm.onCustomerNameChanged("Jordan Example")
+            val undo = checkNotNull(vm.clearFormWithUndo())
+
+            vm.onSmsClicked(FakeNavigator())
+            runCurrent()
+            assertTrue(vm.undoClearForm(undo))
+            template.complete(Template(id = "test", name = "Test", content = "Hi {{ customer_name }}, {{ ssid }}"))
+            advanceUntilIdle()
+
+            assertEquals("Jordan Example", vm.uiState.value.customerName)
+            assertNull(vm.uiState.value.customerNameError)
         }
 
     private fun newViewModel() =

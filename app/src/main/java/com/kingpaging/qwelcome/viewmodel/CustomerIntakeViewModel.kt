@@ -226,6 +226,7 @@ class CustomerIntakeViewModel(
         val state = clearedFormState
         if (clearedFormToken != token || state == null) return false
         dropClearedForm()
+        formRevision++
         // A password hidden since then stays hidden.
         val isPasswordVisible = state.isPasswordVisible && _uiState.value.isPasswordVisible
         _uiState.value = state.copy(showQrSheet = false, isPasswordVisible = isPasswordVisible)
