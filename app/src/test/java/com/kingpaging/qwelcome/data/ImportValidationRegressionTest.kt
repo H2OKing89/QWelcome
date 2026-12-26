@@ -15,7 +15,12 @@ import org.junit.Test
 import kotlin.coroutines.ContinuationInterceptor
 
 class ImportValidationRegressionTest {
-    private val store = mockk<SettingsStore>(relaxed = true)
+    private val store =
+        mockk<SettingsStore>(relaxed = true) {
+            coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+            coEvery { getRestorableSettings() } returns
+                RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
+        }
     private val json = Json { encodeDefaults = true }
 
     private fun template(id: String = "template-1"): Template =
@@ -46,6 +51,7 @@ class ImportValidationRegressionTest {
                     templates = emptyList(),
                     techProfile = profile,
                     activeTemplateId = DEFAULT_TEMPLATE_ID,
+                    isAsReviewed = any(),
                 )
             }
         }
@@ -71,7 +77,7 @@ class ImportValidationRegressionTest {
             }
 
             coVerify(exactly = 0) { store.saveTemplates(any()) }
-            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any()) }
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test
@@ -84,7 +90,7 @@ class ImportValidationRegressionTest {
                 assertTrue(repository.validateImport(json.encodeToString(backup)) is ImportValidationResult.Invalid)
                 assertTrue(repository.applyFullBackup(backup) is ImportApplyResult.Error)
             }
-            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any()) }
+            coVerify(exactly = 0) { store.restoreFullBackup(any(), any(), any(), any()) }
         }
 
     @Test

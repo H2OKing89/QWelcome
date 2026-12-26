@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.data
 
+import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.fakeSettingsContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -37,6 +38,50 @@ class SettingsStoreSelectionTest {
     fun defaultPreferences_haveEmptyUsageHistory() =
         runBlocking {
             assertTrue(store.templateLastUsedFlow.first().isEmpty())
+        }
+
+    @Test
+    fun aRestoreWritesNothing_whenAnythingOnTheReviewPageHasChanged() =
+        runBlocking {
+            val repository = ImportExportRepository(store, FakeResourceProvider())
+            val incoming = firstTemplate.copy(content = secondTemplate.content + " from the backup")
+            // The file selects a template that it does not bring along.
+            val backup = FullBackup.create(TechProfile(name = "Pat Sample"), listOf(incoming), secondTemplate.id)
+            val changes =
+                listOf<suspend () -> Unit>(
+                    { store.saveTemplate(firstTemplate.copy(name = "Edited meanwhile")) },
+                    { store.saveTemplate(secondTemplate.copy(name = "Renamed meanwhile")) },
+                    { store.saveTechProfile(TechProfile(name = "Edited meanwhile")) },
+                )
+            changes.forEach { change ->
+                val review = repository.reviewBackup(backup)
+                change()
+                val before = store.getRestorableSettings()
+
+                val result = repository.applyFullBackup(backup, importTechProfile = true, review = review)
+
+                assertEquals(ImportApplyResult.ChangedMeanwhile, result)
+                assertEquals(before, store.getRestorableSettings())
+            }
+
+            val review = repository.reviewBackup(backup)
+            val result = repository.applyFullBackup(backup, importTechProfile = true, review = review)
+            assertEquals(ImportApplyResult.Success(1, techProfileImported = true), result)
+            assertTrue(incoming in store.getUserTemplates())
+            assertEquals("Pat Sample", store.getTechProfile().name)
+            assertEquals(review.nameInUseAfterwards, store.getActiveTemplate().name)
+        }
+
+    @Test
+    fun forgetRecentShareApps_clearsOnlyTheOldList() =
+        runBlocking {
+            context.protoDataStore.updateData { it.toBuilder().addRecentSharePackages("com.example.mail").build() }
+
+            store.forgetRecentShareApps()
+
+            val settings = context.protoDataStore.data.first()
+            assertEquals(0, settings.recentSharePackagesCount)
+            assertEquals(2, settings.templatesCount)
         }
 
     @Test

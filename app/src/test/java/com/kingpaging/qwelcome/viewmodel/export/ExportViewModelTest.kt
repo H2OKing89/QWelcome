@@ -5,14 +5,12 @@ import android.net.Uri
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.ExportResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
-import com.kingpaging.qwelcome.data.SettingsStore
-import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.data.SharedFiles
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,21 +31,13 @@ class ExportViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val mockRepo = mockk<ImportExportRepository>(relaxed = true)
-    private val mockStore = mockk<SettingsStore>(relaxed = true)
+    private val mockFiles = mockk<SharedFiles>()
     private val mockContentResolver = mockk<ContentResolver>(relaxed = true)
     private lateinit var vm: ExportViewModel
 
-    private val testTemplates =
-        listOf(
-            Template(id = "t1", name = "Template 1", content = "Content 1"),
-            Template(id = "t2", name = "Template 2", content = "Content 2"),
-        )
-
     @Before
     fun setup() {
-        coEvery { mockStore.getUserTemplates() } returns testTemplates
-        every { mockStore.recentSharePackagesFlow } returns flowOf(emptyList())
-        vm = ExportViewModel(mockRepo, mockStore, contentResolver = mockContentResolver)
+        vm = ExportViewModel(mockRepo, mockFiles, mockContentResolver)
     }
 
     @Test
@@ -69,8 +59,8 @@ class ExportViewModelTest {
             val restoredViewModel =
                 ExportViewModel(
                     mockRepo,
-                    mockStore,
-                    contentResolver = mockContentResolver,
+                    mockFiles,
+                    mockContentResolver,
                 )
             advanceUntilIdle()
 
@@ -111,89 +101,41 @@ class ExportViewModelTest {
         }
 
     @Test
-    fun `onCopiedToClipboard emits CopiedToClipboard event`() =
-        runTest {
-            coEvery { mockRepo.exportFullBackup() } returns
-                ExportResult.Success(json = "{}", templateCount = 1)
-
-            vm.events.test {
-                vm.exportFullBackup()
-                advanceUntilIdle()
-                // Consume the ExportSuccess from the export operation
-                val successEvent = awaitItem()
-                assertTrue(successEvent is ExportEvent.ExportSuccess)
-
-                vm.onCopiedToClipboard()
-                advanceUntilIdle()
-
-                val event = awaitItem()
-                assertTrue(event is ExportEvent.CopiedToClipboard)
-                assertEquals(ExportType.FULL_BACKUP, (event as ExportEvent.CopiedToClipboard).type)
-            }
-        }
-
-    @Test
-    fun `onShareRequested emits ShareReady event`() =
+    fun `sharing hands over a file with the name of the app`() =
         runTest {
             coEvery { mockRepo.exportFullBackup() } returns
                 ExportResult.Success(json = "{\"data\":true}", templateCount = 1)
+            val uri = mockk<Uri>()
+            coEvery { mockFiles.write(any(), "{\"data\":true}") } returns uri
 
             vm.events.test {
                 vm.exportFullBackup()
                 advanceUntilIdle()
-                // Consume the ExportSuccess from the export operation
-                val successEvent = awaitItem()
-                assertTrue(successEvent is ExportEvent.ExportSuccess)
+                assertTrue(awaitItem() is ExportEvent.ExportSuccess)
 
                 vm.onShareRequested()
                 advanceUntilIdle()
 
-                val event = awaitItem()
-                assertTrue(event is ExportEvent.ShareReady)
-                assertEquals("{\"data\":true}", (event as ExportEvent.ShareReady).json)
+                val event = awaitItem() as ExportEvent.ShareReady
+                assertEquals(uri, event.uri)
+                assertTrue(event.fileName, event.fileName.startsWith("Hello-by-QKing-backup_"))
             }
         }
 
     @Test
-    fun `onShareToPackageRequested emits ShareToAppReady event`() =
+    fun `a full phone storage is reported and nothing is shared`() =
         runTest {
-            coEvery { mockRepo.exportFullBackup() } returns
-                ExportResult.Success(json = "{\"data\":true}", templateCount = 1)
+            coEvery { mockRepo.exportFullBackup() } returns ExportResult.Success(json = "{}", templateCount = 1)
+            coEvery { mockFiles.write(any(), any()) } throws IOException("disk full")
 
             vm.events.test {
                 vm.exportFullBackup()
                 advanceUntilIdle()
-                val successEvent = awaitItem()
-                assertTrue(successEvent is ExportEvent.ExportSuccess)
-
-                vm.onShareToPackageRequested("com.example.app")
+                awaitItem()
+                vm.onShareRequested()
                 advanceUntilIdle()
 
-                val event = awaitItem()
-                assertTrue(event is ExportEvent.ShareToAppReady)
-                assertEquals("com.example.app", (event as ExportEvent.ShareToAppReady).packageName)
-            }
-        }
-
-    @Test
-    fun `onShareToPackageRequested still emits when persisting recents fails`() =
-        runTest {
-            coEvery { mockRepo.exportFullBackup() } returns
-                ExportResult.Success(json = "{\"data\":true}", templateCount = 1)
-            coEvery { mockStore.recordRecentSharePackage("com.example.app") } throws IOException("disk error")
-
-            vm.events.test {
-                vm.exportFullBackup()
-                advanceUntilIdle()
-                val successEvent = awaitItem()
-                assertTrue(successEvent is ExportEvent.ExportSuccess)
-
-                vm.onShareToPackageRequested("com.example.app")
-                advanceUntilIdle()
-
-                val event = awaitItem()
-                assertTrue(event is ExportEvent.ShareToAppReady)
-                assertEquals("com.example.app", (event as ExportEvent.ShareToAppReady).packageName)
+                assertEquals(ExportEvent.ExportError(), awaitItem())
             }
         }
 
@@ -215,7 +157,7 @@ class ExportViewModelTest {
 
                 val event = awaitItem()
                 assertTrue(event is ExportEvent.RequestFileSave)
-                assertTrue((event as ExportEvent.RequestFileSave).suggestedName.contains("hello_backup"))
+                assertTrue((event as ExportEvent.RequestFileSave).suggestedName.startsWith("Hello-by-QKing-backup_"))
             }
         }
 

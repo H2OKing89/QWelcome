@@ -49,7 +49,7 @@ flowchart TD
 - `ImportViewModel` and `ExportViewModel` intentionally start fresh when their routes are reopened or recreated after process loss, so staged import data, export results, selections, and pending file actions do not outlive their destination.
 - Import and Export picker effects replay only until their route handles them. The route clears each replayed effect in `finally`, preventing lifecycle STOP/START transitions from launching the same external picker twice.
 
-Use `applicationContext` for process-scoped dependencies and callback work that can outlive its callback. `MainActivity` retains its Activity context for UI operations. `ShareTargetChosenReceiver` passes `context.applicationContext` to `SettingsStore` before its asynchronous work continues.
+Use `applicationContext` for process-scoped dependencies and callback work that can outlive its callback. `MainActivity` retains its Activity context for UI operations.
 
 ## UI, State, and Events
 

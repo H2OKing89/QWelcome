@@ -22,15 +22,11 @@
             <data android:scheme="content" />
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
-        <intent>
-            <action android:name="android.intent.action.SEND" />
-            <data android:mimeType="text/plain" />
-        </intent>
     </queries>
 
     <application
         android:name=".QWelcomeApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -83,10 +79,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
-        <receiver
-            android:name=".navigation.ShareTargetChosenReceiver"
-            android:exported="false" />
     </application>
 
 </manifest>

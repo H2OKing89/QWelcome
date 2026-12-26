@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private const val TAG = "SettingsStore"
-private const val MAX_RECENT_SHARE_TARGETS = 3
 
 /**
  * ID for the built-in default template.
@@ -154,6 +153,12 @@ class SettingsStore(
 
     suspend fun getTechProfile(): TechProfile = techProfileFlow.first()
 
+    suspend fun getRestorableSettings(): RestorableSettings =
+        dataStore.data
+            .catchIoException("Error reading what a backup would change.")
+            .first()
+            .toRestorableSettings()
+
     // ========== Templates ==========
 
     val userTemplatesFlow: Flow<List<Template>> =
@@ -190,11 +195,6 @@ class SettingsStore(
                         ?: builtInDefaultTemplate
                 }
             }
-
-    val recentSharePackagesFlow: Flow<List<String>> =
-        dataStore.data
-            .catchIoException("Error reading recent share packages.")
-            .map { prefs -> prefs.recentSharePackagesList }
 
     suspend fun getUserTemplates(): List<Template> = userTemplatesFlow.first()
 
@@ -360,15 +360,23 @@ class SettingsStore(
     /**
      * Applies all selected full-backup values in one DataStore transaction.
      * A null profile or active template ID leaves the corresponding stored value unchanged.
+     *
+     * @param isAsReviewed gets what is stored at this moment. When it says that this is no longer what the
+     * review page was about, nothing is written and the result is false.
      */
     suspend fun restoreFullBackup(
         templates: List<Template>,
         techProfile: TechProfile?,
         activeTemplateId: String?,
-    ) {
+        isAsReviewed: (RestorableSettings) -> Boolean = { true },
+    ): Boolean {
         TemplateStructureValidation.requireValidUserTemplates(templates)
         val validTemplates = templates
+        var isRestored = true
         dataStore.updateData { preferences ->
+            isRestored = isAsReviewed(preferences.toRestorableSettings())
+            if (!isRestored) return@updateData preferences
+
             val builder = preferences.toBuilder()
 
             if (validTemplates.isNotEmpty()) {
@@ -393,6 +401,7 @@ class SettingsStore(
 
             builder.build()
         }
+        return isRestored
     }
 
     suspend fun deleteTemplate(templateId: String) {
@@ -409,17 +418,10 @@ class SettingsStore(
         }
     }
 
-    suspend fun recordRecentSharePackage(packageName: String) {
-        if (packageName.isBlank()) return
+    /** Up to 2.9.0 the app kept a list of the apps used for sharing. Reserve field 6 in the version after 2.10.0. */
+    suspend fun forgetRecentShareApps() {
         dataStore.updateData { prefs ->
-            val deduped =
-                (listOf(packageName) + prefs.recentSharePackagesList.filterNot { it == packageName })
-                    .take(MAX_RECENT_SHARE_TARGETS)
-            prefs
-                .toBuilder()
-                .clearRecentSharePackages()
-                .addAllRecentSharePackages(deduped)
-                .build()
+            if (prefs.recentSharePackagesCount == 0) prefs else prefs.toBuilder().clearRecentSharePackages().build()
         }
     }
 
@@ -434,6 +436,13 @@ class SettingsStore(
         }
     }
 
+    private fun UserPreferences.toRestorableSettings() =
+        RestorableSettings(
+            templates = listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) },
+            inUseId = activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID },
+            profile = TechProfile.fromProto(techProfile),
+        )
+
     private fun UserPreferences.findTemplate(templateId: String): Template? =
         when (templateId) {
             DEFAULT_TEMPLATE_ID -> builtInDefaultTemplate
@@ -443,10 +452,13 @@ class SettingsStore(
     /** For Undo and backups. Broken details do not count here: sending checks them, and the message in use stays. */
     private fun UserPreferences.resolveValidTemplateId(templateId: String): String =
         findTemplate(templateId)
-            ?.takeIf { Template.hasRequiredPlaceholders(it.content) }
+            ?.takeIf { it.canBeRestoredAsInUse() }
             ?.id
             ?: DEFAULT_TEMPLATE_ID
 }
+
+/** The review page of an import uses it too, so it names the message that is really in use afterwards. */
+internal fun Template.canBeRestoredAsInUse(): Boolean = Template.hasRequiredPlaceholders(content)
 
 internal fun nextTemplateUseTimestamp(
     now: Long,

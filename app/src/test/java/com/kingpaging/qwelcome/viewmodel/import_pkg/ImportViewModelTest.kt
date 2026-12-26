@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.viewmodel.import_pkg
 
 import app.cash.turbine.test
+import com.kingpaging.qwelcome.data.BackupReview
 import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.FullBackup
 import com.kingpaging.qwelcome.data.ImportApplyResult
@@ -34,12 +35,13 @@ class ImportViewModelTest {
     private val validResult =
         ImportValidationResult.ValidFullBackup(
             backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
-            conflicts = emptyList(),
+            review = BackupReview(),
             warnings = emptyList(),
         )
 
     @Before
     fun setup() {
+        coEvery { mockRepo.reviewBackup(any()) } returns BackupReview()
         vm = ImportViewModel(mockRepo, FakeResourceProvider())
     }
 
@@ -90,7 +92,7 @@ class ImportViewModelTest {
             vm.onImportConfirmed()
             advanceUntilIdle()
 
-            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any()) }
+            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any(), any()) }
         }
 
     @Test
@@ -110,7 +112,7 @@ class ImportViewModelTest {
     fun `confirm import transitions to Complete and emits success event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 1, techProfileImported = false)
 
             vm.onJsonContentReceived("{}")
@@ -135,10 +137,10 @@ class ImportViewModelTest {
             coEvery { mockRepo.validateImport(any()) } returns
                 ImportValidationResult.ValidFullBackup(
                     backup = FullBackup(techProfile = ExportedTechProfile(name = "Sam Lee"), templates = emptyList()),
-                    conflicts = emptyList(),
+                    review = BackupReview(),
                     warnings = emptyList(),
                 )
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Success(templatesImported = 0, techProfileImported = true)
 
             vm.onJsonContentReceived("{}")
@@ -146,14 +148,46 @@ class ImportViewModelTest {
             vm.onImportConfirmed()
             advanceUntilIdle()
 
+            coVerify {
+                mockRepo.applyFullBackup(
+                    any(),
+                    importTechProfile = true,
+                    importDefaultTemplate = true,
+                    review = any(),
+                )
+            }
             assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
+        }
+
+    @Test
+    fun `a template changed meanwhile is shown again before anything is stored`() =
+        runTest {
+            coEvery { mockRepo.validateImport(any()) } returns validResult
+            val changed = BackupReview(nameInUseAfterwards = "Other")
+            coEvery { mockRepo.reviewBackup(any()) } returns changed
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), validResult.review) } returns
+                ImportApplyResult.ChangedMeanwhile
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), changed) } returns
+                ImportApplyResult.Success(1, true)
+            vm.onJsonContentReceived("{}")
+            advanceUntilIdle()
+
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+
+            assertEquals(ImportStep.Validated(validResult.copy(review = changed)), vm.uiState.value.step)
+            assertEquals(false, vm.uiState.value.isImporting)
+
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.step is ImportStep.Complete)
         }
 
     @Test
     fun `apply error resets to Idle and emits failure event`() =
         runTest {
             coEvery { mockRepo.validateImport(any()) } returns validResult
-            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns
+            coEvery { mockRepo.applyFullBackup(any(), any(), any(), any()) } returns
                 ImportApplyResult.Error("Write failed")
 
             vm.onJsonContentReceived("{}")

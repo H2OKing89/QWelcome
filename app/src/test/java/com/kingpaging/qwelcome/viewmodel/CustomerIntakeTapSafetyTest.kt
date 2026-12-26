@@ -86,6 +86,21 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
+    fun `after no messaging app opened the next tap tries again`() =
+        runTest {
+            val navigator = FakeNavigator().apply { hasMessagingApp = false }
+            fillValidFields()
+
+            repeat(2) {
+                vm.onSmsClicked(navigator)
+                advanceUntilIdle()
+                fakeTimeProvider.advanceBy(BETWEEN_QUICK_TAPS_MILLIS)
+            }
+
+            assertEquals(2, navigator.smsCalls.size)
+        }
+
+    @Test
     fun `coming back to the app makes the next tap a new request`() =
         runTest {
             val navigator = FakeNavigator()

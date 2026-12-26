@@ -69,12 +69,9 @@ fun ExportScreen(
                 )
 
                 ExportResultSection(
-                    exportedJson = uiState.lastExportedJson,
+                    isReady = uiState.lastExportedJson != null,
                     exportType = uiState.lastExportType,
                     templateCount = uiState.templateCount,
-                    recentShareTargets = uiState.recentShareTargets,
-                    onShareToPackageRequested = actions.onShareToPackageRequested,
-                    onCopy = actions.onCopy,
                     onShareRequested = actions.onShareRequested,
                     onSaveToFileRequested = actions.onSaveToFileRequested,
                 )

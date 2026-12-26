@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 private const val MAX_FILE_NAME_LENGTH = 40
+private val FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")
 private val ACCENTS = Regex("\\p{Mn}")
 private val NOT_FOR_FILE_NAMES = Regex("[^A-Za-z0-9]+")
 
@@ -59,12 +60,15 @@ class SharedFiles(
     suspend fun pruneExpired() = withContext(Dispatchers.IO) { cache.pruneExpired() }
 }
 
+internal fun backupFileName(now: LocalDateTime = LocalDateTime.now()): String =
+    "Hello-by-QKing-backup_${now.format(FILE_TIME)}.json"
+
 /** A name that every mail and files app keeps as it is. */
 internal fun templateFileName(
     templateNames: List<String>,
     now: LocalDateTime = LocalDateTime.now(),
 ): String {
-    val time = now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"))
+    val time = now.format(FILE_TIME)
     val name = templateNames.singleOrNull() ?: return "Hello-by-QKing-templates_$time.json"
     val plain =
         Normalizer

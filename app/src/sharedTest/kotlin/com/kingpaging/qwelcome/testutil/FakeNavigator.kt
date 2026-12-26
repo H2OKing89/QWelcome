@@ -10,10 +10,8 @@ class FakeNavigator : Navigator {
     )
 
     data class ShareCall(
-        val packageName: String?,
         val message: String,
         val chooserTitle: String,
-        val subject: String?,
     )
 
     data class CopyCall(
@@ -32,35 +30,22 @@ class FakeNavigator : Navigator {
      */
     var clipboardSucceeds: Boolean = true
 
+    /** Set to false for a phone without a messaging app. */
+    var hasMessagingApp: Boolean = true
+
     override fun openSms(
         phoneNumber: String,
         message: String,
-    ) {
+    ): Boolean {
         smsCalls.add(SmsCall(phoneNumber, message))
+        return hasMessagingApp
     }
 
     override fun shareText(
         message: String,
         chooserTitle: String,
-        subject: String?,
     ) {
-        shareCalls.add(ShareCall(packageName = null, message = message, chooserTitle = chooserTitle, subject = subject))
-    }
-
-    override fun shareToApp(
-        packageName: String,
-        message: String,
-        subject: String?,
-        chooserTitle: String,
-    ) {
-        shareCalls.add(
-            ShareCall(
-                packageName = packageName,
-                message = message,
-                chooserTitle = chooserTitle,
-                subject = subject,
-            ),
-        )
+        shareCalls.add(ShareCall(message = message, chooserTitle = chooserTitle))
     }
 
     data class FileCall(

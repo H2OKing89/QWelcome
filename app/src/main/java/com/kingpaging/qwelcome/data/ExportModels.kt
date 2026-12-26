@@ -55,21 +55,12 @@ data class TemplatePack(
     val appVersion: String = "1.0.0",
     val templates: List<Template>,
     val defaults: ExportDefaults = ExportDefaults(),
-    // Legacy field for backward compatibility - prefer defaults.defaultTemplateId
-    @Deprecated("Use defaults.defaultTemplateId instead", ReplaceWith("defaults.defaultTemplateId"))
-    val defaultTemplateId: String? = null,
 ) {
     init {
         require(kind == ExportKind.TEMPLATE_PACK) {
             "TemplatePack kind must be '${ExportKind.TEMPLATE_PACK}', got '$kind'"
         }
     }
-
-    /**
-     * Get the effective default template ID, checking both new and legacy locations.
-     */
-    @Suppress("DEPRECATION")
-    fun getEffectiveDefaultTemplateId(): String? = defaults.defaultTemplateId ?: defaultTemplateId
 
     companion object {
         /**
@@ -102,15 +93,8 @@ data class TemplatePack(
 data class ExportedTechProfile(
     val name: String = "",
     val title: String = "",
-    @kotlinx.serialization.SerialName("dept") val dept: String = "",
-    // Legacy field name for backward compatibility - mapped to dept
-    @kotlinx.serialization.SerialName("area") val area: String = "",
-) {
-    /**
-     * Get the department/area value, preferring dept over legacy area field.
-     */
-    fun getDepartment(): String = dept.ifEmpty { area }
-}
+    val dept: String = "",
+)
 
 /**
  * Default settings for templates.
@@ -119,15 +103,6 @@ data class ExportedTechProfile(
 @Serializable
 data class ExportDefaults(
     val defaultTemplateId: String? = null,
-)
-
-/**
- * App settings that can be backed up and restored.
- * Optional in FullBackup - only included if user has customized settings.
- */
-@Serializable
-data class ExportedSettings(
-    val signatureEnabled: Boolean = true,
 )
 
 /**
@@ -149,8 +124,7 @@ data class ExportedSettings(
  *     "dept": "Network Services"
  *   },
  *   "templates": [...],
- *   "defaults": { "defaultTemplateId": "d290f1ee-6c54-4b01-90e6-d701748f0851" },
- *   "settings": { "signatureEnabled": true }
+ *   "defaults": { "defaultTemplateId": "d290f1ee-6c54-4b01-90e6-d701748f0851" }
  * }
  * ```
  */
@@ -166,22 +140,12 @@ data class FullBackup(
     val techProfile: ExportedTechProfile,
     val templates: List<Template>,
     val defaults: ExportDefaults = ExportDefaults(),
-    val settings: ExportedSettings? = null,
-    // Legacy field for backward compatibility - prefer defaults.defaultTemplateId
-    @Deprecated("Use defaults.defaultTemplateId instead", ReplaceWith("defaults.defaultTemplateId"))
-    val defaultTemplateId: String? = null,
 ) {
     init {
         require(kind == ExportKind.FULL_BACKUP) {
             "FullBackup kind must be '${ExportKind.FULL_BACKUP}', got '$kind'"
         }
     }
-
-    /**
-     * Get the effective default template ID, checking both new and legacy locations.
-     */
-    @Suppress("DEPRECATION")
-    fun getEffectiveDefaultTemplateId(): String? = defaults.defaultTemplateId ?: defaultTemplateId
 
     companion object {
         /**
@@ -192,7 +156,6 @@ data class FullBackup(
             templates: List<Template>,
             defaultTemplateId: String? = null,
             appVersion: String = "1.0.0",
-            settings: ExportedSettings? = null,
         ): FullBackup =
             FullBackup(
                 schemaVersion = EXPORT_SCHEMA_VERSION,
@@ -210,7 +173,6 @@ data class FullBackup(
                     ),
                 templates = templates,
                 defaults = ExportDefaults(defaultTemplateId = defaultTemplateId),
-                settings = settings,
             )
     }
 }
@@ -224,21 +186,3 @@ data class ExportMetadata(
     val schemaVersion: Int,
     val kind: String,
 )
-
-/**
- * Result of parsing an import string.
- */
-sealed class ImportParseResult {
-    data class TemplatePackResult(
-        val pack: TemplatePack,
-    ) : ImportParseResult()
-
-    data class FullBackupResult(
-        val backup: FullBackup,
-    ) : ImportParseResult()
-
-    data class Error(
-        val message: String,
-        val cause: Throwable? = null,
-    ) : ImportParseResult()
-}

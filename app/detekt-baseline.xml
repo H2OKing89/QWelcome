@@ -29,7 +29,6 @@
     <ID>MagicNumber:UpdateChecker.kt:UpdateChecker$10_000</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportFullBackup: ExportResult</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportTemplatePack: ExportResult</ID>
-    <ID>ReturnCount:ExportViewModel.kt:ExportViewModel$private fun resolveRecentShareTarget: RecentShareTargetUi?</ID>
     <ID>ReturnCount:ImportValidationService.kt:ImportValidationService$private suspend fun parseFullBackup: ImportValidationResult</ID>
     <ID>ReturnCount:ImportValidationService.kt:ImportValidationService$private suspend fun parseTemplatePack: ImportValidationResult</ID>
     <ID>ReturnCount:ImportValidationService.kt:ImportValidationService$suspend fun validateImport: ImportValidationResult</ID>

@@ -436,7 +436,8 @@ class CustomerIntakeViewModel(
     fun onSmsClicked(navigator: Navigator) =
         launchMessageAction(Handoff.SMS, requirePhone = true) { form, message ->
             PhoneUtils.normalize(form.customerPhone)?.let { phone ->
-                navigator.openSms(phone, message)
+                // Nothing was opened, so the next tap is a new try and not a double tap.
+                if (!navigator.openSms(phone, message)) lastHandoffs.remove(Handoff.SMS)
             }
         }
 

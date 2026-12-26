@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.viewmodel.import_pkg
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.R
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val TAG = "ImportViewModel"
 
 sealed class ImportStep {
     object Idle : ImportStep()
@@ -108,10 +111,11 @@ class ImportViewModel(
                 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    Log.e(TAG, "Import failed: ${e.javaClass.simpleName}")
                     _uiState.update {
                         it.copy(
                             isImporting = false,
-                            error = "An unexpected error occurred: ${e.message}",
+                            error = resourceProvider.getString(R.string.error_import_failed),
                             step = ImportStep.Idle,
                         )
                     }
@@ -132,11 +136,11 @@ class ImportViewModel(
                     val applyResult =
                         when (val validationResult = currentStep.validationResult) {
                             is ImportValidationResult.ValidFullBackup -> {
-                                // For now, replace all conflicts and import everything by default
                                 repository.applyFullBackup(
                                     backup = validationResult.backup,
                                     importTechProfile = true,
                                     importDefaultTemplate = true,
+                                    review = validationResult.review,
                                 )
                             }
                             is ImportValidationResult.SharedTemplates,
@@ -149,6 +153,7 @@ class ImportViewModel(
                         }
 
                     when (applyResult) {
+                        ImportApplyResult.ChangedMeanwhile -> showChangedReview(currentStep.validationResult)
                         is ImportApplyResult.Success -> {
                             _uiState.update {
                                 it.copy(
@@ -177,7 +182,8 @@ class ImportViewModel(
                 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    val errorMessage = resourceProvider.getString(R.string.error_unexpected_import, e.message ?: "")
+                    Log.e(TAG, "Import failed: ${e.javaClass.simpleName}")
+                    val errorMessage = resourceProvider.getString(R.string.error_import_failed)
                     _uiState.update {
                         it.copy(
                             isImporting = false,
@@ -188,6 +194,14 @@ class ImportViewModel(
                     _events.emit(ImportEvent.ImportFailed(errorMessage))
                 }
             }
+    }
+
+    /** A template was changed in another window meanwhile, so what was confirmed is not what would happen. */
+    private suspend fun showChangedReview(shown: ImportValidationResult) {
+        if (shown !is ImportValidationResult.ValidFullBackup) return
+        val result = shown.copy(review = repository.reviewBackup(shown.backup))
+        _uiState.update { it.copy(isImporting = false, step = ImportStep.Validated(result)) }
+        _events.emit(ImportEvent.ImportFailed(resourceProvider.getString(R.string.import_changed_meanwhile)))
     }
 
     fun onPasteContent(json: String) {

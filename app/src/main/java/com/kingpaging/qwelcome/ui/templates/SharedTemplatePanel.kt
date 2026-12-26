@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -87,6 +88,17 @@ private fun PanelHeader(outcome: SharedOutcome) {
             is SharedOutcome.AlreadyThere ->
                 Triple(R.string.status_have, colors.surfaceContainerHighest, colors.onSurfaceVariant)
         }
+    NameWithStatus(outcome.incoming.name, stringResource(label), background, content)
+}
+
+/** The name of a template with a coloured status behind it. */
+@Composable
+internal fun NameWithStatus(
+    name: String,
+    status: String,
+    background: Color,
+    content: Color,
+) {
     // At large text the status moves under the name.
     FlowRow(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
@@ -94,10 +106,10 @@ private fun PanelHeader(outcome: SharedOutcome) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(outcome.incoming.name, style = MaterialTheme.typography.titleMedium)
+        Text(name, style = MaterialTheme.typography.titleMedium)
         Surface(shape = MaterialTheme.shapes.extraLarge, color = background, contentColor = content) {
             Text(
-                stringResource(label),
+                status,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
@@ -213,7 +225,7 @@ private fun Choice(
 }
 
 @Composable
-private fun OpenButton(
+internal fun OpenButton(
     isOpen: Boolean,
     showLabel: Int,
     hideLabel: Int,
@@ -227,7 +239,7 @@ private fun OpenButton(
 
 /** The text exactly as it is stored. */
 @Composable
-private fun MessageBox(template: Template) {
+internal fun MessageBox(template: Template) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,

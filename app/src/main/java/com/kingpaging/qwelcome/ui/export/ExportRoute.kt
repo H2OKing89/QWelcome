@@ -1,6 +1,5 @@
 package com.kingpaging.qwelcome.ui.export
 
-import android.content.ClipData
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,9 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,7 +18,6 @@ import com.kingpaging.qwelcome.viewmodel.export.ExportEvent
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 @Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod")
 @Composable
@@ -34,8 +29,6 @@ fun ExportRoute(
     val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = LocalNavigator.current
-    val clipboardManager = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val eventEmission by remember(viewModel) {
         viewModel.events.map(::EventEmission)
@@ -59,32 +52,16 @@ fun ExportRoute(
                 is ExportEvent.ExportSuccess -> Unit
                 is ExportEvent.ExportError -> {
                     soundPlayer.playBeep()
-                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
-                }
-                is ExportEvent.CopiedToClipboard -> {
-                    val typeName = resources.getString(event.type.labelRes())
-                    Toast
-                        .makeText(
-                            context,
-                            resources.getString(R.string.toast_type_copied, typeName),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    val message = event.message ?: resources.getString(R.string.error_export_failed)
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
                 is ExportEvent.ShareReady -> {
                     val typeName = resources.getString(event.type.labelRes())
-                    navigator.shareText(
-                        message = event.json,
-                        chooserTitle = resources.getString(R.string.chooser_share_type, typeName),
+                    navigator.shareFile(
+                        uri = event.uri,
+                        mimeType = "application/json",
+                        fileName = event.fileName,
                         subject = resources.getString(R.string.subject_qwelcome_export, typeName),
-                    )
-                }
-                is ExportEvent.ShareToAppReady -> {
-                    val typeName = resources.getString(event.type.labelRes())
-                    navigator.shareToApp(
-                        packageName = event.packageName,
-                        message = event.json,
-                        subject = resources.getString(R.string.subject_qwelcome_export, typeName),
-                        chooserTitle = resources.getString(R.string.chooser_share_type, typeName),
                     )
                 }
                 is ExportEvent.RequestFileSave -> saveFileLauncher.launch(event.suggestedName)
@@ -113,17 +90,6 @@ fun ExportRoute(
             ExportActions(
                 onBack = onBack,
                 onFullBackupRequested = viewModel::exportFullBackup,
-                onShareToPackageRequested = viewModel::onShareToPackageRequested,
-                onCopy = {
-                    uiState.lastExportedJson?.let { json ->
-                        scope.launch {
-                            clipboardManager.setClipEntry(
-                                ClipEntry(ClipData.newPlainText(resources.getString(R.string.title_export), json)),
-                            )
-                            viewModel.onCopiedToClipboard()
-                        }
-                    }
-                },
                 onShareRequested = viewModel::onShareRequested,
                 onSaveToFileRequested = viewModel::onSaveToFileRequested,
             ),
