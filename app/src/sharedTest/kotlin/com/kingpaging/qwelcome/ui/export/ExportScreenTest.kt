@@ -44,7 +44,7 @@ class ExportScreenTest {
         composeRule.setContent {
             CyberpunkTheme {
                 ExportOptionCard(
-                    title = "Full Backup",
+                    title = "Full backup",
                     description = "Export selected templates",
                     icon = Icons.Default.Backup,
                     iconTint = Color.Red,
@@ -54,7 +54,7 @@ class ExportScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Full Backup").assertIsNotEnabled()
+        composeRule.onNodeWithText("Full backup").assertIsNotEnabled()
     }
 
     @Test

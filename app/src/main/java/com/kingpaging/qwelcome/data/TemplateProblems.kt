@@ -3,6 +3,16 @@ package com.kingpaging.qwelcome.data
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.util.ResourceProvider
 
+/** What a detail is called on its button in the editor, and in messages about it. */
+internal val PLACEHOLDER_LABELS =
+    mapOf(
+        MessageTemplate.KEY_CUSTOMER_NAME to R.string.label_placeholder_customer,
+        MessageTemplate.KEY_SSID to R.string.label_placeholder_ssid,
+        MessageTemplate.KEY_PASSWORD to R.string.label_placeholder_password,
+        MessageTemplate.KEY_ACCOUNT_NUMBER to R.string.label_placeholder_account_number,
+        MessageTemplate.KEY_TECH_SIGNATURE to R.string.label_placeholder_signature,
+    )
+
 /** Why a template must not go to a customer. Used in the editor, the library, on import and before sending. */
 data class TemplateProblems(
     /** Required details that the text does not use. */
@@ -21,7 +31,7 @@ data class TemplateProblems(
     fun describe(resources: ResourceProvider): String =
         listOfNotNull(
             missing.named(resources, R.string.error_template_missing_placeholders) {
-                it.removePrefix("{{ ").removeSuffix(" }}")
+                PLACEHOLDER_LABELS[it]?.let(resources::getString) ?: it
             },
             broken.named(resources, R.string.error_template_broken_details) { it },
             inLinks.named(resources, R.string.error_template_detail_in_link) { it },

@@ -28,7 +28,11 @@ class TemplateProblemsTest {
         val problems = TemplateProblems.of("Hi {{ customer_name }}, {{ sid }}")
 
         assertFalse(problems.isEmpty)
-        val missing = resources.getString(R.string.error_template_missing_placeholders, "ssid")
+        val missing =
+            resources.getString(
+                R.string.error_template_missing_placeholders,
+                resources.getString(R.string.label_placeholder_ssid),
+            )
         val broken = resources.getString(R.string.error_template_broken_details, "{{ sid }}")
         assertEquals("$missing. $broken", problems.describe(resources))
     }
