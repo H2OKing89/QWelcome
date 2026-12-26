@@ -15,6 +15,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -106,6 +107,7 @@ class ImportViewModelTest {
 
             assertEquals(ImportStep.Idle, vm.uiState.value.step)
             assertEquals("Invalid JSON format", vm.uiState.value.error)
+            assertEquals(ImportEvent.ImportRejected, vm.events.first())
         }
 
     @Test

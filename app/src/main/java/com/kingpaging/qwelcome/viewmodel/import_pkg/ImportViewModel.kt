@@ -54,6 +54,9 @@ sealed class ImportEvent {
         val message: String,
     ) : ImportEvent()
 
+    /** The file or text cannot be used. The page itself says why. */
+    object ImportRejected : ImportEvent()
+
     object RequestFileOpen : ImportEvent()
 }
 
@@ -106,6 +109,7 @@ class ImportViewModel(
                                     step = ImportStep.Idle,
                                 )
                             }
+                            _events.emit(ImportEvent.ImportRejected)
                         }
                     }
                 } catch (e: kotlin.coroutines.cancellation.CancellationException) {
@@ -119,6 +123,7 @@ class ImportViewModel(
                             step = ImportStep.Idle,
                         )
                     }
+                    _events.emit(ImportEvent.ImportRejected)
                 }
             }
     }

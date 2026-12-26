@@ -56,6 +56,7 @@ class OpenTemplateFileActivity : ComponentActivity() {
                         onChooseReplace = viewModel::chooseReplace,
                         onConfirm = viewModel::confirm,
                         onClose = ::finish,
+                        results = viewModel.results,
                     )
                 }
             }

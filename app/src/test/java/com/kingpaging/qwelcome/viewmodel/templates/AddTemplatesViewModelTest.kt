@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.viewmodel.templates
 
+import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.SettingsStore
@@ -145,6 +146,29 @@ class AddTemplatesViewModelTest {
 
             assertTrue(review().saveFailed && !review().isSaving)
             assertTrue(changed().replacesMine)
+        }
+
+    @Test
+    fun `every try has one result, also when it fails twice in the same way`() =
+        runTest {
+            vm.results.test {
+                repeat(2) {
+                    vm.load { null }
+                    assertFalse(awaitItem())
+                }
+                vm.load { TemplateText.write(newer) }
+                advanceUntilIdle()
+                expectNoEvents()
+
+                coEvery { store.addSharedTemplates(any(), any()) } throws IOException()
+                repeat(2) {
+                    vm.confirm()
+                    assertFalse(awaitItem())
+                }
+                coEvery { store.addSharedTemplates(any(), any()) } returns emptyList()
+                vm.confirm()
+                assertTrue(awaitItem())
+            }
         }
 
     @Test
