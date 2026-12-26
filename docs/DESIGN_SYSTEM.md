@@ -30,6 +30,7 @@ One colour, one meaning:
 | `error` | Delete, discard, or something is wrong |
 | `LocalCyberColors.success` | Done |
 | `onSurfaceVariant` (grey) | Help texts, symbols that only decorate, menu dots |
+| `onSurface` (white or black) | Titles and texts, and the arrow and symbols in the bar at the top |
 | `secondary` and `tertiary` containers | Labels such as "New" and calm notes, never a control |
 
 Never make a text paler with `alpha`: it must stay readable in the sun. Only what is switched off may be pale,
