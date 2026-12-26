@@ -29,7 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,8 +74,9 @@ fun AddTemplatesScreen(
     val close = { if (!isSaving) onClose() }
     BackHandler { close() }
     val haptic = LocalHapticFeedback.current
-    // Set by the tap, so that a page that is only shown again does not buzz.
-    var waitsForResult by remember { mutableStateOf(false) }
+    // Set by the tap, so that a page that is only shown again does not buzz. Turning the phone while the
+    // templates are stored must not lose it.
+    var waitsForResult by rememberSaveable { mutableStateOf(false) }
     val confirm = {
         waitsForResult = true
         onConfirm()
