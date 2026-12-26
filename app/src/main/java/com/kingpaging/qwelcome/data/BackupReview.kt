@@ -41,20 +41,27 @@ internal fun reviewBackup(
             )
         }
     val afterwards = storedById + backup.templates.associateBy { it.id }
-    val requestedId = backup.defaults.defaultTemplateId ?: DEFAULT_TEMPLATE_ID
+    val requested = afterwards[backup.defaults.defaultTemplateId ?: DEFAULT_TEMPLATE_ID]
+    val inUseAfterwards =
+        when {
+            requested == null -> afterwards[inUseId]
+            requested.canBeRestoredAsInUse() -> requested
+            else -> afterwards[DEFAULT_TEMPLATE_ID]
+        }
     return BackupReview(
         templates = templates.sortedBy { it.change },
         profile =
             backup.profileToRestore()?.let {
                 if (it == myProfile) BackupChange.UNCHANGED else BackupChange.REPLACES
             },
-        nameInUseAfterwards = (afterwards[requestedId] ?: afterwards[inUseId])?.name.orEmpty(),
+        nameInUseAfterwards = inUseAfterwards?.name.orEmpty(),
     )
 }
 
 /** Null for an empty profile: a backup from before it was filled in must not wipe the one of today. */
 internal fun FullBackup.profileToRestore(): TechProfile? =
     TechProfile(name = techProfile.name, title = techProfile.title, dept = techProfile.dept)
+        .cutToStoredLength()
         .takeUnless { it.name.isBlank() && it.title.isBlank() && it.dept.isBlank() }
 
 /** Dates and the old name in `slug` do not count: nobody sees them. */

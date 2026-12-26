@@ -41,6 +41,7 @@ class ImportViewModelTest {
 
     @Before
     fun setup() {
+        coEvery { mockRepo.reviewBackup(any()) } returns BackupReview()
         vm = ImportViewModel(mockRepo, FakeResourceProvider())
     }
 
@@ -149,6 +150,28 @@ class ImportViewModelTest {
 
             coVerify { mockRepo.applyFullBackup(any(), importTechProfile = true, importDefaultTemplate = true) }
             assertEquals(ImportStep.Complete(profileImported = true), vm.uiState.value.step)
+        }
+
+    @Test
+    fun `a template changed meanwhile is shown again before anything is stored`() =
+        runTest {
+            coEvery { mockRepo.validateImport(any()) } returns validResult
+            val changed = BackupReview(nameInUseAfterwards = "Other")
+            coEvery { mockRepo.reviewBackup(any()) } returns changed
+            coEvery { mockRepo.applyFullBackup(any(), any(), any()) } returns ImportApplyResult.Success(1, true)
+            vm.onJsonContentReceived("{}")
+            advanceUntilIdle()
+
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { mockRepo.applyFullBackup(any(), any(), any()) }
+            assertEquals(ImportStep.Validated(validResult.copy(review = changed)), vm.uiState.value.step)
+            assertEquals(false, vm.uiState.value.isImporting)
+
+            vm.onImportConfirmed()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { mockRepo.applyFullBackup(any(), any(), any()) }
         }
 
     @Test

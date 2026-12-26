@@ -26,9 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.BackupChange
-import com.kingpaging.qwelcome.data.ExportedTechProfile
 import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
+import com.kingpaging.qwelcome.data.TechProfile
+import com.kingpaging.qwelcome.data.profileToRestore
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonPanel
@@ -90,7 +91,14 @@ private fun ImportFullBackupDetails(result: ImportValidationResult.ValidFullBack
         when (result.review.profile) {
             null -> stringResource(R.string.import_profile_missing)
             BackupChange.UNCHANGED -> stringResource(R.string.import_profile_unchanged)
-            else -> stringResource(R.string.import_profile_becomes, result.backup.techProfile.describe())
+            else ->
+                stringResource(
+                    R.string.import_profile_becomes,
+                    result.backup
+                        .profileToRestore()
+                        ?.describe()
+                        .orEmpty(),
+                )
         },
     )
     InfoRow(stringResource(R.string.import_in_use_afterwards), result.review.nameInUseAfterwards)
@@ -127,8 +135,7 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
     }
 }
 
-private fun ExportedTechProfile.describe(): String =
-    listOf(name, title, dept).filter { it.isNotBlank() }.joinToString(", ")
+private fun TechProfile.describe(): String = listOf(name, title, dept).filter { it.isNotBlank() }.joinToString(", ")
 
 @Composable
 private fun ImportConfirmationActions(

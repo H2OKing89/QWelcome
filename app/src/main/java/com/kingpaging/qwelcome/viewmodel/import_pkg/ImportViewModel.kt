@@ -136,7 +136,11 @@ class ImportViewModel(
                     val applyResult =
                         when (val validationResult = currentStep.validationResult) {
                             is ImportValidationResult.ValidFullBackup -> {
-                                // For now, replace all conflicts and import everything by default
+                                val reviewNow = repository.reviewBackup(validationResult.backup)
+                                if (reviewNow != validationResult.review) {
+                                    showChangedReview(validationResult.copy(review = reviewNow))
+                                    return@launch
+                                }
                                 repository.applyFullBackup(
                                     backup = validationResult.backup,
                                     importTechProfile = true,
@@ -193,6 +197,12 @@ class ImportViewModel(
                     _events.emit(ImportEvent.ImportFailed(errorMessage))
                 }
             }
+    }
+
+    /** A template was changed in another window meanwhile, so what was confirmed is not what would happen. */
+    private suspend fun showChangedReview(result: ImportValidationResult.ValidFullBackup) {
+        _uiState.update { it.copy(isImporting = false, step = ImportStep.Validated(result)) }
+        _events.emit(ImportEvent.ImportFailed(resourceProvider.getString(R.string.import_changed_meanwhile)))
     }
 
     fun onPasteContent(json: String) {

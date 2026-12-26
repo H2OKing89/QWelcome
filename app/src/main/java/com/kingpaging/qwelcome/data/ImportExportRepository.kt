@@ -97,6 +97,9 @@ class ImportExportRepository(
     suspend fun validateImport(jsonString: String): ImportValidationResult =
         withContext(computationDispatcher) { importValidationService.validateImport(jsonString) }
 
+    suspend fun reviewBackup(backup: FullBackup): BackupReview =
+        withContext(computationDispatcher) { importValidationService.review(backup) }
+
     suspend fun applyFullBackup(
         backup: FullBackup,
         importTechProfile: Boolean = false,

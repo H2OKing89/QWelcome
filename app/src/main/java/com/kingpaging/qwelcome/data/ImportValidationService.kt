@@ -93,16 +93,19 @@ internal class ImportValidationService(
 
         return ImportValidationResult.ValidFullBackup(
             backup = backup,
-            review =
-                reviewBackup(
-                    backup = backup,
-                    stored = settingsStore.getAllTemplates(),
-                    inUseId = settingsStore.getActiveTemplateId(),
-                    myProfile = settingsStore.getTechProfile(),
-                ),
+            review = review(backup),
             warnings = warnings,
         )
     }
+
+    /** What restoring [backup] would do right now. */
+    suspend fun review(backup: FullBackup): BackupReview =
+        reviewBackup(
+            backup = backup,
+            stored = settingsStore.getAllTemplates(),
+            inUseId = settingsStore.getActiveTemplateId(),
+            myProfile = settingsStore.getTechProfile(),
+        )
 
     private fun validateTemplates(templates: List<Template>): List<ImportWarning> {
         val warnings = mutableListOf<ImportWarning>()

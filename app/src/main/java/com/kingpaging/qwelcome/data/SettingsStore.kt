@@ -430,10 +430,13 @@ class SettingsStore(
     /** For Undo and backups. Broken details do not count here: sending checks them, and the message in use stays. */
     private fun UserPreferences.resolveValidTemplateId(templateId: String): String =
         findTemplate(templateId)
-            ?.takeIf { Template.hasRequiredPlaceholders(it.content) }
+            ?.takeIf { it.canBeRestoredAsInUse() }
             ?.id
             ?: DEFAULT_TEMPLATE_ID
 }
+
+/** The review page of an import uses it too, so it names the message that is really in use afterwards. */
+internal fun Template.canBeRestoredAsInUse(): Boolean = Template.hasRequiredPlaceholders(content)
 
 internal fun nextTemplateUseTimestamp(
     now: Long,

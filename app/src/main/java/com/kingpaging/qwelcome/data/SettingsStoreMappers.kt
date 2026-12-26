@@ -28,6 +28,14 @@ fun TechProfile.toProto(): TechProfileProto {
         .build()
 }
 
+/** The profile as it is stored: each line has a limit. */
+internal fun TechProfile.cutToStoredLength(): TechProfile =
+    TechProfile(
+        name = name.take(MAX_PROFILE_FIELD_LENGTH),
+        title = title.take(MAX_PROFILE_FIELD_LENGTH),
+        dept = dept.take(MAX_PROFILE_FIELD_LENGTH),
+    )
+
 fun TechProfile.Companion.fromProto(proto: TechProfileProto): TechProfile {
     val truncatedName = proto.name.take(MAX_PROFILE_FIELD_LENGTH)
     val truncatedTitle = proto.title.take(MAX_PROFILE_FIELD_LENGTH)

@@ -53,6 +53,23 @@ class BackupReviewTest {
     }
 
     @Test
+    fun `a message without a required detail is never named as the one in use`() {
+        val incomplete = install.copy(content = "Hello {{ customer_name }}")
+        val review = review(listOf(incomplete), wanted = install.id, inUseId = repair.id)
+        assertEquals("Default", review.nameInUseAfterwards)
+    }
+
+    @Test
+    fun `a profile line that is too long counts as it is stored`() {
+        val long = mine.copy(name = "A".repeat(501))
+        val stored = mine.copy(name = "A".repeat(500))
+        val backup = FullBackup.create(long, emptyList())
+
+        assertEquals(stored, backup.profileToRestore())
+        assertEquals(BackupChange.UNCHANGED, reviewBackup(backup, listOf(builtIn), builtIn.id, stored).profile)
+    }
+
+    @Test
     fun `an empty profile never counts`() {
         assertNull(review(emptyList(), profile = TechProfile()).profile)
         assertNull(review(emptyList(), profile = TechProfile(" ", "", " ")).profile)
