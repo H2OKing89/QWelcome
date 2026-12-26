@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.12.0] - 2026-12-26
+
 ### Changed
 
 - **One Steady Row of Buttons** - Text, QR code and Share now sit in one row that stays the same when the keyboard opens or closes. Before, Share and Copy popped in and pushed everything up.
