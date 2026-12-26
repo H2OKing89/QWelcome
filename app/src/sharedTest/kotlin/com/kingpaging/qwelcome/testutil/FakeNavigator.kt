@@ -32,11 +32,15 @@ class FakeNavigator : Navigator {
      */
     var clipboardSucceeds: Boolean = true
 
+    /** Set to false for a phone without a messaging app. */
+    var hasMessagingApp: Boolean = true
+
     override fun openSms(
         phoneNumber: String,
         message: String,
-    ) {
+    ): Boolean {
         smsCalls.add(SmsCall(phoneNumber, message))
+        return hasMessagingApp
     }
 
     override fun shareText(

@@ -7,7 +7,6 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
@@ -27,14 +26,14 @@ import com.kingpaging.qwelcome.R
 interface Navigator {
     /**
      * Opens the SMS app with a pre-filled message.
-     * Uses the default SMS app if available, otherwise shows a chooser.
      * @param phoneNumber The recipient's phone number (E.164 format recommended)
      * @param message The message body to pre-fill
+     * @return true if a messaging app was opened. If not, the technician has already been told.
      */
     fun openSms(
         phoneNumber: String,
         message: String,
-    )
+    ): Boolean
 
     /**
      * Opens the system share sheet with the given text content.
@@ -99,7 +98,7 @@ class AndroidNavigator(
     override fun openSms(
         phoneNumber: String,
         message: String,
-    ) {
+    ): Boolean {
         val smsUri = Uri.fromParts("smsto", phoneNumber, null)
         val intent =
             Intent(Intent.ACTION_SENDTO, smsUri).apply {
@@ -107,38 +106,20 @@ class AndroidNavigator(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
 
-        try {
-            // Check if there's a default handler for SMS intents
-            val hasDefaultHandler =
-                context.packageManager.resolveActivity(
-                    intent,
-                    PackageManager.MATCH_DEFAULT_ONLY,
-                ) != null
-
-            if (hasDefaultHandler) {
-                // Launch directly to the default SMS app
+        // Started without a chooser: Android opens a chooser even if there is no app to choose from.
+        val problem =
+            try {
                 context.startActivity(intent)
-            } else {
-                // No default handler, show chooser
-                context.startActivity(
-                    Intent.createChooser(intent, context.getString(R.string.chooser_send_message)).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    },
-                )
+                return true
+            } catch (e: ActivityNotFoundException) {
+                Log.e(TAG, "No SMS app available", e)
+                R.string.toast_no_messaging_app
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to open SMS app: ${e::class.java.simpleName}", e)
+                R.string.toast_unable_open_messaging
             }
-        } catch (e: ActivityNotFoundException) {
-            Log.e(TAG, "No SMS app available", e)
-            Toast.makeText(context, R.string.toast_no_messaging_app, Toast.LENGTH_SHORT).show()
-        } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException opening SMS app", e)
-            Toast.makeText(context, R.string.toast_unable_open_messaging, Toast.LENGTH_SHORT).show()
-        } catch (e: IllegalArgumentException) {
-            Log.e(TAG, "IllegalArgumentException opening SMS app", e)
-            Toast.makeText(context, R.string.toast_unable_open_messaging, Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to open SMS app: ${e::class.java.simpleName}", e)
-            Toast.makeText(context, R.string.toast_unable_open_messaging, Toast.LENGTH_SHORT).show()
-        }
+        Toast.makeText(context, problem, Toast.LENGTH_SHORT).show()
+        return false
     }
 
     override fun shareText(

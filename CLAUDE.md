@@ -148,7 +148,7 @@ Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBac
 ## Testing
 
 - Unit tests: `app/src/test`. Device tests: `app/src/androidTest`
-- Stand-ins such as `FakeNavigator` and `FakeSoundPlayer` are in the `testutil` folder of each, `FakeAppUpdater` for both in `app/src/sharedTest`
+- Stand-ins for both, such as `FakeNavigator`, `FakeSoundPlayer` and `FakeAppUpdater`, are in `app/src/sharedTest`
 
 ```kotlin
 // Provide only shared dependencies in tests via CompositionLocal

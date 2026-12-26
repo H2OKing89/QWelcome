@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Calm While You Type** - Phone number and password no longer turn red before you are finished. The phone number counts the digits, and a value that is too short is marked when you leave the field.
 - **Phone Numbers You Can Check** - A complete number is shown as (502) 555-0123 as soon as you leave the field.
 - **Clearer Words Under the Phone Number** - One digit too many now says so, instead of "US numbers start with 1".
+- **Your Backup File Is the Only Backup** - Android no longer copies leftovers of the app, such as crash files, into your Google account. Templates and profile were never part of that. To move to a new phone, save a backup in Settings, Export.
 - **Open Networks** - A message now says "Password: none needed" instead of "Password: No password - open network".
 
 ### Fixed
 
 - **Foreign Numbers** - A few numbers from abroad, such as Norwegian ones, were taken for US numbers. Messages would have opened with a stranger's number.
 - **Names in Capitals** - TJ, J.R., III and DEBRA'S PLACE come out right in the message.
+- **No Messaging App** - If no app can open the text, Hello says so, instead of an empty Android window.
 - **Old Errors Go Away** - Choosing a template that does not need the account number or the password removes the error under that field.
 
 ## [2.9.0] - 2026-12-25

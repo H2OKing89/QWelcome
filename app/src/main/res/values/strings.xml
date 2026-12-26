@@ -31,7 +31,6 @@
     <string name="toast_rate_limited">Rate limited by GitHub. Try again later.</string>
 
     <!-- Navigator -->
-    <string name="chooser_send_message">Send message via\u2026</string>
     <string name="toast_no_messaging_app">No messaging app found</string>
     <string name="toast_unable_open_messaging">Unable to open messaging app</string>
     <string name="toast_no_share_app">No app available to share</string>
