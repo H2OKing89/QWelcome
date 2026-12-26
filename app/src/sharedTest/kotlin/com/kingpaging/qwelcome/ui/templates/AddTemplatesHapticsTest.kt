@@ -1,6 +1,7 @@
 package com.kingpaging.qwelcome.ui.templates
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -62,6 +64,28 @@ class AddTemplatesHapticsTest {
     }
 
     @Test
+    fun everyFailedTry_buzzesOnce() {
+        var attempts = 0
+        show { review.copy(saveFailed = true, saveAttempts = ++attempts) }
+        tapAdd()
+        tapAdd()
+
+        assertEquals(List(2) { HapticFeedbackType.Reject }, haptic.buzzes)
+    }
+
+    @Test
+    fun turningThePhoneWhileSaving_keepsTheBuzz() {
+        val restoration = StateRestorationTester(composeRule)
+        show(restoration::setContent) { review.copy(isSaving = true) }
+        tapAdd()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.runOnIdle { uiState = added }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(HapticFeedbackType.Confirm), haptic.buzzes)
+    }
+
+    @Test
     fun aResultThatIsOnlyShownAgain_doesNotBuzz() {
         uiState = added
         show(result = added)
@@ -70,21 +94,25 @@ class AddTemplatesHapticsTest {
         assertEquals(emptyList<HapticFeedbackType>(), haptic.buzzes)
     }
 
-    private fun show(result: AddTemplatesUiState) =
-        composeRule.setContent {
-            CyberpunkTheme {
-                CompositionLocalProvider(LocalHapticFeedback provides haptic) {
-                    AddTemplatesScreen(
-                        uiState = uiState,
-                        isFile = false,
-                        onRetry = null,
-                        onChooseReplace = { _, _ -> },
-                        onConfirm = { uiState = result },
-                        onClose = {},
-                    )
-                }
+    private fun show(result: AddTemplatesUiState) = show { result }
+
+    private fun show(
+        setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent,
+        result: () -> AddTemplatesUiState,
+    ) = setContent {
+        CyberpunkTheme {
+            CompositionLocalProvider(LocalHapticFeedback provides haptic) {
+                AddTemplatesScreen(
+                    uiState = uiState,
+                    isFile = false,
+                    onRetry = null,
+                    onChooseReplace = { _, _ -> },
+                    onConfirm = { uiState = result() },
+                    onClose = {},
+                )
             }
         }
+    }
 
     private fun tapAdd() {
         val label = composeRule.activity.resources.getQuantityString(R.plurals.add_confirm, 1, 1)

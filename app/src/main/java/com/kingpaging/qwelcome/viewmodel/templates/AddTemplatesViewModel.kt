@@ -33,6 +33,8 @@ sealed interface AddTemplatesUiState {
         val isPlanning: Boolean = false,
         val isSaving: Boolean = false,
         val saveFailed: Boolean = false,
+        /** Makes a second failure a new state, so that it is noticed like the first. */
+        val saveAttempts: Int = 0,
     ) : AddTemplatesUiState
 
     data class Added(
@@ -131,9 +133,10 @@ class AddTemplatesViewModel(
 
     /** Does nothing on a second tap, or while the page does not show the last choice yet. */
     fun confirm() {
-        val review = _uiState.value as? AddTemplatesUiState.Review ?: return
-        if (review.isSaving || review.isPlanning) return
-        _uiState.value = review.copy(isSaving = true, saveFailed = false)
+        val shown = _uiState.value as? AddTemplatesUiState.Review ?: return
+        if (shown.isSaving || shown.isPlanning) return
+        val review = shown.copy(isSaving = true, saveFailed = false, saveAttempts = shown.saveAttempts + 1)
+        _uiState.value = review
         work?.cancel()
         work =
             viewModelScope.launch {
