@@ -45,7 +45,7 @@ flowchart TD
 
 - `TemplateEditorViewModel` receives the navigation back-stack entry's `SavedStateHandle` to restore the selected template or `NEW_TEMPLATE_ID` creation sentinel.
 - What the editor has just stored reaches the library through the `savedStateHandle` of its back-stack entry (`SavedTemplate`). The library names it and offers "Use now".
-- Templates may carry tags from older versions. No screen shows them, but saving, exporting and importing keep them.
+- Templates may carry tags from older versions. No screen shows them. Saving a template and a full backup keep them; sharing leaves them out.
 - `TemplateListViewModel` keeps library state while the editor is above its back-stack entry. After the library is popped or the process is recreated, persisted templates reload from `SettingsStore` while transient search and tag filters start fresh.
 - `AddTemplatesViewModel` has no `SavedStateHandle`, because AndroidX would fill it from the request of another app. After process loss its page closes instead of reading the clipboard again.
 - `ImportViewModel` and `ExportViewModel` intentionally start fresh when their routes are reopened or recreated after process loss, so staged import data, export results, selections, and pending file actions do not outlive their destination.

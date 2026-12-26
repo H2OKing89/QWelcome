@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.ui.EventEmission
 import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorEvent
@@ -50,8 +51,6 @@ fun TemplateEditorRoute(
     LaunchedEffect(eventEmission) {
         eventEmission?.event?.let { event ->
             when (event) {
-                is TemplateEditorEvent.TemplateCreated -> onSaved(event.template.id, true)
-                is TemplateEditorEvent.TemplateUpdated -> onSaved(event.template.id, false)
                 is TemplateEditorEvent.Error -> {
                     haptic.failed()
                     Toast
@@ -65,8 +64,9 @@ fun TemplateEditorRoute(
         }
     }
 
-    LaunchedEffect(editorUiState.isSaveCompleted) {
-        if (editorUiState.isSaveCompleted) {
+    LaunchedEffect(editorUiState.savedTemplateId) {
+        editorUiState.savedTemplateId?.let { id ->
+            onSaved(id, template.id == NEW_TEMPLATE_ID)
             safeNavigate()
         }
     }

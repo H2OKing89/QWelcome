@@ -235,6 +235,8 @@ class DestinationViewModelScopeTest {
     fun templateJustCreated_isPutToUseWithOneTap() =
         withTwoSavedTemplates {
             navigateTo(Routes.TemplateList)
+            // The search does not find the new name, so it has to make room for it.
+            composeRule.onNode(hasSetTextAction()).performTextInput(OTHER_TEMPLATE.name)
             navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
             val name = "Just created"
             composeRule.onNode(hasSetTextAction()).performTextInput(name)

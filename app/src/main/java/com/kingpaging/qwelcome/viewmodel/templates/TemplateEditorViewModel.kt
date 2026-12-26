@@ -29,7 +29,7 @@ private const val KEY_TEMPLATE_ID = "templateId"
 private const val KEY_NAME = "editorName"
 private const val KEY_CONTENT = "editorContent"
 private const val KEY_SHOW_DISCARD_DIALOG = "editorShowDiscardDialog"
-private const val KEY_SAVE_COMPLETED = "editorSaveCompleted"
+private const val KEY_SAVED_TEMPLATE_ID = "editorSavedTemplateId"
 
 data class TemplateEditorUiState(
     val template: Template? = null,
@@ -39,19 +39,14 @@ data class TemplateEditorUiState(
     val nameError: Int? = null,
     val contentError: String? = null,
     val showDiscardDialog: Boolean = false,
-    val isSaveCompleted: Boolean = false,
+    /** What was stored. A state and not an event, because the app may be in the background when storing ends. */
+    val savedTemplateId: String? = null,
     val isSaving: Boolean = false,
-)
+) {
+    val isSaveCompleted: Boolean get() = savedTemplateId != null
+}
 
 sealed class TemplateEditorEvent {
-    data class TemplateCreated(
-        val template: Template,
-    ) : TemplateEditorEvent()
-
-    data class TemplateUpdated(
-        val template: Template,
-    ) : TemplateEditorEvent()
-
     data class Error(
         val message: String,
     ) : TemplateEditorEvent()
@@ -92,7 +87,7 @@ class TemplateEditorViewModel(
                     contentText = initialContent,
                     contentError = problemsIn(initialContent),
                     showDiscardDialog = savedStateHandle[KEY_SHOW_DISCARD_DIALOG] ?: false,
-                    isSaveCompleted = savedStateHandle[KEY_SAVE_COMPLETED] ?: false,
+                    savedTemplateId = savedStateHandle[KEY_SAVED_TEMPLATE_ID],
                 )
         }
     }
@@ -137,8 +132,7 @@ class TemplateEditorViewModel(
                             content,
                         )
                 settingsStore.saveTemplate(template)
-                _events.emit(TemplateEditorEvent.TemplateCreated(template))
-                markSaveCompleted()
+                markSaved(template.id)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -170,8 +164,7 @@ class TemplateEditorViewModel(
                         modifiedAt = Instant.now().toString(),
                     )
                 settingsStore.saveTemplate(updated)
-                _events.emit(TemplateEditorEvent.TemplateUpdated(updated))
-                markSaveCompleted()
+                markSaved(updated.id)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -212,9 +205,9 @@ class TemplateEditorViewModel(
     private fun problemsIn(content: String): String? =
         TemplateProblems.of(content).takeUnless { it.isEmpty }?.describe(resourceProvider)
 
-    private fun markSaveCompleted() {
-        savedStateHandle[KEY_SAVE_COMPLETED] = true
-        _uiState.update { it.copy(isSaveCompleted = true) }
+    private fun markSaved(id: String) {
+        savedStateHandle[KEY_SAVED_TEMPLATE_ID] = id
+        _uiState.update { it.copy(savedTemplateId = id) }
     }
 
     private suspend fun emitError(messageResId: Int) {

@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -123,45 +124,41 @@ class TemplateEditorViewModelTest {
         }
 
     @Test
-    fun `create saves sanitized template and emits created event`() =
+    fun `create saves sanitized template and keeps its ID for the library`() =
         runTest {
-            val viewModel = createViewModel(NEW_TEMPLATE_ID)
+            val stored = slot<Template>()
+            coEvery { settingsStore.saveTemplate(capture(stored)) } returns Unit
+            val savedStateHandle = SavedStateHandle(mapOf("templateId" to NEW_TEMPLATE_ID))
+            val viewModel = TemplateEditorViewModel(savedStateHandle, settingsStore, resourceProvider)
             advanceUntilIdle()
 
-            viewModel.events.test {
-                viewModel.createTemplate(
-                    "  New template  ",
-                    template.content,
-                )
-                advanceUntilIdle()
+            // Nobody listens here, as when the app is in the background.
+            viewModel.createTemplate("  New template  ", template.content)
+            advanceUntilIdle()
 
-                val event = awaitItem() as TemplateEditorEvent.TemplateCreated
-                assertEquals("New template", event.template.name)
-                assertTrue(viewModel.uiState.value.isSaveCompleted)
-                coVerify { settingsStore.saveTemplate(event.template) }
-            }
+            assertEquals("New template", stored.captured.name)
+            assertEquals(stored.captured.id, viewModel.uiState.value.savedTemplateId)
+
+            val recreated = TemplateEditorViewModel(savedStateHandle, settingsStore, resourceProvider)
+            advanceUntilIdle()
+            assertEquals(stored.captured.id, recreated.uiState.value.savedTemplateId)
         }
 
     @Test
-    fun `update saves existing template and emits updated event`() =
+    fun `update saves existing template and keeps its ID for the library`() =
         runTest {
+            val stored = slot<Template>()
+            coEvery { settingsStore.saveTemplate(capture(stored)) } returns Unit
             val viewModel = createViewModel(template.id)
             advanceUntilIdle()
 
-            viewModel.events.test {
-                viewModel.updateTemplate(
-                    "Updated",
-                    "Hi {{customer_name}}, SSID: {{ssid}}",
-                )
-                advanceUntilIdle()
+            viewModel.updateTemplate("Updated", "Hi {{customer_name}}, SSID: {{ssid}}")
+            advanceUntilIdle()
 
-                val event = awaitItem() as TemplateEditorEvent.TemplateUpdated
-                assertEquals("Updated", event.template.name)
-                assertEquals("Hi {{ customer_name }}, SSID: {{ ssid }}", event.template.content)
-                assertEquals("tags of an old backup were lost", template.tags, event.template.tags)
-                assertTrue(viewModel.uiState.value.isSaveCompleted)
-                coVerify { settingsStore.saveTemplate(event.template) }
-            }
+            assertEquals("Updated", stored.captured.name)
+            assertEquals("Hi {{ customer_name }}, SSID: {{ ssid }}", stored.captured.content)
+            assertEquals("tags of an old backup were lost", template.tags, stored.captured.tags)
+            assertEquals(template.id, viewModel.uiState.value.savedTemplateId)
         }
 
     @Test

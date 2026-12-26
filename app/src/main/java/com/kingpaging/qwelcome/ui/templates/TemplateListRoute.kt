@@ -24,6 +24,7 @@ import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
+import com.kingpaging.qwelcome.viewmodel.templates.filterAndOrderTemplates
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -125,6 +126,8 @@ private fun CollectTemplateListEffects(
         if (saved == null) return@LaunchedEffect
         val state = viewModel.uiState.first { state -> state.templates.any { it.id == saved.id } }
         val template = state.templates.first { it.id == saved.id }
+        // A search from before may leave out the new name, and then the card could not be seen.
+        if (filterAndOrderTemplates(listOf(template), "", state.searchQuery).isEmpty()) viewModel.updateSearchQuery("")
         show(TemplateListEvent.TemplateSaved(template, saved.isNew, canBeUsed = saved.id != state.activeTemplateId))
         onSavedShown()
     }
