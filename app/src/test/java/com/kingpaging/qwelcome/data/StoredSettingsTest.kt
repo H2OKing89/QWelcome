@@ -38,11 +38,8 @@ class StoredSettingsTest {
             val settings = UserPreferencesSerializer.readFrom(storedSettings("2.8.0").inputStream())
 
             assertValuesKnownTo273(settings)
-            // Crash reporting was saved as "off", which is not the same as never saved. If both switches
-            // were on, nobody would notice that their numbers were swapped.
-            assertTrue(settings.privacySettings.hasCrashReportingEnabled())
             assertEquals(
-                PrivacySettings(crashReportingEnabled = false, screenCaptureProtectionEnabled = true),
+                PrivacySettings(screenCaptureProtectionEnabled = true),
                 PrivacySettings.fromProto(settings.privacySettings),
             )
             assertEquals(

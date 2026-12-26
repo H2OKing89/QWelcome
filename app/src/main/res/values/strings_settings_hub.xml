@@ -1,11 +1,11 @@
 <resources>
-    <string name="settings_profile_title">Technician profile</string>
+    <string name="settings_profile_title">Your profile</string>
     <string name="settings_profile_edit">Edit profile</string>
     <string name="settings_profile_setup">Set up your profile</string>
     <string name="settings_profile_setup_hint">Add the details used in your message signature.</string>
     <string name="settings_profile_saved">Profile saved</string>
     <string name="settings_privacy_title">Privacy &amp; protection</string>
-    <string name="settings_privacy_summary">Control diagnostics and screen capture.</string>
+    <string name="settings_privacy_summary">Customer details and screen capture.</string>
     <string name="settings_backup_title">Backup &amp; restore</string>
     <string name="settings_backup_summary">Save your setup or restore a backup.</string>
     <string name="settings_updates_title">About &amp; updates</string>

@@ -58,18 +58,11 @@ val TechProfile.Companion.empty: TechProfile
 fun PrivacySettings.toProto(): PrivacySettingsProto =
     PrivacySettingsProto
         .newBuilder()
-        .setCrashReportingEnabled(crashReportingEnabled)
         .setScreenCaptureProtectionEnabled(screenCaptureProtectionEnabled)
         .build()
 
 fun PrivacySettings.Companion.fromProto(proto: PrivacySettingsProto): PrivacySettings =
     PrivacySettings(
-        crashReportingEnabled =
-            if (proto.hasCrashReportingEnabled()) {
-                proto.crashReportingEnabled
-            } else {
-                false
-            },
         screenCaptureProtectionEnabled = proto.screenCaptureProtectionEnabled,
     )
 

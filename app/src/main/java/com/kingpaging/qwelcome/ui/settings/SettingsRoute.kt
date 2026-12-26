@@ -99,7 +99,6 @@ fun SettingsRoute(
         onOpenImport = onOpenImport,
         onOpenTemplates = onOpenTemplates,
         onSaveProfile = viewModel::save,
-        onSetCrashReportingEnabled = viewModel::setCrashReportingEnabled,
         onSetScreenCaptureProtectionEnabled = viewModel::setScreenCaptureProtectionEnabled,
         onDismissDownloadConfirmation = viewModel::dismissDownloadConfirmation,
         onConfirmDownload = viewModel::confirmDownloadFromDialog,

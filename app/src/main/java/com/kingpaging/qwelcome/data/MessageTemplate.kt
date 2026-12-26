@@ -21,8 +21,8 @@ object MessageTemplate {
     val PLACEHOLDERS =
         listOf(
             KEY_CUSTOMER_NAME to "Customer's name",
-            KEY_SSID to "WiFi network name",
-            KEY_PASSWORD to "WiFi password",
+            KEY_SSID to "Wi-Fi network name",
+            KEY_PASSWORD to "Wi-Fi password",
             KEY_ACCOUNT_NUMBER to "Account number",
             KEY_TECH_SIGNATURE to "Tech signature (name, title, dept)",
         )

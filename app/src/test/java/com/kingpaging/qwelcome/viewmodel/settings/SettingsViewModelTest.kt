@@ -114,22 +114,6 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `setCrashReportingEnabled saves updated privacy settings`() =
-        runTest {
-            var storedSettings = PrivacySettings(crashReportingEnabled = true)
-            coEvery { mockStore.updatePrivacySettings(any()) } coAnswers {
-                @Suppress("UNCHECKED_CAST")
-                val transform = invocation.args[0] as (PrivacySettings) -> PrivacySettings
-                storedSettings = transform(storedSettings)
-            }
-
-            vm.setCrashReportingEnabled(false)
-            advanceUntilIdle()
-
-            assertEquals(false, storedSettings.crashReportingEnabled)
-        }
-
-    @Test
     fun `setScreenCaptureProtectionEnabled saves updated privacy settings`() =
         runTest {
             var storedSettings = PrivacySettings(screenCaptureProtectionEnabled = false)
@@ -143,26 +127,6 @@ class SettingsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(true, storedSettings.screenCaptureProtectionEnabled)
-        }
-
-    @Test
-    fun `privacy setters preserve both changes when invoked before dispatcher advancement`() =
-        runTest {
-            var storedSettings = PrivacySettings(crashReportingEnabled = true)
-            coEvery { mockStore.updatePrivacySettings(any()) } coAnswers {
-                @Suppress("UNCHECKED_CAST")
-                val transform = invocation.args[0] as (PrivacySettings) -> PrivacySettings
-                storedSettings = transform(storedSettings)
-            }
-
-            vm.setCrashReportingEnabled(false)
-            vm.setScreenCaptureProtectionEnabled(true)
-            advanceUntilIdle()
-
-            assertEquals(
-                PrivacySettings(crashReportingEnabled = false, screenCaptureProtectionEnabled = true),
-                storedSettings,
-            )
         }
 
     @Test

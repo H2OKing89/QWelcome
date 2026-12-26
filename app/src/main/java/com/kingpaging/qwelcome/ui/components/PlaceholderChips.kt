@@ -15,30 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.data.MessageTemplate
+import com.kingpaging.qwelcome.data.PLACEHOLDER_LABELS
 import com.kingpaging.qwelcome.ui.theme.LocalDarkTheme
-
-private object PlaceholderLabels {
-    private val shortLabelResources =
-        mapOf(
-            MessageTemplate.KEY_CUSTOMER_NAME to R.string.label_placeholder_customer,
-            MessageTemplate.KEY_SSID to R.string.label_placeholder_ssid,
-            MessageTemplate.KEY_PASSWORD to R.string.label_placeholder_password,
-            MessageTemplate.KEY_ACCOUNT_NUMBER to R.string.label_placeholder_account_number,
-            MessageTemplate.KEY_TECH_SIGNATURE to R.string.label_placeholder_signature,
-        )
-
-    @Composable
-    fun getShortLabel(placeholder: String): String {
-        val labelResource = shortLabelResources[placeholder]
-        return if (labelResource != null) {
-            stringResource(labelResource)
-        } else {
-            placeholder.removePrefix("{{ ").removeSuffix(" }}")
-        }
-    }
-}
 
 @Composable
 fun InteractivePlaceholderChip(
@@ -72,7 +50,7 @@ fun InteractivePlaceholderChip(
             ),
     ) {
         Text(
-            text = PlaceholderLabels.getShortLabel(placeholder),
+            text = PLACEHOLDER_LABELS[placeholder]?.let { stringResource(it) } ?: placeholder,
             style = MaterialTheme.typography.labelMedium,
             color = chipColor.copy(alpha = textAlpha),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),

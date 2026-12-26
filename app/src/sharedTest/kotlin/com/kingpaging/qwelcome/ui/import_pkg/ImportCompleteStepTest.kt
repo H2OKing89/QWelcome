@@ -54,7 +54,7 @@ class ImportCompleteStepTest {
 
         composeRule.runOnIdle { profileImported = true }
 
-        composeRule.onNodeWithText("Your data has been successfully restored.").assertIsDisplayed()
+        composeRule.onNodeWithText("Your backup has been restored.").assertIsDisplayed()
     }
 
     @Test
@@ -68,6 +68,6 @@ class ImportCompleteStepTest {
 
         assertEquals("1 template and your profile were imported", popUp(templates = 1, profile = true))
         assertEquals("3 templates and your profile were imported", popUp(templates = 3, profile = true))
-        assertEquals("Successfully imported 3 templates", popUp(templates = 3, profile = false))
+        assertEquals("3 templates imported", popUp(templates = 3, profile = false))
     }
 }

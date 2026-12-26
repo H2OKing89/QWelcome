@@ -204,7 +204,8 @@ class TemplateEditorViewModelTest {
             val expectedMessage =
                 resourceProvider.getString(
                     R.string.error_template_missing_placeholders,
-                    "customer_name, ssid",
+                    listOf(R.string.label_placeholder_customer, R.string.label_placeholder_ssid)
+                        .joinToString { resourceProvider.getString(it) },
                 )
 
             viewModel.events.test {

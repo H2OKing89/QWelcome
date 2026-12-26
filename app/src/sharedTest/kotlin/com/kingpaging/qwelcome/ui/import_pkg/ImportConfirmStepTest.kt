@@ -112,7 +112,7 @@ class ImportConfirmStepTest {
 
         composeRule.onNodeWithText(context.getString(R.string.import_warning_newer_version)).assertIsDisplayed()
         composeRule
-            .onNodeWithText(context.getString(R.string.import_warning_needs_fixing, "Welcome", "Missing: ssid"))
+            .onNodeWithText(context.getString(R.string.import_warning_needs_fixing, "Welcome", "Missing: Network name"))
             .assertIsDisplayed()
     }
 

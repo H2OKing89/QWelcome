@@ -7,7 +7,7 @@
     <string name="error_import_blank_template_content">Each imported template must have message content.</string>
     <string name="import_warnings_title">Review before importing</string>
     <string name="import_warning_newer_version">This backup was made by a newer Hello. Some of it may not be restored.</string>
-    <string name="import_warning_long_content">Template “%1$s” has long message content (%2$d characters).</string>
+    <string name="import_warning_long_content">Template “%1$s” is very long (%2$d characters).</string>
     <string name="import_warning_needs_fixing">Template “%1$s” can’t be used until you fix it. %2$s</string>
     <string name="import_change_replaces">Replaces yours</string>
     <string name="import_change_unchanged">Unchanged</string>

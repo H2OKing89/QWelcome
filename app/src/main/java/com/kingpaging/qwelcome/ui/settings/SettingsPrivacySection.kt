@@ -29,20 +29,12 @@ import com.kingpaging.qwelcome.data.PrivacySettings
 @Composable
 internal fun SettingsPrivacySection(
     privacySettings: PrivacySettings?,
-    onSetCrashReportingEnabled: (Boolean) -> Unit,
     onSetScreenCaptureProtectionEnabled: (Boolean) -> Unit,
 ) {
     Text(
         text = stringResource(R.string.settings_privacy_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    PrivacySettingRow(
-        title = stringResource(R.string.label_crash_reporting),
-        description = stringResource(R.string.settings_crash_reporting_summary),
-        checked = privacySettings?.crashReportingEnabled ?: false,
-        enabled = privacySettings != null,
-        onCheckedChange = onSetCrashReportingEnabled,
     )
     PrivacySettingRow(
         title = stringResource(R.string.label_screen_capture_protection),

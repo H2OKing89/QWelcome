@@ -6,44 +6,42 @@
     <string name="error_name_empty">Customer name is required</string>
     <string name="error_phone_empty">Phone number is required</string>
     <string name="error_phone_invalid">Enter a valid US phone number</string>
-    <string name="error_phone_partial">Enter 10-digit US number (%1$d/10)</string>
+    <string name="error_phone_partial">Enter a 10-digit US number (%1$d of 10)</string>
     <string name="error_phone_too_many_digits">Too many digits (%1$d)</string>
     <string name="error_phone_foreign">Only US numbers. Use Share for other numbers.</string>
     <string name="error_phone_area_code">Area code can\'t start with %1$c</string>
     <string name="error_phone_exchange">The number after the area code can\'t start with %1$c</string>
-    <string name="error_ssid_empty">WiFi network name is required</string>
-    <string name="error_ssid_too_long">SSID exceeds 32 bytes (multi-byte chars count more)</string>
-    <string name="error_password_empty">WiFi password is required</string>
+    <string name="error_ssid_empty">Network name is required</string>
+    <string name="error_ssid_too_long">Network name is too long. Accents and emoji count double or more.</string>
+    <string name="error_password_empty">Password is required</string>
     <string name="error_password_too_short">Password must be at least 8 characters</string>
-    <string name="error_password_partial">Password must be at least 8 characters (%1$d/8)</string>
-    <string name="error_password_too_long">Password cannot exceed 63 characters</string>
+    <string name="error_password_partial">Password must be at least 8 characters (%1$d of 8)</string>
+    <string name="error_password_too_long">Password can\'t be longer than 63 characters</string>
     <string name="error_wifi_more_than_one_line">Pasted text has more than one line or column</string>
     <string name="error_account_empty">Account number is required</string>
 
     <!-- Toast messages -->
     <string name="toast_form_cleared">Form cleared for new customer</string>
     <string name="action_undo">Undo</string>
-    <string name="toast_no_browser">No browser available to open link</string>
-    <string name="toast_check_cooldown">Checked recently, try again in %1$ds</string>
-    <string name="toast_rate_limited_retry">Rate limited by GitHub. Try again in %1$ds.</string>
-    <string name="toast_rate_limited">Rate limited by GitHub. Try again later.</string>
+    <string name="toast_no_browser">No browser found to open the link</string>
+    <string name="toast_check_cooldown">Checked just now. Try again in %1$d s.</string>
+    <string name="toast_rate_limited_retry">GitHub is busy. Try again in %1$d s.</string>
+    <string name="toast_rate_limited">GitHub is busy. Try again later.</string>
 
     <!-- Navigator -->
     <string name="toast_no_messaging_app">No messaging app found</string>
-    <string name="toast_unable_open_messaging">Unable to open messaging app</string>
-    <string name="toast_no_share_app">No app available to share</string>
-    <string name="toast_unable_share">Unable to share</string>
+    <string name="toast_unable_open_messaging">Couldn\'t open the messaging app. Try again.</string>
+    <string name="toast_no_share_app">No app found to share with</string>
+    <string name="toast_unable_share">Couldn\'t share. Try again.</string>
 
     <!-- Import screen -->
-    <string name="toast_could_not_open_file">Could not open file</string>
-    <string name="toast_permission_denied_read">Permission denied to read file</string>
-    <string name="toast_error_reading_file">Error reading file: %1$s</string>
-    <string name="toast_unexpected_error">Unexpected error: %1$s</string>
+    <string name="toast_could_not_open_file">Couldn\'t open the file. Try again.</string>
+    <string name="toast_permission_denied_read">Hello may not read this file. Choose it again.</string>
     <string name="toast_clipboard_empty">Clipboard is empty</string>
-    <string name="toast_cannot_access_clipboard">Cannot access clipboard</string>
-    <string name="toast_import_too_large">Import is too large (max %1$s)</string>
+    <string name="toast_cannot_access_clipboard">Couldn\'t read the clipboard. Try again.</string>
+    <string name="toast_import_too_large">This file or text is too large (at most %1$s)</string>
     <string name="error_import_empty_input">This file or text is empty.</string>
-    <string name="error_import_too_large">Import too large (max %1$s)</string>
+    <string name="error_import_too_large">This file or text is too large (at most %1$s)</string>
 
     <!-- Export screen -->
     <string name="toast_failed_save_file">The file was not saved. Try again or choose another place.</string>
@@ -52,8 +50,8 @@
     <string name="error_import_damaged">This backup is damaged or incomplete. Nothing was changed.</string>
     <string name="error_import_newer">This needs a newer Hello. Update the app first. Nothing was changed.</string>
     <string name="error_import_too_big">This is too big for shared templates. Nothing was changed.</string>
-    <string name="export_type_full_backup">Full Backup</string>
-    <string name="error_export_too_large">Export too large (max %1$s)</string>
+    <string name="export_type_full_backup">Full backup</string>
+    <string name="error_export_too_large">The backup is too large (at most %1$s)</string>
     <string name="error_export_failed">The export did not work. Please try again.</string>
 
     <!-- QR code bottom sheet -->
@@ -66,7 +64,7 @@
     <string name="toast_template_updated">Updated: %1$s</string>
     <string name="toast_template_deleted">Deleted: %1$s</string>
     <string name="toast_template_duplicated">Duplicated: %1$s</string>
-    <string name="toast_template_active">%1$s selected</string>
+    <string name="toast_template_active">“%1$s” is in use now</string>
     <string name="toast_template_renamed">Renamed: %1$s</string>
     <string name="title_templates">Templates</string>
     <string name="label_search_templates">Search templates</string>
@@ -89,7 +87,7 @@
   </plurals>
     <string name="content_desc_builtin_template">Built-in (duplicate to customize)</string>
     <string name="content_desc_template_actions_named">Actions for %1$s</string>
-    <string name="content_desc_active_template">Active template</string>
+    <string name="content_desc_active_template">Template in use</string>
     <string name="content_desc_use_named_template">Use %1$s</string>
     <string name="content_desc_preview_named_template">Preview %1$s</string>
     <string name="content_desc_invalid_template">Template needs fixing</string>
@@ -125,53 +123,53 @@
     <string name="error_template_update_failed">Couldn’t update the template</string>
     <string name="error_template_delete_failed">Couldn’t delete the template</string>
     <string name="error_template_duplicate_failed">Couldn’t duplicate the template</string>
-    <string name="text_template_unsaved_changes_warning">You have unsaved changes. Are you sure you want to discard them?</string>
-    <string name="title_create_template">Create Template</string>
-    <string name="title_edit_template">Edit Template</string>
+    <string name="text_template_unsaved_changes_warning">Your changes will be lost.</string>
+    <string name="title_create_template">Create template</string>
+    <string name="title_edit_template">Edit template</string>
     <string name="label_name">Name</string>
     <string name="label_insert">Insert</string>
     <string name="hint_template_empty_content">No message content yet — tap edit to add your message</string>
-    <string name="label_placeholder_customer">Customer</string>
-    <string name="label_placeholder_ssid">SSID</string>
+    <string name="label_placeholder_customer">Customer name</string>
+    <string name="label_placeholder_ssid">Network name</string>
     <string name="label_placeholder_password">Password</string>
-    <string name="label_placeholder_account_number">Account #</string>
+    <string name="label_placeholder_account_number">Account number</string>
     <string name="label_placeholder_signature">Signature</string>
     <string name="label_message">Message</string>
     <string name="error_name_required">Name is required</string>
-    <string name="title_delete_template">Delete Template?</string>
-    <string name="text_delete_template_confirm">Are you sure you want to delete \&quot;%1$s\&quot;? This action cannot be undone.</string>
-    <string name="text_delete_active_template_confirm">\&quot;%1$s\&quot; is currently active. Deleting it will switch you back to the built-in Default template.</string>
+    <string name="title_delete_template">Delete template?</string>
+    <string name="text_delete_template_confirm">Delete “%1$s”? This can\'t be undone.</string>
+    <string name="text_delete_active_template_confirm">“%1$s” is in use. If you delete it, the built-in Default template is used instead.</string>
 
     <!-- Import screen -->
     <string name="title_import">Import</string>
-    <string name="title_import_intro">Import Templates or a Full Backup</string>
-    <string name="text_import_intro_description">You can import from a file or paste the backup text directly.</string>
-    <string name="status_decoding">Decoding&#8230;</string>
+    <string name="title_import_intro">Import templates or a full backup</string>
+    <string name="text_import_intro_description">Choose a file, or paste the text of a backup.</string>
+    <string name="status_decoding">Reading&#8230;</string>
     <string name="content_desc_select_file_to_import">Select file to import</string>
-    <string name="action_select_file">Select File</string>
+    <string name="action_select_file">Select file</string>
     <string name="content_desc_paste_from_clipboard">Paste from clipboard</string>
-    <string name="action_paste_from_clipboard">Paste from Clipboard</string>
+    <string name="action_paste_from_clipboard">Paste from clipboard</string>
     <string name="content_desc_error">Error</string>
-    <string name="title_ready_to_import">Ready to Import</string>
+    <string name="title_ready_to_import">Ready to import</string>
     <string name="text_import_review_full_backup">Look through the list before you confirm. A template that says “Replaces yours” overwrites your version. Nothing else is deleted.</string>
 
-    <string name="label_tech_profile">Tech Profile</string>
-    <string name="error_invalid_import_data">Invalid import data</string>
+    <string name="label_tech_profile">Your profile</string>
+    <string name="error_invalid_import_data">This backup can\'t be read. Nothing was changed.</string>
     <string name="error_import_failed">The import did not work. Nothing was changed.</string>
     <string name="status_importing">Importing&#8230;</string>
     <string name="content_desc_confirm_import">Confirm import</string>
     <string name="content_desc_success">Success</string>
-    <string name="title_import_complete">Import Complete!</string>
+    <string name="title_import_complete">Import complete</string>
     <string name="text_import_complete_template_pack">Your templates are ready to use.</string>
-    <string name="text_import_complete_full_backup">Your data has been successfully restored.</string>
+    <string name="text_import_complete_full_backup">Your backup has been restored.</string>
 
     <!-- Export screen -->
     <string name="title_export">Export</string>
     <string name="text_export_description">A backup holds all your templates and your profile. To share single templates, open Templates, tap the three dots, then Share.</string>
     <string name="text_export_full_backup_description">Your templates, your profile and the message in use. Privacy settings stay on each phone.</string>
-    <string name="status_export_ready">%1$s Ready (%2$s)</string>
+    <string name="status_export_ready">%1$s ready (%2$s)</string>
     <string name="content_desc_save_to_file">Save to file</string>
-    <string name="action_save_to_file">Save to File</string>
+    <string name="action_save_to_file">Save to file</string>
     <string name="subject_qwelcome_export">%1$s from Hello by QKing</string>
 
     <!-- QR code bottom sheet -->
@@ -184,8 +182,8 @@
 
     <!-- Customer Intake Screen -->
     <string name="label_template">Template</string>
-    <string name="label_active">Active</string>
-    <string name="action_manage_templates">Manage Templates…</string>
+    <string name="label_active">In use</string>
+    <string name="action_manage_templates">Manage templates…</string>
     <string name="label_customer_name">Name</string>
     <string name="label_customer_phone">Phone number</string>
     <string name="label_wifi_ssid">Network name (SSID)</string>
@@ -207,35 +205,34 @@
     <string name="action_sms">Text</string>
     <string name="action_share">Share</string>
     <string name="action_show_qr">QR code</string>
-    <string name="content_desc_new_customer">New Customer</string>
+    <string name="content_desc_new_customer">New customer</string>
     <string name="content_desc_settings">Settings</string>
     <string name="content_desc_warning">Warning</string>
 
     <!-- Open Network Support -->
-    <string name="hint_password_disabled">Password not required for open networks</string>
+    <string name="hint_password_disabled">An open network has no password</string>
 
     <!-- Settings Screen -->
     <string name="title_settings">Settings</string>
     <string name="content_desc_back">Back</string>
     <string name="dialog_discard_changes_title">Discard changes?</string>
-    <string name="dialog_discard_changes_message">You have unsaved changes that will be lost.</string>
+    <string name="dialog_discard_changes_message">Your changes will be lost.</string>
     <string name="action_discard">Discard</string>
     <string name="action_keep_editing">Keep editing</string>
-    <string name="label_tech_name">Tech name</string>
+    <string name="label_tech_name">Your name</string>
     <string name="label_title">Title</string>
     <string name="label_department_line">Department / line</string>
-    <string name="text_currently_using_template">Currently using: %1$s</string>
-    <string name="action_save_profile">Save Profile</string>
-    <string name="label_crash_reporting">Crash reporting</string>
+    <string name="text_currently_using_template">In use: %1$s</string>
+    <string name="action_save_profile">Save profile</string>
     <string name="label_screen_capture_protection">Screen capture protection</string>
-    <string name="toast_failed_save_privacy_settings">Failed to save privacy settings</string>
-    <string name="toast_failed_save_profile">Failed to save profile</string>
+    <string name="toast_failed_save_privacy_settings">Couldn\'t save the setting. Try again.</string>
+    <string name="toast_failed_save_profile">Couldn\'t save your profile. Try again.</string>
     <string name="label_version_format">Version %1$s</string>
     <string name="status_up_to_date">Up to date</string>
     <string name="status_update_available">v%1$s available</string>
-    <string name="title_update_available">Update Available</string>
+    <string name="title_update_available">Update available</string>
     <string name="text_update_download_confirm">Download v%1$s (%2$s)? This may use mobile data.</string>
-    <string name="action_download_update">Download Update</string>
+    <string name="action_download_update">Download update</string>
     <string name="status_download_queued">Download queued&#8230;</string>
     <string name="status_downloading_unknown">Downloading update&#8230;</string>
     <string name="status_downloading_progress">Downloading %1$s of %2$s (%3$d%%)</string>
@@ -248,14 +245,14 @@
     <string name="status_verifying_update">Verifying update&#8230;</string>
     <string name="status_ready_to_install">Update ready to install</string>
     <string name="status_permission_required">Allow app installs for Hello by QKing in system settings, then retry.</string>
-    <string name="status_installing">Launching Android installer&#8230;</string>
-    <string name="action_install_update">Install Update</string>
-    <string name="action_open_install_settings">Allow Install</string>
-    <string name="action_retry_install">Retry Install</string>
+    <string name="status_installing">Opening the Android installer&#8230;</string>
+    <string name="action_install_update">Install update</string>
+    <string name="action_open_install_settings">Allow install</string>
+    <string name="action_retry_install">Retry install</string>
     <string name="status_checking_updates">Checking&#8230;</string>
-    <string name="action_check_updates">Check for Updates</string>
+    <string name="action_check_updates">Check for updates</string>
     <string name="action_open_release_page">Release notes and download</string>
-    <string name="error_update_install_unavailable">Android installer is unavailable on this device</string>
+    <string name="error_update_install_unavailable">Couldn\'t open the Android installer. Try again.</string>
 
     <!-- Accessibility / Shared Actions -->
     <string name="action_save">Save</string>
@@ -274,8 +271,8 @@
         <item quantity="other">%1$d templates</item>
     </plurals>
     <plurals name="import_success">
-        <item quantity="one">Successfully imported %1$d template</item>
-        <item quantity="other">Successfully imported %1$d templates</item>
+        <item quantity="one">%1$d template imported</item>
+        <item quantity="other">%1$d templates imported</item>
     </plurals>
     <plurals name="import_success_with_profile">
         <item quantity="one">%1$d template and your profile were imported</item>

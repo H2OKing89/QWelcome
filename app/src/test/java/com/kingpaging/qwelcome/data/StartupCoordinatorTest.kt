@@ -59,7 +59,7 @@ class StartupCoordinatorTest {
             val settings = context.settings.data.first()
             assertTrue(settings.templatesList.isEmpty())
             assertEquals(
-                PrivacySettings(crashReportingEnabled = false, screenCaptureProtectionEnabled = true),
+                PrivacySettings(screenCaptureProtectionEnabled = true),
                 PrivacySettings.fromProto(settings.privacySettings),
             )
 

@@ -1,6 +1,6 @@
 # Architecture
 
-Hello by QKing (called Q Welcome up to version 2.7.3) is an Android application for fiber technicians to prepare and send WiFi welcome messages. It uses Kotlin, Jetpack Compose, Material 3, Proto DataStore, and Navigation Compose. The application has two Gradle modules:
+Hello by QKing (called Q Welcome up to version 2.7.3) is an Android application for fiber technicians to prepare and send Wi-Fi welcome messages. It uses Kotlin, Jetpack Compose, Material 3, Proto DataStore, and Navigation Compose. The application has two Gradle modules:
 
 - `:app` contains Android UI, ViewModels, data access, navigation, and Android integrations.
 - `:proto` owns the `UserPreferences` schema and generated Proto types.

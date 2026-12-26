@@ -289,7 +289,7 @@ refuses a version older than the latest one.
 If the update through the app fails, tap **View on GitHub** there, open **Releases**, download the APK and install it by
 hand. If the version itself is bad, see [Hotfix Process](#hotfix-process-emergency-only).
 
-**Reading a crash report.** The release build shortens the names in the code. `mapping-vX.Y.Z.txt.gz` from the `release` job
+**Reading a crash.** The app sends no crash reports; the text comes from `adb logcat -b crash`. The release build shortens the names in the code. `mapping-vX.Y.Z.txt.gz` from the `release` job
 turns them back: unpack it with `gunzip`, then run `retrace mapping-vX.Y.Z.txt crash.txt`. `retrace` is in
 `cmdline-tools/latest/bin` of the Android SDK. The file is not published on GitHub.
 
@@ -318,7 +318,6 @@ Set these in GitLab under **Settings → CI/CD → Variables**, each with the en
 | `KEYSTORE_BASE64` | The release keystore: `base64 -w0 qwelcome-release.keystore` |
 | `KEYSTORE_PASSWORD` | Password of the keystore |
 | `KEY_PASSWORD` | Password of the key `qwelcome` in it |
-| `GOOGLE_SERVICES_JSON_BASE64` | The Firebase file of the release app: `base64 -w0 google-services.json` |
 | `GITHUB_RELEASE_TOKEN` | A fine-grained GitHub token for the repository `Hello_by_QKing` only, with **Contents: Read and write**. Write its end date into [GitLab CI](GITLAB_CI.md#expires) |
 
 Never replace the keystore. Phones refuse an update that is signed with another key, and the job stops if it is.
