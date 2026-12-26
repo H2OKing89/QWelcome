@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
    ./gradlew :app:compileDebugAndroidTestKotlin :app:assembleSmoke
    ```
 
-2. GitLab does not run the device tests. After a change to a screen, to navigation or to saved data, run the matching class on a phone, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests).
+2. GitLab runs the screen tests in `app/src/sharedTest` on an imitated Android, but not the device tests. After a change to a screen, to navigation or to saved data, run the matching class on a phone, see [Device Tests](docs/TROUBLESHOOTING.md#device-tests).
 3. Write in the merge request on which phone the change was tried, or that nobody tried it, and whether customer details are now stored or logged anywhere new.
 
 ## Guides
@@ -147,7 +147,9 @@ Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBac
 
 ## Testing
 
-- Unit tests: `app/src/test`. Device tests: `app/src/androidTest`
+- Unit tests: `app/src/test`. Device tests: `app/src/androidTest`. Tests in `app/src/sharedTest` run as both, on the computer with Robolectric
+- `WholeVisitTest` plays one customer visit on Android 8 and 15. It must pass after every change to the form or to sending
+- Put a new screen test in `sharedTest`. It belongs in `androidTest` only when it needs the real application, pictures, printing or animation time. For a single test that needs a phone, call `onlyOnAPhone("why")` first
 - Stand-ins for both, such as `FakeNavigator`, `FakeSoundPlayer` and `FakeAppUpdater`, are in `app/src/sharedTest`
 
 ```kotlin

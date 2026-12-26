@@ -34,6 +34,7 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.PrivacySettings
 import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
+import com.kingpaging.qwelcome.testutil.onlyOnAPhone
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 import org.junit.Assert.assertEquals
@@ -134,6 +135,7 @@ class SettingsScreenNavigationTest {
 
     @Test
     fun compactScreenWithDoubleTextSize_keepsSaveAboveKeyboard() {
+        onlyOnAPhone("needs a real keyboard")
         setScreenContent(fontScale = 2f)
         openProfile()
         nameField().performScrollTo().performClick().performTextReplacement("Jordan")

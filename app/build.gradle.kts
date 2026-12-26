@@ -2,6 +2,7 @@ import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import java.time.Duration
 import java.util.Properties
 
 plugins {
@@ -111,7 +112,26 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Screen tests in sharedTest also run on the computer and need the texts of the app.
+        unitTests.isIncludeAndroidResources = true
     }
+}
+
+// Android itself for the screen tests on the computer, about 300 MB. Gradle fetches it like every other library,
+// so the pipeline keeps it. Robolectric would download it by itself in every run. Each version needs its own
+// configuration, or Gradle would keep only the newest.
+val robolectricAndroid8 = configurations.create("robolectricAndroid8") { isTransitive = false }
+val robolectricAndroid15 = configurations.create("robolectricAndroid15") { isTransitive = false }
+val copyRobolectricAndroid =
+    tasks.register<Sync>("copyRobolectricAndroid") {
+        from(robolectricAndroid8, robolectricAndroid15)
+        into(layout.buildDirectory.dir("robolectric"))
+    }
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricAndroid)
+    // A screen that never comes to rest would otherwise hold the build until the pipeline gives up.
+    timeout.set(Duration.ofMinutes(10))
+    systemProperty("robolectric.dependency.dir", copyRobolectricAndroid.get().destinationDir.path)
 }
 
 tasks.withType<KotlinJvmCompile>().configureEach {
@@ -156,6 +176,13 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.espresso.intents)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    robolectricAndroid8(libs.robolectric.android8)
+    robolectricAndroid15(libs.robolectric.android15)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.zxing.core)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -22,6 +22,10 @@ protobufPlugin = "0.10.0"
 coroutinesTest = "1.11.0"
 turbine = "1.2.1"
 mockk = "1.14.11"
+robolectric = "4.18.1"
+# Android 8 and 15 for Robolectric. They belong to its version: a test that misses one names the file it needs.
+robolectricAndroid8 = "8.0.0_r4-robolectric-r1-i7"
+robolectricAndroid15 = "15-robolectric-14663667-2-i7"
 # Navigation Compose
 navigationCompose = "2.10.2"
 # Firebase
@@ -62,6 +66,9 @@ protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite",
 protobuf-protoc = { group = "com.google.protobuf", name = "protoc", version.ref = "protobuf" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+robolectric-android8 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroid8" }
+robolectric-android15 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroid15" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 # Navigation Compose
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
