@@ -85,6 +85,7 @@ android {
             applicationIdSuffix = ".smoke"
             versionNameSuffix = "+smoke"
             proguardFile("proguard-smoke.pro")
+            testProguardFile("proguard-smoke-test.pro")
             // Exercise release shrinking without requiring production signing credentials.
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
