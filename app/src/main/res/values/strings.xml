@@ -63,7 +63,7 @@
     <string name="toast_permission_denied">Permission denied</string>
     <string name="toast_failed_create_temp">Failed to create temporary file</string>
     <string name="toast_failed_share">Failed to share: %1$s</string>
-    <string name="chooser_share_wifi_qr">Share WiFi QR Code</string>
+    <string name="chooser_share_wifi_qr">Share Wi-Fi QR code</string>
 
     <!-- Template list -->
     <string name="toast_template_created">Created: %1$s</string>
@@ -191,7 +191,8 @@
     <string name="content_desc_wifi_qr_code">WiFi QR Code</string>
     <string name="label_network">Network:</string>
     <string name="label_security">Security:</string>
-    <string name="share_text_wifi_network_qr">WiFi Network: %1$s\nScan the QR code to connect!</string>
+    <string name="share_text_wifi_sign">Wi-Fi name: %1$s\nPassword: %2$s\n\nOn this phone: open Wi-Fi settings, choose this name and enter the password. Other phones can scan the code in the picture.</string>
+    <string name="share_text_wifi_sign_open">Wi-Fi name: %1$s\nNo password needed. Choose this name in your Wi-Fi settings.</string>
 
     <!-- Header branding -->
 

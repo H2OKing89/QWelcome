@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.data
 
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 
 /** One immutable snapshot supplies both the encoded QR and its printed credentials. */
@@ -20,6 +21,14 @@ data class WifiQrImageRequest(
 
     internal val isOpen: Boolean
         get() = effectiveSecurityType == WifiQrGenerator.SecurityType.OPEN
+
+    /** Goes beside a shared picture, which often arrives on the very phone that should connect. */
+    internal fun shareText(text: (Int, Array<String>) -> String): String =
+        if (isOpen) {
+            text(R.string.share_text_wifi_sign_open, arrayOf(ssid))
+        } else {
+            text(R.string.share_text_wifi_sign, arrayOf(ssid, password))
+        }
 
     internal fun payload(): String =
         WifiQrGenerator.generateWifiString(ssid, password, effectiveSecurityType, isHiddenNetwork)

@@ -4,10 +4,10 @@ import androidx.annotation.StringRes
 import com.kingpaging.qwelcome.R
 
 /**
- * Generates WiFi QR code strings in the standard WIFI: URI format.
+ * Generates Wi-Fi QR code strings in the standard WIFI: URI format.
  *
  * The generated string can be encoded into a QR code that, when scanned,
- * allows devices to automatically connect to the WiFi network.
+ * allows devices to automatically connect to the Wi-Fi network.
  */
 object WifiQrGenerator {
     enum class SecurityType(
@@ -36,7 +36,7 @@ object WifiQrGenerator {
     const val MAX_SSID_LENGTH_BYTES = WIFI_MAX_SSID_LENGTH_BYTES
 
     /**
-     * Validates a WiFi password according to WPA/WPA2 requirements.
+     * Validates a Wi-Fi password according to WPA/WPA2 requirements.
      *
      * WPA/WPA2 passwords must be:
      * - At least 8 characters long
@@ -81,13 +81,13 @@ object WifiQrGenerator {
      * Generates a string formatted for Wi-Fi QR codes.
      * Open networks omit the password; PSK/transition networks use WPA and WPA3-only uses SAE.
      *
-     * Special characters must be escaped in order: \ first, then ; , and "
+     * Special characters must be escaped in order: \ first, then ; , : and "
      *
      * Format: WIFI:T:<security>;S:<ssid>;P:<password>;[H:true;];
      *
      * @param ssid The network name (will be escaped)
      * @param password The network password (will be escaped)
-     * @return The WiFi URI string for QR code encoding
+     * @return The Wi-Fi URI string for QR code encoding
      * @throws IllegalArgumentException if ssid or password are invalid
      */
     fun generateWifiString(
@@ -115,12 +115,12 @@ object WifiQrGenerator {
     }
 
     /**
-     * Generates a WiFi QR string for open networks (no password required).
+     * Generates a Wi-Fi QR string for open networks (no password required).
      *
      * Format: WIFI:T:nopass;S:<ssid>;;
      *
      * @param ssid The network name (will be escaped)
-     * @return The WiFi URI string for QR code encoding
+     * @return The Wi-Fi URI string for QR code encoding
      * @throws IllegalArgumentException if ssid is invalid
      */
     fun generateOpenNetworkString(
@@ -140,7 +140,7 @@ object WifiQrGenerator {
     }
 
     /**
-     * Generates a WiFi string without validation (for cases where validation
+     * Generates a Wi-Fi string without validation (for cases where validation
      * has already been performed elsewhere).
      */
     internal fun generateWifiStringUnchecked(
@@ -153,12 +153,13 @@ object WifiQrGenerator {
     }
 
     /**
-     * Escapes special characters in WiFi QR code strings.
+     * Escapes special characters in Wi-Fi QR code strings.
      *
-     * Per the WiFi QR code specification, the following characters must be escaped:
+     * Per the Wi-Fi QR code specification, the following characters must be escaped:
      * - Backslash (\) -> \\
      * - Semicolon (;) -> \;
      * - Comma (,) -> \,
+     * - Colon (:) -> \:, without it some scanner apps read a wrong password
      * - Double quote (") -> \"
      *
      * Order matters: escape backslash first to avoid double-escaping.
@@ -168,10 +169,11 @@ object WifiQrGenerator {
             .replace("\\", "\\\\")
             .replace(";", "\\;")
             .replace(",", "\\,")
+            .replace(":", "\\:")
             .replace("\"", "\\\"")
 
     /**
-     * Result of validating WiFi credentials.
+     * Result of validating Wi-Fi credentials.
      *
      * Use [Error.messageResId] with `context.getString()` to get the localized error message.
      */

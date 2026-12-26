@@ -16,7 +16,7 @@ internal class QrCodeShareCache(
     ): File {
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Failed to create QR cache directory")
         pruneExpired()
-        val file = File.createTempFile("WiFi_QR_${sanitizeFileName(ssid).take(40)}_", ".png", directory)
+        val file = File.createTempFile("Wi-Fi_QR_${sanitizeFileName(ssid).take(40)}_", ".png", directory)
         var completed = false
         try {
             file.outputStream().use(encode)

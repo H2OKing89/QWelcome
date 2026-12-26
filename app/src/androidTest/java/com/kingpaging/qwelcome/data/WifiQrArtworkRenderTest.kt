@@ -15,6 +15,7 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import org.junit.Assert.assertEquals
@@ -23,6 +24,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.IOException
+
+private const val LETTER_POINTS = 612
 
 @RunWith(AndroidJUnit4::class)
 class WifiQrArtworkRenderTest {
@@ -33,8 +36,8 @@ class WifiQrArtworkRenderTest {
         requests().forEachIndexed { index, request ->
             val artwork = renderWifiQrBitmap(request)
             try {
-                assertEquals(3508, artwork.width)
-                assertEquals(4961, artwork.height)
+                assertEquals(2480, artwork.width)
+                assertEquals(3508, artwork.height)
                 assertCredentialsFitInsidePage(artwork)
                 if (index == 0) {
                     File(context.cacheDir, "wifi-qr-print-preview.png").outputStream().use {
@@ -83,6 +86,31 @@ class WifiQrArtworkRenderTest {
     }
 
     @Test
+    fun wordsOnLetterPaperAreLargeAndTheSentenceStaysOnOneLine() {
+        listOf(LABEL_SIZE, INSTRUCTION_SIZE, MIN_VALUE_SIZE).forEach { size ->
+            assertTrue("${LETTER_POINTS * size} points", LETTER_POINTS * size >= 14f)
+        }
+        val width = (LETTER_POINTS * TEXT_WIDTH).toInt()
+        val labels = wifiQrArtworkLabels(context.resources)
+        val lines = listOf(labels.instruction to INSTRUCTION_SIZE, labels.hiddenNetworkLabel to LABEL_SIZE)
+        lines.forEach { (text, size) ->
+            assertEquals(text, 1, wifiQrTextLayout(text, width, LETTER_POINTS * size, Color.BLACK).lineCount)
+        }
+    }
+
+    @Test
+    fun lettersThatLookAlikeAreDifferentInTheNetworkName() {
+        val shapes =
+            listOf("I", "l", "1").map { letter ->
+                val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+                wifiQrTextLayout(letter, 100, 60f, Color.BLACK, WifiQrNameTypeface).draw(Canvas(bitmap))
+                IntArray(100 * 100).also { bitmap.getPixels(it, 0, 100, 0, 0, 100, 100) }.toList()
+            }
+
+        assertEquals(3, shapes.toSet().size)
+    }
+
+    @Test
     fun requestNormalizesOpenCompatibilityAndDefaultsToMixedPersonal() {
         val default = WifiQrImageRequest("King", "12345678")
         assertEquals(WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL, default.effectiveSecurityType)
@@ -124,7 +152,8 @@ class WifiQrArtworkRenderTest {
                 "p".repeat(63),
                 securityType = WifiQrGenerator.SecurityType.WPA2_WPA3_PERSONAL,
             ),
-            WifiQrImageRequest("🏠".repeat(8), "password123"),
+            // ZXing misses some picture sizes when one emoji repeats eight times; the Letter test reads that name.
+            WifiQrImageRequest("Example 🏠 Familia 🐶", "password123"),
         )
 
     private fun expectedPayload(request: WifiQrImageRequest): String =
@@ -215,6 +244,7 @@ class WifiQrArtworkRenderTest {
             .decode(
                 BinaryBitmap(HybridBinarizer(source)),
                 mapOf(DecodeHintType.TRY_HARDER to true),
-            ).text
+            ).also { assertEquals("M", it.resultMetadata[ResultMetadataType.ERROR_CORRECTION_LEVEL]) }
+            .text
     }
 }

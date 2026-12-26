@@ -223,6 +223,15 @@ class WifiQrGeneratorTest {
     }
 
     @Test
+    fun `generateWifiString escapes colons, or older scanner apps read a wrong password`() {
+        assertEquals(
+            "WIFI:T:WPA;S:SHOP\\:2G;P:pass\\:word;;",
+            WifiQrGenerator.generateWifiString("SHOP:2G", "pass:word"),
+        )
+        assertEquals("WIFI:T:nopass;S:SHOP\\:2G;;", WifiQrGenerator.generateOpenNetworkString("SHOP:2G"))
+    }
+
+    @Test
     fun `generateWifiString escapes backslashes`() {
         val result = WifiQrGenerator.generateWifiString("My\\Network", "pass\\word")
         assertEquals("WIFI:T:WPA;S:My\\\\Network;P:pass\\\\word;;", result)

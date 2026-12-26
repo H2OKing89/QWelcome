@@ -199,7 +199,7 @@ internal class QrCodeActionController(
                             putExtra(Intent.EXTRA_STREAM, uri)
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                resources.getString(R.string.share_text_wifi_network_qr, request.ssid),
+                                request.shareText { id, details -> resources.getString(id, *details) },
                             )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }

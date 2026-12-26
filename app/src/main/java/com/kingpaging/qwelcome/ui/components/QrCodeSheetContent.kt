@@ -42,9 +42,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
+import com.kingpaging.qwelcome.data.WIFI_QR_PRINT_HEIGHT
+import com.kingpaging.qwelcome.data.WIFI_QR_PRINT_WIDTH
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 
-private const val ARTWORK_ASPECT_RATIO = 3508f / 4961f
+private const val ARTWORK_ASPECT_RATIO = WIFI_QR_PRINT_WIDTH.toFloat() / WIFI_QR_PRINT_HEIGHT
 private const val LARGE_FONT_SCALE = 1.3f
 private val ArtworkPlaceholderInk = Color(0xFF34323D)
 

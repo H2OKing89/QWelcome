@@ -37,7 +37,7 @@ class QrCodeImageServiceTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun printableShareImageHasA3DimensionsAndDecodesActualCredentials() =
+    fun printableShareImageHasA4DimensionsAndDecodesActualCredentials() =
         runBlocking {
             val request = WifiQrImageRequest(ssid = "King", password = "12345678")
             val uri = QrCodeImageService(context).prepareShare(request)
@@ -55,8 +55,8 @@ class QrCodeImageServiceTest {
                 BitmapFactory.decodeStream(it, null, bounds)
             }
 
-            assertEquals(3508, bounds.outWidth)
-            assertEquals(4961, bounds.outHeight)
+            assertEquals(2480, bounds.outWidth)
+            assertEquals(3508, bounds.outHeight)
             assertEquals("image/png", bounds.outMimeType)
             assertEquals("WIFI:T:WPA;S:King;P:12345678;;", decodeSharedImage(uri))
         }
