@@ -37,7 +37,8 @@ class TemplateProblemsTest {
         assertEquals("$missing. $broken", problems.describe(resources))
     }
 
-    @Test(timeout = 5_000)
+    // Takes 1 to 5 seconds, depending on the machine. Going over the text again and again would take far longer.
+    @Test(timeout = 30_000)
     fun `endless text without an end is read quickly`() {
         listOf("{", "}", "a", " ", "{ ", "{{ a").forEach { MessageTemplate.findBrokenPlaceholders(it.repeat(200_000)) }
     }
