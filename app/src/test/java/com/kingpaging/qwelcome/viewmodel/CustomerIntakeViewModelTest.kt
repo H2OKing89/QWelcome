@@ -10,6 +10,8 @@ import com.kingpaging.qwelcome.testutil.FakeNavigator
 import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
+import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
 import io.mockk.mockk
@@ -76,14 +78,6 @@ class CustomerIntakeViewModelTest {
     }
 
     @Test
-    fun `onCustomerPhoneChanged updates state with progressive validation`() {
-        vm.onCustomerPhoneChanged("555")
-        assertEquals("555", vm.uiState.value.customerPhone)
-        // Progressive mode shows partial feedback
-        assertNotNull(vm.uiState.value.customerPhoneError)
-    }
-
-    @Test
     fun `onCustomerPhoneChanged clears error for valid 10-digit number`() {
         vm.onCustomerPhoneChanged("2125551234")
         assertEquals("2125551234", vm.uiState.value.customerPhone)
@@ -110,12 +104,6 @@ class CustomerIntakeViewModelTest {
         vm.onPasswordChanged("securepass")
         assertEquals("securepass", vm.uiState.value.password)
         assertNull(vm.uiState.value.passwordError)
-    }
-
-    @Test
-    fun `onPasswordChanged shows error for short password`() {
-        vm.onPasswordChanged("short")
-        assertNotNull(vm.uiState.value.passwordError)
     }
 
     @Test
@@ -169,6 +157,7 @@ class CustomerIntakeViewModelTest {
         runTest {
             fillValidFields()
             vm.onPasswordChanged("short")
+            vm.onFieldLeft(IntakeField.PASSWORD)
             assertNotNull(vm.uiState.value.passwordError)
 
             vm.onSecurityTypeChanged(WifiQrGenerator.SecurityType.OPEN)
@@ -205,6 +194,30 @@ class CustomerIntakeViewModelTest {
             assertNotNull(vm.uiState.value.passwordError)
             assertNotNull(vm.uiState.value.accountNumberError)
             assertTrue(navigator.smsCalls.isEmpty())
+        }
+
+    @Test
+    fun `one bad field alone stops the message`() =
+        runTest {
+            val errorOf =
+                listOf<Pair<() -> Unit, (CustomerIntakeUiState) -> String?>>(
+                    { vm.onCustomerNameChanged(" ") } to { it.customerNameError },
+                    { vm.onCustomerPhoneChanged("+47 22 12 34 56") } to { it.customerPhoneError },
+                    { vm.onAccountNumberChanged("") } to { it.accountNumberError },
+                    { vm.onSsidChanged("") } to { it.ssidError },
+                    { vm.onPasswordChanged("short") } to { it.passwordError },
+                )
+            errorOf.forEachIndexed { spoiled, (spoil, _) ->
+                val navigator = FakeNavigator()
+                fillValidFields()
+                spoil()
+                vm.onSmsClicked(navigator)
+                advanceUntilIdle()
+
+                assertEquals("field $spoiled", 0, navigator.smsCalls.size)
+                val fieldsWithError = errorOf.indices.filter { errorOf[it].second(vm.uiState.value) != null }
+                assertEquals(listOf(spoiled), fieldsWithError)
+            }
         }
 
     @Test

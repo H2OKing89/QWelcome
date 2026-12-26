@@ -64,6 +64,7 @@ class CustomerIntakeSecurityTest {
                         onPasswordVisibilityToggle = {},
                         onAccountNumberChanged = {},
                         onPasted = {},
+                        onFieldLeft = {},
                         onShowQrClick = {},
                     )
                 }

@@ -101,6 +101,7 @@ internal data class CustomerIntakeActions(
     val onPasswordVisibilityToggle: () -> Unit,
     val onAccountNumberChanged: (String) -> Unit,
     val onPasted: (IntakeField) -> Unit,
+    val onFieldLeft: (IntakeField) -> Unit,
     val onSmsClick: () -> Unit,
     val onShareClick: () -> Unit,
     val onCopyClick: () -> Unit,
@@ -299,6 +300,7 @@ internal fun CustomerIntakeScreen(
                         },
                         onAccountNumberChanged = actions.onAccountNumberChanged,
                         onPasted = actions.onPasted,
+                        onFieldLeft = actions.onFieldLeft,
                         onShowQrClick = {
                             hapticFeedback()
                             actions.onShowQr()

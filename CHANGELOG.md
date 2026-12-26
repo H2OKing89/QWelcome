@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Paste Five Details in a Row** - Tap the first field, open your keyboard's clipboard list and tap one item after the other. After each pasted detail the cursor moves on to the next empty field by itself. It stays where it is while you type, when a pasted detail has an error or a hint, such as a space at the end, after a password of letters only, and with a screen reader on.
 
+### Changed
+
+- **Calm While You Type** - Phone number and password no longer turn red before you are finished. The phone number counts the digits, and a value that is too short is marked when you leave the field.
+- **Phone Numbers You Can Check** - A complete number is shown as (502) 555-0123 as soon as you leave the field.
+- **Clearer Words Under the Phone Number** - One digit too many now says so, instead of "US numbers start with 1".
+- **Open Networks** - A message now says "Password: none needed" instead of "Password: No password - open network".
+
+### Fixed
+
+- **Foreign Numbers** - A few numbers from abroad, such as Norwegian ones, were taken for US numbers. Messages would have opened with a stranger's number.
+- **Names in Capitals** - TJ, J.R., III and DEBRA'S PLACE come out right in the message.
+- **Old Errors Go Away** - Choosing a template that does not need the account number or the password removes the error under that field.
+
 ## [2.9.0] - 2026-12-25
 
 **Phones with Android 9 or 10 need this version once by hand:** open the release page on the phone and install the app from there. After that, updates work from inside the app again.

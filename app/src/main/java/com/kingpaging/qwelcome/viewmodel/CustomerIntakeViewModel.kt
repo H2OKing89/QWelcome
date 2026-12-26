@@ -11,6 +11,7 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.PhoneUtils
 import com.kingpaging.qwelcome.util.ResourceProvider
 import com.kingpaging.qwelcome.util.SystemTimeProvider
@@ -90,86 +91,38 @@ class CustomerIntakeViewModel(
         // Names the app, because New customer finds its own message on the clipboard by this label.
         private const val MESSAGE_CLIP_LABEL = "Hello by QKing customer message"
 
-        // Regex for stripping non-digits from phone numbers - reused to avoid allocation
-        private val NON_DIGIT_REGEX = Regex("\\D")
-
         /**
-         * Validates a US phone number following NANP rules.
-         * @param phone The phone number string (may contain formatting characters)
-         * @param progressiveMode If true, returns progressive typing feedback (e.g., "7/10 digits").
-         *                        If false, returns short generic error suitable for submit validation.
-         * @param resourceProvider Provider to access string resources for error messages.
-         * @return Error message string, or null if valid.
+         * What is wrong with a phone number, or null if nothing is. [PhoneUtils] alone decides that, so the
+         * form never accepts a number that SMS then refuses.
+         * @param progressiveMode true while typing, for the exact reason; false for a short one on submit.
          */
         fun validatePhoneNumber(
             phone: String,
             progressiveMode: Boolean,
             resourceProvider: ResourceProvider,
-        ): String? {
-            val digits = phone.replace(NON_DIGIT_REGEX, "")
-            val invalidPhoneError = resourceProvider.getString(R.string.error_phone_invalid)
-            return when {
-                phone.isEmpty() -> null // Don't show error for empty (handled at submit)
-                digits.length < 10 -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_partial, digits.length)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                digits.length == 10 || digits.length == 11 -> {
-                    validateNanpRules(digits, progressiveMode, invalidPhoneError, resourceProvider)
-                }
-                else -> {
-                    // digits.length > 11
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
+        ): String? =
+            when {
+                phone.isEmpty() || PhoneUtils.isValid(phone) -> null // Empty is handled at submit
+                PhoneUtils.isForeign(phone) -> resourceProvider.getString(R.string.error_phone_foreign)
+                progressiveMode -> phoneHint(PhoneUtils.nationalDigits(phone), resourceProvider)
+                else -> resourceProvider.getString(R.string.error_phone_invalid)
             }
-        }
 
-        /**
-         * Validates NANP-specific rules for 10 or 11 digit phone numbers.
-         * Extracted to reduce cognitive complexity of validatePhoneNumber.
-         */
-        private fun validateNanpRules(
+        /** Why these digits, counted without the country code 1, are no US number. */
+        private fun phoneHint(
             digits: String,
-            progressiveMode: Boolean,
-            invalidPhoneError: String,
             resourceProvider: ResourceProvider,
-        ): String? {
-            // Check NANP rules: area code and exchange must start with 2-9
-            val areaStart = if (digits.length == 11) 1 else 0
-            val areaCode = digits.substring(areaStart, areaStart + 3)
-            val exchange = digits.substring(areaStart + 3, areaStart + 6)
-            return when {
-                digits.length == 11 && digits[0] != '1' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_us_start)
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                areaCode[0] !in '2'..'9' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_area_code, areaCode[0])
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                exchange[0] !in '2'..'9' -> {
-                    if (progressiveMode) {
-                        resourceProvider.getString(R.string.error_phone_exchange, exchange[0])
-                    } else {
-                        invalidPhoneError
-                    }
-                }
-                else -> null // Valid!
+        ): String =
+            when {
+                digits.length < PhoneUtils.NATIONAL_DIGITS ->
+                    resourceProvider.getString(R.string.error_phone_partial, digits.length)
+                digits.length > PhoneUtils.NATIONAL_DIGITS ->
+                    resourceProvider.getString(R.string.error_phone_too_many_digits, digits.length)
+                digits[0] !in '2'..'9' ->
+                    resourceProvider.getString(R.string.error_phone_area_code, digits[0])
+                else ->
+                    resourceProvider.getString(R.string.error_phone_exchange, digits[PhoneUtils.AREA_CODE_DIGITS])
             }
-        }
     }
 
     private val savedForm = SavedIntakeForm(savedStateHandle)
@@ -200,9 +153,9 @@ class CustomerIntakeViewModel(
         val form = savedForm.read()
         _uiState.value =
             form.copy(
-                customerPhoneError = livePhoneError(form.customerPhone),
+                customerPhoneError = finishedPhoneError(form.customerPhone),
                 ssidError = liveSsidError(form.ssid),
-                passwordError = livePasswordError(form.password),
+                passwordError = finishedPasswordError(form.password),
             )
         checkInactivityTimeout()
     }
@@ -273,6 +226,7 @@ class CustomerIntakeViewModel(
         val state = clearedFormState
         if (clearedFormToken != token || state == null) return false
         dropClearedForm()
+        formRevision++
         // A password hidden since then stays hidden.
         val isPasswordVisible = state.isPasswordVisible && _uiState.value.isPasswordVisible
         _uiState.value = state.copy(showQrSheet = false, isPasswordVisible = isPasswordVisible)
@@ -326,9 +280,35 @@ class CustomerIntakeViewModel(
         onFormEdited()
     }
 
-    // Messages shown while typing. An empty field is only pointed out when the message is sent.
+    /**
+     * The cursor has left [field]. Only now is a value that is too short an error, and a complete phone
+     * number is written so that a wrong digit is easy to spot. Neither is an edit of the form.
+     */
+    fun onFieldLeft(field: IntakeField) {
+        when (field) {
+            IntakeField.CUSTOMER_PHONE ->
+                _uiState.update {
+                    it.copy(
+                        customerPhone = PhoneUtils.format(it.customerPhone),
+                        customerPhoneError = it.customerPhoneError ?: finishedPhoneError(it.customerPhone),
+                    )
+                }
+            IntakeField.PASSWORD ->
+                updateState { it.copy(passwordError = it.passwordError ?: finishedPasswordError(it.password)) }
+            else -> return
+        }
+        savedForm.write(_uiState.value, savedForm.lastActivityAt)
+    }
+
+    // "Live" errors appear while typing, so they name only what more typing cannot cure. "Finished" ones
+    // name what is missing as well. An empty field is only pointed out when the message is sent.
 
     private fun livePhoneError(phone: String): String? =
+        finishedPhoneError(phone).takeIf {
+            PhoneUtils.isForeign(phone) || PhoneUtils.nationalDigits(phone).length >= PhoneUtils.NATIONAL_DIGITS
+        }
+
+    private fun finishedPhoneError(phone: String): String? =
         validatePhoneNumber(phone, progressiveMode = true, resourceProvider)
 
     /** WiFi spec: max 32 bytes UTF-8. */
@@ -337,12 +317,18 @@ class CustomerIntakeViewModel(
 
     /** WPA/WPA2: 8-63 characters. */
     private fun livePasswordError(password: String): String? =
+        if (isPasswordUnfinished(password)) null else finishedPasswordError(password)
+
+    private fun finishedPasswordError(password: String): String? =
         when {
             password.isEmpty() -> null
-            WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak() ->
+            isPasswordUnfinished(password) ->
                 resourceProvider.getString(R.string.error_password_partial, password.length)
             else -> getWifiErrorMessage(WifiQrGenerator.validatePassword(password))
         }
+
+    private fun isPasswordUnfinished(password: String): Boolean =
+        WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak()
 
     /**
      * Toggles open network mode. When enabled, password validation is skipped
@@ -489,7 +475,7 @@ class CustomerIntakeViewModel(
                     _uiEvent.emit(UiEvent.TemplateBlocked(template, problems))
                     return@launch
                 }
-                if (!validateInputs(form, requirePhone, template)) {
+                if (!validateInputs(form, tappedRevision, requirePhone, template)) {
                     _uiEvent.emit(UiEvent.ValidationFailed)
                     return@launch
                 }
@@ -508,12 +494,24 @@ class CustomerIntakeViewModel(
 
     /** Validates the captured form without replacing newer edits with stale errors. */
     private fun validateInputs(
-        currentState: CustomerIntakeUiState,
+        tappedForm: CustomerIntakeUiState,
+        tappedRevision: Int,
         requirePhone: Boolean,
         activeTemplate: Template,
     ): Boolean {
-        val result = CustomerMessageValidator(resourceProvider).validate(currentState, requirePhone, activeTemplate)
-        updateState { state -> if (state == currentState) result.form else state }
+        val result = CustomerMessageValidator(resourceProvider).validate(tappedForm, requirePhone, activeTemplate)
+        // Not a comparison of the forms: leaving a field groups the phone number, and that is no edit.
+        if (formRevision == tappedRevision) {
+            updateState {
+                it.copy(
+                    customerNameError = result.form.customerNameError,
+                    customerPhoneError = result.form.customerPhoneError,
+                    accountNumberError = result.form.accountNumberError,
+                    ssidError = result.form.ssidError,
+                    passwordError = result.form.passwordError,
+                )
+            }
+        }
         return result.canSubmit
     }
 

@@ -166,4 +166,17 @@ class PhoneUtilsTest {
         // 12 digits - too many digits to be a valid US number
         assertFalse(PhoneUtils.isValid("442079460958"))
     }
+
+    @Test
+    fun `a foreign number of ten digits is no US number`() {
+        listOf("+47 22 12 34 56", "+45 32 34 56 78", "+65 8212 3456", "tel:+47 22123456", "+ (47) 22123456").forEach {
+            assertTrue(it, PhoneUtils.isForeign(it))
+            assertFalse(it, PhoneUtils.isValid(it))
+            assertNull(it, PhoneUtils.normalize(it))
+        }
+        listOf("+1 (502) 555-0123", "tel:+15025550123", "+ 1 502 555 0123", "502-555-0123").forEach {
+            assertFalse(it, PhoneUtils.isForeign(it))
+            assertEquals(it, "+15025550123", PhoneUtils.normalize(it))
+        }
+    }
 }

@@ -171,6 +171,7 @@ fun CustomerIntakeRoute(
                 onAccountNumberChanged = customerIntakeViewModel::onAccountNumberChanged,
                 // Not the uiState of this screen: that one is still from before the paste.
                 onPasted = { formFocusTargets.moveOn(customerIntakeViewModel.uiState.value, pasted = it, context) },
+                onFieldLeft = customerIntakeViewModel::onFieldLeft,
                 onSmsClick = { customerIntakeViewModel.onSmsClicked(navigator) },
                 onShareClick = { customerIntakeViewModel.onShareClicked(navigator) },
                 onCopyClick = { customerIntakeViewModel.onCopyClicked(navigator) },

@@ -23,8 +23,19 @@ package com.kingpaging.qwelcome.util
  * ============================================================================
  */
 object PhoneUtils {
+    internal const val NATIONAL_DIGITS = 10
+    internal const val AREA_CODE_DIGITS = 3
+
     /** Regex to strip non-digit characters (parentheses, dashes, spaces, etc.) */
     private val nonDigitRegex = Regex("\\D")
+
+    private val foreignCountryCode = Regex("""\+\D*[02-9]""")
+
+    /**
+     * True for a number with the country code of another country. Some of them, such as Norwegian ones,
+     * have ten digits together with that code and would pass as the US number of a stranger.
+     */
+    fun isForeign(phone: String): Boolean = foreignCountryCode.containsMatchIn(phone)
 
     /**
      * Normalizes a valid US phone number to E.164 format (+1XXXXXXXXXX).
@@ -41,20 +52,7 @@ object PhoneUtils {
      * - "1-555-123-4567" -> "+15551234567"
      * - "123-456-7890" -> null (invalid: area code starts with 1)
      */
-    fun normalize(phone: String): String? {
-        if (!isValid(phone)) return null
-
-        val digits = phone.replace(nonDigitRegex, "")
-
-        return when (digits.length) {
-            // US 10-digit number - prepend +1 country code
-            10 -> "+1$digits"
-            // Already has US country code (11 digits, starts with 1)
-            11 -> "+$digits"
-            // Should not reach here due to isValid check
-            else -> null
-        }
-    }
+    fun normalize(phone: String): String? = if (isValid(phone)) "+1${nationalDigits(phone)}" else null
 
     /**
      * Validates a US phone number format.
@@ -76,29 +74,26 @@ object PhoneUtils {
      * - "055-123-4567" -> false (area code starts with 0)
      * - "555-023-4567" -> false (exchange starts with 0)
      * - "+44 20 7946 0958" -> false (UK number, not US)
+     * - "+47 22 12 34 56" -> false (Norwegian, although it has ten digits)
      */
     fun isValid(phone: String): Boolean {
-        val digits = phone.replace(nonDigitRegex, "")
+        val digits = nationalDigits(phone)
 
-        return when (digits.length) {
-            // 10-digit US number format: NXX-NXX-XXXX
-            10 -> {
-                // Area code (NXX): first digit 2-9, second and third any digit
-                // Exchange code (NXX): first digit 2-9, second and third any digit
-                val areaCode = digits.substring(0, 3)
-                val exchange = digits.substring(3, 6)
-                areaCode[0] in '2'..'9' && exchange[0] in '2'..'9'
-            }
-            // 11-digit US number format: 1-NXX-NXX-XXXX
-            11 -> {
-                // Must start with US country code '1'
-                if (digits[0] != '1') return false
-                val areaCode = digits.substring(1, 4)
-                val exchange = digits.substring(4, 7)
-                areaCode[0] in '2'..'9' && exchange[0] in '2'..'9'
-            }
-            // Any other length is invalid for US numbers
-            else -> false
-        }
+        return !isForeign(phone) &&
+            digits.length == NATIONAL_DIGITS &&
+            digits[0] in '2'..'9' &&
+            digits[AREA_CODE_DIGITS] in '2'..'9'
+    }
+
+    /** The digits without the country code 1. No area code starts with 1, so a leading 1 is never part of one. */
+    fun nationalDigits(phone: String): String = phone.replace(nonDigitRegex, "").removePrefix("1")
+
+    /** A valid number as (502) 555-0123, which is easier to compare. Anything else comes back as it is. */
+    fun format(phone: String): String {
+        if (!isValid(phone)) return phone
+        val digits = nationalDigits(phone)
+        val exchangeEnd = 2 * AREA_CODE_DIGITS
+        return "(${digits.take(AREA_CODE_DIGITS)}) ${digits.substring(AREA_CODE_DIGITS, exchangeEnd)}-" +
+            digits.substring(exchangeEnd)
     }
 }

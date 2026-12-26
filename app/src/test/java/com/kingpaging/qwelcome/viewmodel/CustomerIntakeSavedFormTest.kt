@@ -8,6 +8,7 @@ import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.FakeTimeProvider
 import com.kingpaging.qwelcome.testutil.MainDispatcherRule
 import com.kingpaging.qwelcome.ui.CustomerIntakeUiState
+import com.kingpaging.qwelcome.ui.IntakeField
 import com.kingpaging.qwelcome.util.TimeProvider
 import com.kingpaging.qwelcome.util.WifiQrGenerator
 import io.mockk.every
@@ -62,6 +63,8 @@ class CustomerIntakeSavedFormTest {
         vm.onCustomerPhoneChanged("312")
         vm.onSsidChanged("A".repeat(33))
         vm.onPasswordChanged("short")
+        // Android takes the cursor out of the form before it closes the app.
+        IntakeField.entries.forEach(vm::onFieldLeft)
         val before = vm.uiState.value
 
         reopenAfterAndroidClosedTheApp()

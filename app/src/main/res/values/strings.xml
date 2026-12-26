@@ -8,9 +8,9 @@
     <string name="error_phone_invalid">Enter a valid US phone number</string>
     <string name="error_phone_partial">Enter 10-digit US number (%1$d/10)</string>
     <string name="error_phone_too_many_digits">Too many digits (%1$d)</string>
-    <string name="error_phone_us_start">US numbers start with 1</string>
+    <string name="error_phone_foreign">Only US numbers. Use Share for other numbers.</string>
     <string name="error_phone_area_code">Area code can\'t start with %1$c</string>
-    <string name="error_phone_exchange">Exchange can\'t start with %1$c</string>
+    <string name="error_phone_exchange">The number after the area code can\'t start with %1$c</string>
     <string name="error_ssid_empty">WiFi network name is required</string>
     <string name="error_ssid_too_long">SSID exceeds 32 bytes (multi-byte chars count more)</string>
     <string name="error_password_empty">WiFi password is required</string>
