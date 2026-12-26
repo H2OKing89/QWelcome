@@ -123,6 +123,7 @@ fun ImportRoute(
                     haptic.failed()
                     showToast(context, event.message)
                 }
+                is ImportEvent.ImportRejected -> haptic.failed()
                 is ImportEvent.RequestFileOpen -> filePickerLauncher.launch(TEMPLATE_FILE_TYPES)
             }
         } finally {
@@ -141,6 +142,7 @@ fun ImportRoute(
             onChooseReplace = addTemplatesViewModel::chooseReplace,
             onConfirm = addTemplatesViewModel::confirm,
             onClose = { if (addUiState is AddTemplatesUiState.Added) onImportComplete() else viewModel.reset() },
+            results = addTemplatesViewModel.results,
         )
         return
     }

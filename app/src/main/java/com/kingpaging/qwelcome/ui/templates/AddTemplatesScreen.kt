@@ -27,10 +27,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,10 +49,12 @@ import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Shows each shared template in full before anything is stored.
  *
+ * @param results true or false after every try, which can then be felt.
  * @param onRetry null when there is nothing to try again, for a file that another app opened.
  */
 @Suppress("LongParameterList")
@@ -68,26 +66,15 @@ fun AddTemplatesScreen(
     onChooseReplace: (SharedOutcome.Changed, Boolean) -> Unit,
     onConfirm: () -> Unit,
     onClose: () -> Unit,
+    results: Flow<Boolean>,
 ) {
     // While storing, leaving would hide whether it worked. It takes a moment only.
     val isSaving = (uiState as? AddTemplatesUiState.Review)?.isSaving == true
     val close = { if (!isSaving) onClose() }
     BackHandler { close() }
     val haptic = LocalHapticFeedback.current
-    // Set by the tap, so that a page that is only shown again does not buzz. Turning the phone while the
-    // templates are stored must not lose it.
-    var waitsForResult by rememberSaveable { mutableStateOf(false) }
-    val confirm = {
-        waitsForResult = true
-        onConfirm()
-    }
-    LaunchedEffect(uiState) {
-        val worked = uiState is AddTemplatesUiState.Added
-        val failed = (uiState as? AddTemplatesUiState.Review)?.saveFailed == true
-        if (waitsForResult && (worked || failed)) {
-            waitsForResult = false
-            if (worked) haptic.worked() else haptic.failed()
-        }
+    LaunchedEffect(results) {
+        results.collect { worked -> if (worked) haptic.worked() else haptic.failed() }
     }
     val count = (uiState as? AddTemplatesUiState.Review)?.outcomes?.size ?: 1
 
@@ -124,7 +111,7 @@ fun AddTemplatesScreen(
                     AddTemplatesUiState.Reading -> item(key = "reading") { Reading(onClose) }
                     is AddTemplatesUiState.Unusable ->
                         item(key = "unusable") { Unusable(uiState, isFile, onRetry, onClose) }
-                    is AddTemplatesUiState.Review -> review(uiState, isFile, onChooseReplace, confirm, close)
+                    is AddTemplatesUiState.Review -> review(uiState, isFile, onChooseReplace, onConfirm, close)
                     is AddTemplatesUiState.Added -> item(key = "added") { Added(uiState, onClose) }
                 }
             }

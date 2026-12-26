@@ -9,9 +9,12 @@ import com.kingpaging.qwelcome.data.SharedRead
 import com.kingpaging.qwelcome.data.Template
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -33,8 +36,6 @@ sealed interface AddTemplatesUiState {
         val isPlanning: Boolean = false,
         val isSaving: Boolean = false,
         val saveFailed: Boolean = false,
-        /** Makes a second failure a new state, so that it is noticed like the first. */
-        val saveAttempts: Int = 0,
     ) : AddTemplatesUiState
 
     data class Added(
@@ -53,6 +54,11 @@ class AddTemplatesViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<AddTemplatesUiState>(AddTemplatesUiState.Reading)
     val uiState: StateFlow<AddTemplatesUiState> = _uiState.asStateFlow()
+
+    private val _results = Channel<Boolean>(Channel.BUFFERED)
+
+    /** Whether reading or adding worked, once for every try, also when the page looks the same as before. */
+    val results: Flow<Boolean> = _results.receiveAsFlow()
 
     /** False again after Android closed the app. The page then leaves instead of reading the clipboard unasked. */
     var hasStarted = false
@@ -95,6 +101,7 @@ class AddTemplatesViewModel(
                         Log.w(TAG, "Could not read shared templates: ${exception.javaClass.simpleName}")
                         AddTemplatesUiState.Unusable.UNREADABLE
                     }
+                if (_uiState.value is AddTemplatesUiState.Unusable) _results.send(false)
             }
     }
 
@@ -133,10 +140,9 @@ class AddTemplatesViewModel(
 
     /** Does nothing on a second tap, or while the page does not show the last choice yet. */
     fun confirm() {
-        val shown = _uiState.value as? AddTemplatesUiState.Review ?: return
-        if (shown.isSaving || shown.isPlanning) return
-        val review = shown.copy(isSaving = true, saveFailed = false, saveAttempts = shown.saveAttempts + 1)
-        _uiState.value = review
+        val review = _uiState.value as? AddTemplatesUiState.Review ?: return
+        if (review.isSaving || review.isPlanning) return
+        _uiState.value = review.copy(isSaving = true, saveFailed = false)
         work?.cancel()
         work =
             viewModelScope.launch {
@@ -148,6 +154,7 @@ class AddTemplatesViewModel(
                         Log.e(TAG, "Could not store shared templates: ${exception.javaClass.simpleName}")
                         review.copy(isSaving = false, saveFailed = true)
                     }
+                _results.send(_uiState.value is AddTemplatesUiState.Added)
             }
     }
 }
