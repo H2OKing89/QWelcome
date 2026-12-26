@@ -22,18 +22,6 @@ For a complete local check, run:
 
 Use `./gradlew --warning-mode all <task>` when Gradle reports deprecations. The current protobuf toolchain may emit Gradle 10 compatibility warnings; identify the plugin or dependency source before changing build scripts.
 
-## Google Services Errors
-
-The repository includes non-production Google Services configurations for debug and smoke builds, in `app/src/debug` and `app/src/smoke`. CI uses those files too. `.github/actions/create-google-services` only adds a dummy configuration for the release ID.
-
-For a local release build, provide a production `app/google-services.json` and signing material. Do not commit production Firebase configuration or keystores.
-
-If `processDebugGoogleServices` or `processReleaseGoogleServices` fails:
-
-1. Confirm the JSON file is at `app/google-services.json` for release builds or `app/src/debug/google-services.json` for debug builds.
-2. Confirm the JSON contains an Android client whose package name matches the build: `com.kingpaging.qwelcome` for release, `com.kingpaging.qwelcome.debug` for debug, and `com.kingpaging.qwelcome.smoke` for the shrunk test build.
-3. Run `./gradlew :app:processDebugGoogleServices` or `./gradlew :app:processReleaseGoogleServices` to isolate the failure.
-
 ## Proto DataStore and Generated Sources
 
 Gradle generates the Proto classes again by itself after a change to `proto/src/main/proto/user_preferences.proto`. Only when the generated code looks wrong, try a clean build:
@@ -92,7 +80,7 @@ For local release builds, configure either the repository-root `qwelcome-release
 - `KEY_ALIAS` (defaults to `qwelcome`)
 - `KEY_PASSWORD`
 
-The release workflow additionally requires `GOOGLE_SERVICES_JSON_BASE64` and `KEYSTORE_BASE64` repository secrets. It fails before signing if the pushed `vX.Y.Z` tag does not match `VERSION_NAME` or if `CHANGELOG.md` lacks that released version.
+The release workflow additionally requires the `KEYSTORE_BASE64` secret. It fails before signing if the pushed `vX.Y.Z` tag does not match `VERSION_NAME` or if `CHANGELOG.md` lacks that released version.
 
 ## Release and Versioning Problems
 

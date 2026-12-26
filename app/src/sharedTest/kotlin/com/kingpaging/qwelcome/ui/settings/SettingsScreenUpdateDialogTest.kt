@@ -106,14 +106,10 @@ class SettingsScreenUpdateDialogTest {
     }
 
     @Test
-    fun privacySwitches_have_readableTitles() {
+    fun privacySwitch_hasAReadableTitle() {
         setScreenContent()
         composeRule.onNodeWithText(appContext.getString(R.string.settings_privacy_title)).performClick()
 
-        composeRule
-            .onNodeWithText(
-                appContext.getString(R.string.label_crash_reporting),
-            ).assertIsDisplayed()
         composeRule
             .onNodeWithText(
                 appContext.getString(R.string.label_screen_capture_protection),
@@ -140,7 +136,6 @@ class SettingsScreenUpdateDialogTest {
                     onOpenImport = {},
                     onOpenTemplates = {},
                     onSaveProfile = {},
-                    onSetCrashReportingEnabled = {},
                     onSetScreenCaptureProtectionEnabled = {},
                     onDismissDownloadConfirmation = {},
                     onConfirmDownload = {},

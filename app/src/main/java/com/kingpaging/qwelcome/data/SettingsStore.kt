@@ -81,7 +81,6 @@ internal fun Flow<UserPreferences>.readPrivacySettings(): Flow<PrivacySettings> 
             Log.e(TAG, "Error reading privacy settings.", exception)
             emit(
                 PrivacySettings(
-                    crashReportingEnabled = false,
                     screenCaptureProtectionEnabled = true,
                 ),
             )

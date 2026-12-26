@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -38,35 +37,27 @@ class SettingsDetailSectionsTest {
     private val appContext: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun privacyLabels_toggleSuppliedValuesAtDoubleTextSize() {
-        val crashChanges = mutableListOf<Boolean>()
+    fun privacyLabel_togglesSuppliedValuesAtDoubleTextSize() {
         val captureChanges = mutableListOf<Boolean>()
         setPrivacyContent(
-            settings = PrivacySettings(crashReportingEnabled = false, screenCaptureProtectionEnabled = true),
-            onCrashChange = { crashChanges += it },
+            settings = PrivacySettings(screenCaptureProtectionEnabled = true),
             onCaptureChange = { captureChanges += it },
             fontScale = 2f,
         )
-        val crashRow = composeRule.onNodeWithText(appContext.getString(R.string.label_crash_reporting))
         val captureRow = composeRule.onNodeWithText(appContext.getString(R.string.label_screen_capture_protection))
 
-        crashRow.performScrollTo().assertIsOff().performClick()
         captureRow.performScrollTo().assertIsOn().performClick()
 
         composeRule.runOnIdle {
-            assertEquals(listOf(true), crashChanges)
             assertEquals(listOf(false), captureChanges)
         }
         captureRow.assertIsOn()
     }
 
     @Test
-    fun privacyLoading_disablesBothControls() {
+    fun privacyLoading_disablesTheSwitch() {
         setPrivacyContent(settings = null)
 
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.label_crash_reporting))
-            .assertIsNotEnabled()
         composeRule
             .onNodeWithText(appContext.getString(R.string.label_screen_capture_protection))
             .assertIsNotEnabled()
@@ -96,7 +87,6 @@ class SettingsDetailSectionsTest {
 
     private fun setPrivacyContent(
         settings: PrivacySettings?,
-        onCrashChange: (Boolean) -> Unit = {},
         onCaptureChange: (Boolean) -> Unit = {},
         fontScale: Float = 1f,
     ) {
@@ -108,7 +98,6 @@ class SettingsDetailSectionsTest {
                         CenteredFormColumn(padding = PaddingValues()) {
                             SettingsPrivacySection(
                                 privacySettings = settings,
-                                onSetCrashReportingEnabled = onCrashChange,
                                 onSetScreenCaptureProtectionEnabled = onCaptureChange,
                             )
                         }

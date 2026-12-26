@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_privacy_intro">Hello clears a customer\'s details 10 minutes after your last change, or 30 minutes while the QR code is open. It can\'t take back messages you sent or shared, signs you saved or printed, or text you copied from the share window.</string>
-    <string name="settings_crash_reporting_summary">Share crash diagnostics to help improve the app.</string>
     <string name="settings_capture_protection_summary">Blocks screenshots, recordings and casting of this app. On Android 12 and older, a filled-in form is always protected.</string>
     <string name="settings_status_on">On</string>
     <string name="settings_status_off">Off</string>

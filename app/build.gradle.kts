@@ -1,4 +1,3 @@
-import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -9,8 +8,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.google.services)
-    alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
@@ -91,10 +88,6 @@ android {
             // Exercise release shrinking without requiring production signing credentials.
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
-            configure<CrashlyticsExtension> {
-                mappingFileUploadEnabled = false
-                nativeSymbolUploadEnabled = false
-            }
         }
     }
     sourceSets {
@@ -173,9 +166,8 @@ dependencies {
     implementation(libs.qrose)
     // JSON serialization for import/export
     implementation(libs.kotlinx.serialization.json)
-    // Firebase (BOM manages versions)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.crashlytics)
+    // Without a version of our own, the other libraries bring an older one
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)

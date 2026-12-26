@@ -51,7 +51,6 @@ class SettingsStoreMappersTest {
     fun `privacy settings toProto and fromProto preserve values`() {
         val settings =
             PrivacySettings(
-                crashReportingEnabled = false,
                 screenCaptureProtectionEnabled = true,
             )
 
@@ -61,22 +60,20 @@ class SettingsStoreMappersTest {
     }
 
     @Test
-    fun `privacy settings from legacy proto disables crash reporting by default`() {
+    fun `privacy settings from legacy proto leave screen capture allowed`() {
         val mapped = PrivacySettings.fromProto(PrivacySettingsProto.getDefaultInstance())
 
-        assertTrue(!mapped.crashReportingEnabled)
         assertTrue(!mapped.screenCaptureProtectionEnabled)
     }
 
     @Test
-    fun `privacy settings I O fallback disables crash reporting and protects screen capture`() =
+    fun `privacy settings I O fallback protects screen capture`() =
         runTest {
             val settings =
                 flow<UserPreferences> { throw IOException("read failed") }
                     .readPrivacySettings()
                     .first()
 
-            assertTrue(!settings.crashReportingEnabled)
             assertTrue(settings.screenCaptureProtectionEnabled)
         }
 }

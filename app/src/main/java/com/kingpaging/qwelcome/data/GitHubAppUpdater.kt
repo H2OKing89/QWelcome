@@ -12,7 +12,6 @@ import android.os.Environment
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.kingpaging.qwelcome.util.UPDATE_FALLBACK_FILE_NAME
 import com.kingpaging.qwelcome.util.sanitizeFileName
 import kotlinx.coroutines.Dispatchers
@@ -399,11 +398,6 @@ class GitHubAppUpdater internal constructor(
             Log.e(TAG, message, throwable)
         } else {
             Log.e(TAG, message)
-        }
-        val crashlytics = FirebaseCrashlytics.getInstance()
-        crashlytics.log(message)
-        if (throwable != null) {
-            crashlytics.recordException(throwable)
         }
     }
 

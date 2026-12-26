@@ -80,10 +80,6 @@ class SettingsViewModel(
         }
     }
 
-    fun setCrashReportingEnabled(enabled: Boolean) {
-        updatePrivacySettings { it.copy(crashReportingEnabled = enabled) }
-    }
-
     fun setScreenCaptureProtectionEnabled(enabled: Boolean) {
         updatePrivacySettings { it.copy(screenCaptureProtectionEnabled = enabled) }
     }
