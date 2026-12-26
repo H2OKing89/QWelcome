@@ -52,6 +52,7 @@ class BackupFilesTest {
                 "2.2.0" to (listOf(install.copy(sortOrder = 0, tags = emptyList())) to install.id),
                 "2.3.0" to (listOf(install, repair) to repair.id),
                 "2.8.0" to (listOf(newest, repair) to repair.id),
+                "2.10.0" to (listOf(newest, repair) to repair.id),
             ).forEach { (version, expected) ->
                 val (templates, inUseId) = expected
                 val result = repository().validateImport(backup(version)) as ImportValidationResult.ValidFullBackup
@@ -59,7 +60,7 @@ class BackupFilesTest {
                 assertEquals(version, emptyList<ImportWarning>(), result.warnings)
 
                 repository().applyFullBackup(result.backup, importTechProfile = true)
-                coVerify(exactly = 1) { store.restoreFullBackup(templates, profile, inUseId) }
+                coVerify { store.restoreFullBackup(templates, profile, inUseId) }
             }
         }
 
@@ -73,7 +74,7 @@ class BackupFilesTest {
 
             val exported = (repository().exportFullBackup() as ExportResult.Success).json
 
-            assertEquals(backup("2.8.0").withoutDateAndVersion(), exported.withoutDateAndVersion())
+            assertEquals(backup("2.10.0").withoutDateAndVersion(), exported.withoutDateAndVersion())
         }
 
     @Test

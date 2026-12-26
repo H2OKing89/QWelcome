@@ -128,7 +128,7 @@ private fun ImportWarnings(warnings: List<ImportWarning>) {
 }
 
 private fun ExportedTechProfile.describe(): String =
-    listOf(name, title, getDepartment()).filter { it.isNotBlank() }.joinToString(", ")
+    listOf(name, title, dept).filter { it.isNotBlank() }.joinToString(", ")
 
 @Composable
 private fun ImportConfirmationActions(

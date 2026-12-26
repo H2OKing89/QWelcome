@@ -49,8 +49,7 @@ class ExportRouteActivityResultTest {
         exportViewModel =
             ExportViewModel(
                 repository = container.importExportRepository,
-                settingsStore = container.settingsStore,
-                packageManager = container.packageManager,
+                sharedFiles = container.sharedFiles,
                 contentResolver = container.contentResolver,
             )
         init()

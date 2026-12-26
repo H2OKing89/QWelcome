@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private const val TAG = "SettingsStore"
-private const val MAX_RECENT_SHARE_TARGETS = 3
 
 /**
  * ID for the built-in default template.
@@ -190,11 +189,6 @@ class SettingsStore(
                         ?: builtInDefaultTemplate
                 }
             }
-
-    val recentSharePackagesFlow: Flow<List<String>> =
-        dataStore.data
-            .catchIoException("Error reading recent share packages.")
-            .map { prefs -> prefs.recentSharePackagesList }
 
     suspend fun getUserTemplates(): List<Template> = userTemplatesFlow.first()
 
@@ -409,17 +403,10 @@ class SettingsStore(
         }
     }
 
-    suspend fun recordRecentSharePackage(packageName: String) {
-        if (packageName.isBlank()) return
+    /** Up to 2.9.0 the app kept a list of the apps used for sharing. Reserve field 6 in the version after 2.10.0. */
+    suspend fun forgetRecentShareApps() {
         dataStore.updateData { prefs ->
-            val deduped =
-                (listOf(packageName) + prefs.recentSharePackagesList.filterNot { it == packageName })
-                    .take(MAX_RECENT_SHARE_TARGETS)
-            prefs
-                .toBuilder()
-                .clearRecentSharePackages()
-                .addAllRecentSharePackages(deduped)
-                .build()
+            if (prefs.recentSharePackagesCount == 0) prefs else prefs.toBuilder().clearRecentSharePackages().build()
         }
     }
 

@@ -1,18 +1,14 @@
 package com.kingpaging.qwelcome.viewmodel.export
 
 import android.content.ContentResolver
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kingpaging.qwelcome.data.ExportResult
 import com.kingpaging.qwelcome.data.ImportExportRepository
-import com.kingpaging.qwelcome.data.SettingsStore
+import com.kingpaging.qwelcome.data.SharedFiles
+import com.kingpaging.qwelcome.data.backupFileName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,24 +16,15 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 enum class ExportType {
     FULL_BACKUP,
 }
-
-data class RecentShareTargetUi(
-    val packageName: String,
-    val appName: String,
-    val icon: ImageBitmap?,
-)
 
 data class ExportUiState(
     val isExporting: Boolean = false,
@@ -45,7 +32,6 @@ data class ExportUiState(
     val lastExportedJson: String? = null,
     val lastExportType: ExportType? = null,
     val templateCount: Int = 0,
-    val recentShareTargets: List<RecentShareTargetUi> = emptyList(),
 )
 
 private data class PendingFileExport(
@@ -56,25 +42,16 @@ private data class PendingFileExport(
 sealed class ExportEvent {
     data class ExportSuccess(
         val type: ExportType,
-        val json: String,
     ) : ExportEvent()
 
+    /** Without a message when nothing more is known. */
     data class ExportError(
-        val message: String,
-    ) : ExportEvent()
-
-    data class CopiedToClipboard(
-        val type: ExportType,
+        val message: String? = null,
     ) : ExportEvent()
 
     data class ShareReady(
-        val json: String,
-        val type: ExportType,
-    ) : ExportEvent()
-
-    data class ShareToAppReady(
-        val packageName: String,
-        val json: String,
+        val uri: Uri,
+        val fileName: String,
         val type: ExportType,
     ) : ExportEvent()
 
@@ -91,8 +68,7 @@ sealed class ExportEvent {
 
 class ExportViewModel(
     private val repository: ImportExportRepository,
-    private val settingsStore: SettingsStore,
-    private val packageManager: PackageManager? = null,
+    private val sharedFiles: SharedFiles,
     private val contentResolver: ContentResolver,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ExportUiState())
@@ -102,14 +78,9 @@ class ExportViewModel(
     val events: SharedFlow<ExportEvent> = _events.asSharedFlow()
 
     private val pendingFileExport = MutableStateFlow<PendingFileExport?>(null)
-    private val recentShareTargetCache = mutableMapOf<String, RecentShareTargetUi>()
 
     companion object {
         private const val TAG = "ExportViewModel"
-    }
-
-    init {
-        observeRecentShareTargets()
     }
 
     fun exportFullBackup() {
@@ -144,7 +115,7 @@ class ExportViewModel(
                                 templateCount = result.templateCount,
                             )
                         }
-                        _events.emit(ExportEvent.ExportSuccess(type, result.json))
+                        _events.emit(ExportEvent.ExportSuccess(type))
                     }
                     is ExportResult.Error -> {
                         _uiState.update { it.copy(isExporting = false, currentlyExportingType = null) }
@@ -155,46 +126,24 @@ class ExportViewModel(
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(isExporting = false, currentlyExportingType = null) }
-                _events.emit(ExportEvent.ExportError("An unexpected error occurred: ${e.message}"))
+                Log.e(TAG, "Export failed", e)
+                _events.emit(ExportEvent.ExportError())
             }
         }
     }
-
-    fun onCopiedToClipboard() =
-        viewModelScope.launch {
-            _uiState.value.lastExportType?.let {
-                _events.emit(ExportEvent.CopiedToClipboard(it))
-            }
-        }
 
     fun onShareRequested() =
         viewModelScope.launch {
             val currentState = _uiState.value
             if (currentState.lastExportedJson != null && currentState.lastExportType != null) {
-                _events.emit(ExportEvent.ShareReady(currentState.lastExportedJson, currentState.lastExportType))
-            }
-        }
-
-    fun onShareToPackageRequested(packageName: String) =
-        viewModelScope.launch {
-            val currentState = _uiState.value
-            if (currentState.lastExportedJson != null && currentState.lastExportType != null) {
+                val fileName = backupFileName()
                 try {
-                    settingsStore.recordRecentSharePackage(packageName)
-                } catch (e: Exception) {
-                    Log.w(
-                        TAG,
-                        "Failed to persist recent share target packageName=$packageName; continuing with share",
-                        e,
-                    )
+                    val uri = sharedFiles.write(fileName, currentState.lastExportedJson)
+                    _events.emit(ExportEvent.ShareReady(uri, fileName, currentState.lastExportType))
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not write the file to share", e)
+                    _events.emit(ExportEvent.ExportError())
                 }
-                _events.emit(
-                    ExportEvent.ShareToAppReady(
-                        packageName = packageName,
-                        json = currentState.lastExportedJson,
-                        type = currentState.lastExportType,
-                    ),
-                )
             }
         }
 
@@ -209,22 +158,9 @@ class ExportViewModel(
                     )
                 // A second tap while the file picker opens changes nothing.
                 if (!pendingFileExport.compareAndSet(expect = null, update = pendingExport)) return@launch
-                val filename = generateFileNameForExport(currentState.lastExportType)
-                _events.emit(ExportEvent.RequestFileSave(filename))
+                _events.emit(ExportEvent.RequestFileSave(backupFileName()))
             }
         }
-
-    private fun generateFileNameForExport(type: ExportType): String {
-        // Using java.time API for thread-safety (SimpleDateFormat is not thread-safe)
-        val timestamp =
-            LocalDateTime.now().format(
-                DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss"),
-            )
-
-        return when (type) {
-            ExportType.FULL_BACKUP -> "hello_backup_$timestamp.json"
-        }
-    }
 
     fun savePendingFileExport(uri: Uri) {
         viewModelScope.launch {
@@ -265,54 +201,5 @@ class ExportViewModel(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun clearReplayedEvent() {
         _events.resetReplayCache()
-    }
-
-    private fun observeRecentShareTargets() {
-        viewModelScope.launch(Dispatchers.IO) {
-            settingsStore.recentSharePackagesFlow.collect { packages ->
-                val resolvedTargets = packages.mapNotNull { resolveRecentShareTarget(it) }
-                _uiState.update { it.copy(recentShareTargets = resolvedTargets) }
-            }
-        }
-    }
-
-    private fun resolveRecentShareTarget(packageName: String): RecentShareTargetUi? {
-        recentShareTargetCache[packageName]?.let { return it }
-
-        if (packageManager == null) {
-            return RecentShareTargetUi(
-                packageName = packageName,
-                appName = packageName,
-                icon = null,
-            ).also { recentShareTargetCache[packageName] = it }
-        }
-
-        val shareIntent =
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                setPackage(packageName)
-            }
-        val canShare = packageManager.resolveActivity(shareIntent, 0) != null
-        if (!canShare) return null
-
-        return try {
-            val appInfo = packageManager.getApplicationInfo(packageName, 0)
-            val label = packageManager.getApplicationLabel(appInfo).toString()
-            val icon = packageManager.getApplicationIcon(appInfo).toBitmap().asImageBitmap()
-            RecentShareTargetUi(
-                packageName = packageName,
-                appName = label,
-                icon = icon,
-            ).also {
-                recentShareTargetCache[packageName] = it
-            }
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.d(
-                TAG,
-                "Package not found while resolving recent share target packageName=$packageName",
-                e,
-            )
-            null
-        }
     }
 }

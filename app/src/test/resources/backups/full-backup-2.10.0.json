@@ -1,0 +1,39 @@
+{
+    "schemaVersion": 1,
+    "kind": "full-backup",
+    "exportedAt": "2026-12-24T18:00:00.000001Z",
+    "appVersion": "2.10.0",
+    "techProfile": {
+        "name": "Pat Sample",
+        "title": "Field Technician",
+        "dept": "Example Fiber"
+    },
+    "templates": [
+        {
+            "id": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+            "name": "Residential install",
+            "content": "Hi {{ customer_name }} 🎉\n\nWi-Fi: {{ ssid }}\nPassword: {{ password }}\n\n{{ tech_signature }}",
+            "createdAt": "2026-01-20T08:00:00Z",
+            "modifiedAt": "2026-12-20T10:00:00Z",
+            "slug": "residential_install",
+            "sortOrder": 3,
+            "tags": [
+                "Install",
+                "Fiber"
+            ]
+        },
+        {
+            "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+            "name": "Repair visit",
+            "content": "Hello {{customer_name}}, \"{{ ssid }}\" is back. Account {{ account_number }}",
+            "createdAt": "2026-02-01T00:00:00Z",
+            "modifiedAt": "2026-02-01T00:00:00Z",
+            "slug": "repair_visit",
+            "sortOrder": 0,
+            "tags": []
+        }
+    ],
+    "defaults": {
+        "defaultTemplateId": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+    }
+}

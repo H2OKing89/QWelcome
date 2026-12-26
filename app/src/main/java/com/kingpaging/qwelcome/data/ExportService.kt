@@ -74,7 +74,7 @@ internal class ExportService(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to export full backup", e)
             ExportResult.Error(
-                resourceProvider.getString(R.string.error_export_failed, e.message ?: ""),
+                resourceProvider.getString(R.string.error_export_failed),
             )
         }
     }

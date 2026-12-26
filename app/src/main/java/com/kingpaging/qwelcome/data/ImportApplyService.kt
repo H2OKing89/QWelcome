@@ -25,7 +25,7 @@ internal class ImportApplyService(
             val techProfile = if (importTechProfile) backup.profileToRestore() else null
             val activeTemplateId =
                 if (importDefaultTemplate) {
-                    backup.getEffectiveDefaultTemplateId() ?: DEFAULT_TEMPLATE_ID
+                    backup.defaults.defaultTemplateId ?: DEFAULT_TEMPLATE_ID
                 } else {
                     null
                 }

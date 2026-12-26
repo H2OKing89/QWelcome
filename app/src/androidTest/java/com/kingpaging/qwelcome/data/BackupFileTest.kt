@@ -71,8 +71,35 @@ class BackupFileTest {
             assertEquals(ExportEvent.FileSaveFailed, saveFullBackup(readOnlyFile))
         }
 
+    @Test
+    fun sharedBackup_isAFileThatImportReads() =
+        runBlocking {
+            val viewModel =
+                ExportViewModel(repository, application.appContainer.sharedFiles, application.contentResolver)
+            viewModel.exportFullBackup()
+            withTimeout(5_000) {
+                viewModel.uiState.first { it.lastExportedJson != null }
+                viewModel.onShareRequested().join()
+            }
+
+            val shared = viewModel.events.first() as ExportEvent.ShareReady
+            assertTrue(shared.fileName, shared.fileName.matches(Regex("Hello-by-QKing-backup_[0-9_-]+\\.json")))
+            assertEquals(shared.fileName, shared.uri.lastPathSegment)
+            val text =
+                checkNotNull(application.contentResolver.openInputStream(shared.uri)).use { it.reader().readText() }
+            val result = repository.validateImport(text) as ImportValidationResult.ValidFullBackup
+            assertTrue(
+                result.backup.templates
+                    .map { it.id }
+                    .containsAll(templates.map { it.id }),
+            )
+            assertTrue(
+                result.review.templates.none { it.change != BackupChange.UNCHANGED },
+            )
+        }
+
     private suspend fun saveFullBackup(uri: Uri): ExportEvent {
-        val viewModel = ExportViewModel(repository, settingsStore, contentResolver = application.contentResolver)
+        val viewModel = ExportViewModel(repository, application.appContainer.sharedFiles, application.contentResolver)
         viewModel.exportFullBackup()
         return withTimeout(5_000) {
             viewModel.uiState.first { it.lastExportedJson != null }

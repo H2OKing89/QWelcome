@@ -41,7 +41,7 @@ internal fun reviewBackup(
             )
         }
     val afterwards = storedById + backup.templates.associateBy { it.id }
-    val requestedId = backup.getEffectiveDefaultTemplateId() ?: DEFAULT_TEMPLATE_ID
+    val requestedId = backup.defaults.defaultTemplateId ?: DEFAULT_TEMPLATE_ID
     return BackupReview(
         templates = templates.sortedBy { it.change },
         profile =
@@ -54,7 +54,7 @@ internal fun reviewBackup(
 
 /** Null for an empty profile: a backup from before it was filled in must not wipe the one of today. */
 internal fun FullBackup.profileToRestore(): TechProfile? =
-    TechProfile(name = techProfile.name, title = techProfile.title, dept = techProfile.getDepartment())
+    TechProfile(name = techProfile.name, title = techProfile.title, dept = techProfile.dept)
         .takeUnless { it.name.isBlank() && it.title.isBlank() && it.dept.isBlank() }
 
 /** Dates and the old name in `slug` do not count: nobody sees them. */

@@ -14,11 +14,10 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
 import com.kingpaging.qwelcome.viewmodel.export.ExportUiState
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class ExportScreenTest {
@@ -59,36 +58,32 @@ class ExportScreenTest {
     }
 
     @Test
-    fun exportResultSection_copyActionInvokesCallback() {
-        val copyInvoked = AtomicBoolean(false)
+    fun exportResultSection_offersSaveAndShare() {
+        val tapped = mutableListOf<String>()
 
         composeRule.setContent {
             CyberpunkTheme {
                 ExportResultSection(
-                    exportedJson = "{\"templates\":[]}",
+                    isReady = true,
                     exportType = ExportType.FULL_BACKUP,
                     templateCount = 0,
-                    recentShareTargets = emptyList(),
-                    onShareToPackageRequested = {},
-                    onCopy = { copyInvoked.set(true) },
-                    onShareRequested = {},
-                    onSaveToFileRequested = {},
+                    onShareRequested = { tapped += "share" },
+                    onSaveToFileRequested = { tapped += "save" },
                 )
             }
         }
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        composeRule.onNodeWithText(context.getString(R.string.action_copy)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.action_save_to_file)).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.action_share)).performClick()
 
-        assertTrue(copyInvoked.get())
+        assertEquals(listOf("save", "share"), tapped)
     }
 
     private fun exportActions() =
         ExportActions(
             onBack = {},
             onFullBackupRequested = {},
-            onShareToPackageRequested = {},
-            onCopy = {},
             onShareRequested = {},
             onSaveToFileRequested = {},
         )

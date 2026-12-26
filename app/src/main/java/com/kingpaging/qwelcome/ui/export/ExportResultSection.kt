@@ -7,22 +7,14 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
@@ -33,40 +25,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
-import com.kingpaging.qwelcome.ui.components.NeonPanel
 import com.kingpaging.qwelcome.viewmodel.export.ExportType
-import com.kingpaging.qwelcome.viewmodel.export.RecentShareTargetUi
 
 @Composable
 internal fun ExportResultSection(
-    exportedJson: String?,
+    isReady: Boolean,
     exportType: ExportType?,
     templateCount: Int,
-    recentShareTargets: List<RecentShareTargetUi>,
-    onShareToPackageRequested: (String) -> Unit,
-    onCopy: () -> Unit,
     onShareRequested: () -> Unit,
     onSaveToFileRequested: () -> Unit,
 ) {
     AnimatedVisibility(
-        visible = exportedJson != null,
+        visible = isReady,
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
     ) {
         ExportResultContent(
-            exportedJson = exportedJson.orEmpty(),
             exportType = exportType,
             templateCount = templateCount,
-            recentShareTargets = recentShareTargets,
-            onShareToPackageRequested = onShareToPackageRequested,
-            onCopy = onCopy,
             onShareRequested = onShareRequested,
             onSaveToFileRequested = onSaveToFileRequested,
         )
@@ -75,12 +55,8 @@ internal fun ExportResultSection(
 
 @Composable
 private fun ExportResultContent(
-    exportedJson: String,
     exportType: ExportType?,
     templateCount: Int,
-    recentShareTargets: List<RecentShareTargetUi>,
-    onShareToPackageRequested: (String) -> Unit,
-    onCopy: () -> Unit,
     onShareRequested: () -> Unit,
     onSaveToFileRequested: () -> Unit,
 ) {
@@ -91,9 +67,7 @@ private fun ExportResultContent(
         )
         ExportResultHeader(exportType, templateCount)
         ExportSaveToFileAction(onSaveToFileRequested)
-        ExportCopyShareActions(onCopy, onShareRequested)
-        RecentShareTargets(recentShareTargets, onShareToPackageRequested)
-        ExportJsonPreview(exportedJson)
+        ExportShareAction(onShareRequested)
     }
 }
 
@@ -121,110 +95,19 @@ private fun ExportResultHeader(
 }
 
 @Composable
-private fun RecentShareTargets(
-    targets: List<RecentShareTargetUi>,
-    onShareToPackageRequested: (String) -> Unit,
-) {
-    if (targets.isEmpty()) return
-
-    Text(
-        stringResource(R.string.label_recent_shares),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        targets.forEach { target ->
-            RecentShareTargetButton(
-                target = target,
-                onClick = { onShareToPackageRequested(target.packageName) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecentShareTargetButton(
-    target: RecentShareTargetUi,
-    onClick: () -> Unit,
-) {
+private fun ExportShareAction(onShareRequested: () -> Unit) {
     NeonButton(
-        onClick = onClick,
-        glowColor = MaterialTheme.colorScheme.tertiary,
-        style = NeonButtonStyle.TERTIARY,
-        modifier = Modifier.width(120.dp),
-    ) {
-        if (target.icon != null) {
-            Image(
-                bitmap = target.icon,
-                contentDescription =
-                    stringResource(
-                        R.string.content_desc_share_to_app,
-                        target.appName,
-                    ),
-                modifier = Modifier.size(18.dp),
-            )
-        } else {
-            Icon(
-                Icons.Default.Share,
-                contentDescription =
-                    stringResource(
-                        R.string.content_desc_share_to_app,
-                        target.appName,
-                    ),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = target.appName,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ExportCopyShareActions(
-    onCopy: () -> Unit,
-    onShareRequested: () -> Unit,
-) {
-    Row(
+        onClick = onShareRequested,
+        style = NeonButtonStyle.SECONDARY,
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        NeonButton(
-            onClick = onCopy,
-            modifier = Modifier.weight(1f),
-            style = NeonButtonStyle.SECONDARY,
-        ) {
-            Icon(
-                Icons.Default.ContentCopy,
-                contentDescription = stringResource(R.string.content_desc_copy_clipboard),
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_copy))
-        }
-        NeonButton(
-            onClick = onShareRequested,
-            glowColor = MaterialTheme.colorScheme.tertiary,
-            style = NeonButtonStyle.SECONDARY,
-            modifier = Modifier.weight(1f),
-        ) {
-            Icon(
-                Icons.Default.Share,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_share))
-        }
+        Icon(
+            Icons.Default.Share,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.action_share))
     }
 }
 
@@ -242,35 +125,5 @@ private fun ExportSaveToFileAction(onSaveToFileRequested: () -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.action_save_to_file))
-    }
-}
-
-@Composable
-private fun ExportJsonPreview(exportedJson: String) {
-    Text(
-        stringResource(R.string.label_preview),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    NeonPanel {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 100.dp, max = 200.dp)
-                    .horizontalScroll(rememberScrollState())
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                text = exportedJson,
-                style =
-                    MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                    ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }

@@ -10,10 +10,8 @@ class FakeNavigator : Navigator {
     )
 
     data class ShareCall(
-        val packageName: String?,
         val message: String,
         val chooserTitle: String,
-        val subject: String?,
     )
 
     data class CopyCall(
@@ -46,25 +44,8 @@ class FakeNavigator : Navigator {
     override fun shareText(
         message: String,
         chooserTitle: String,
-        subject: String?,
     ) {
-        shareCalls.add(ShareCall(packageName = null, message = message, chooserTitle = chooserTitle, subject = subject))
-    }
-
-    override fun shareToApp(
-        packageName: String,
-        message: String,
-        subject: String?,
-        chooserTitle: String,
-    ) {
-        shareCalls.add(
-            ShareCall(
-                packageName = packageName,
-                message = message,
-                chooserTitle = chooserTitle,
-                subject = subject,
-            ),
-        )
+        shareCalls.add(ShareCall(message = message, chooserTitle = chooserTitle))
     }
 
     data class FileCall(

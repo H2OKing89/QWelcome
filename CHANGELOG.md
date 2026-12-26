@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Import Shows What It Will Do** - Before you confirm, each template of a backup says "New", "Replaces yours" or "Unchanged", and which one is in use now. The text of one that replaces yours is open to read. You also see whose profile you get and which message is in use afterwards.
+- **Share Your Backup as a File** - Share in Export sends one file, for Quick Share, e-mail or Drive, instead of a screen full of code. "Copy", the raw text and the list of recent share apps are gone. The file is called "Hello-by-QKing-backup" with the date.
 - **Calm While You Type** - Phone number and password no longer turn red before you are finished. The phone number counts the digits, and a value that is too short is marked when you leave the field.
 - **Phone Numbers You Can Check** - A complete number is shown as (502) 555-0123 as soon as you leave the field.
 - **Clearer Words Under the Phone Number** - One digit too many now says so, instead of "US numbers start with 1".

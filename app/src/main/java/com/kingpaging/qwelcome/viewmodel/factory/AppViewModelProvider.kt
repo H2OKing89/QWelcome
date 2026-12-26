@@ -53,8 +53,7 @@ class AppViewModelProvider(
             modelClass.isAssignableFrom(ExportViewModel::class.java) -> {
                 ExportViewModel(
                     repository = container.importExportRepository,
-                    settingsStore = container.settingsStore,
-                    packageManager = container.packageManager,
+                    sharedFiles = container.sharedFiles,
                     contentResolver = container.contentResolver,
                 ) as T
             }

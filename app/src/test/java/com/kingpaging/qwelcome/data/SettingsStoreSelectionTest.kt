@@ -40,6 +40,18 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
+    fun forgetRecentShareApps_clearsOnlyTheOldList() =
+        runBlocking {
+            context.protoDataStore.updateData { it.toBuilder().addRecentSharePackages("com.example.mail").build() }
+
+            store.forgetRecentShareApps()
+
+            val settings = context.protoDataStore.data.first()
+            assertEquals(0, settings.recentSharePackagesCount)
+            assertEquals(2, settings.templatesCount)
+        }
+
+    @Test
     fun saveTemplate_replacesTheTemplateThatWasEdited() =
         runBlocking {
             val updatedFirst = firstTemplate.copy(name = "Updated First")
