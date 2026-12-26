@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+No unreleased changes.
+
+## [2.10.0] - 2026-12-25
+
 ### Added
 
 - **Paste Five Details in a Row** - Tap the first field, open your keyboard's clipboard list and tap one item after the other. After each pasted detail the cursor moves on to the next empty field by itself. It stays where it is while you type, when a pasted detail has an error or a hint, such as a space at the end, after a password of letters only, and with a screen reader on.
