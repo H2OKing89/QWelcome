@@ -140,7 +140,7 @@ Files from every earlier version must still import.
 
 - Dual light/dark mode (follows system)
 - Standard colors: `MaterialTheme.colorScheme.primary/secondary/tertiary`
-- Custom colors: `LocalCyberColors.current` (success, warning, etc.)
+- Custom colors: `LocalCyberColors.current` (`success`)
 - Dark mode check: `LocalDarkTheme.current`
 
 Custom components: `NeonPanel`, `NeonButton`, `NeonOutlinedField`, `CyberpunkBackdrop` in `ui/components/`.

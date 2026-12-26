@@ -21,6 +21,7 @@ import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateText
+import com.kingpaging.qwelcome.testutil.asShown
 import com.kingpaging.qwelcome.testutil.resetTemplates
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
@@ -104,7 +105,7 @@ class AddTemplatesRouteTest {
         val shared = Template(name = "Business install", content = "Dear {{ customer_name }}, {{ ssid }} is ready.")
         paste(shared)
 
-        composeRule.onNodeWithText(shared.content).assertIsDisplayed()
+        composeRule.onNodeWithText(shared.content.asShown()).assertIsDisplayed()
         assertEquals(listOf(mine), runBlocking { store.getUserTemplates() })
         tapAndWaitForResult("Add template")
 
@@ -126,7 +127,7 @@ class AddTemplatesRouteTest {
 
         replace.assertIsSelected()
         assertEquals(top, replace.fetchSemanticsNode().boundsInRoot.top, 1f)
-        scrollTo(mine.content).assertIsDisplayed()
+        scrollTo(mine.content.asShown()).assertIsDisplayed()
         tapAndWaitForResult("Replace template")
         val stored = runBlocking { store.getUserTemplates() }.single()
         assertEquals(mine.copy(content = newer.content, modifiedAt = stored.modifiedAt), stored)

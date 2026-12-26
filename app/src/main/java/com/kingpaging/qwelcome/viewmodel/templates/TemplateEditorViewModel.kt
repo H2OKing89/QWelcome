@@ -24,12 +24,9 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 private const val TAG = "TemplateEditorViewModel"
-private const val MAX_TAG_LENGTH = 32
 
 private const val KEY_TEMPLATE_ID = "templateId"
 private const val KEY_NAME = "editorName"
-private const val KEY_TAGS = "editorTags"
-private const val KEY_NEW_TAG_INPUT = "editorNewTagInput"
 private const val KEY_CONTENT = "editorContent"
 private const val KEY_SHOW_DISCARD_DIALOG = "editorShowDiscardDialog"
 private const val KEY_SAVE_COMPLETED = "editorSaveCompleted"
@@ -38,8 +35,6 @@ data class TemplateEditorUiState(
     val template: Template? = null,
     val isLoading: Boolean = true,
     val name: String = "",
-    val tags: List<String> = emptyList(),
-    val newTagInput: String = "",
     val contentText: String = "",
     val nameError: Int? = null,
     val contentError: String? = null,
@@ -94,8 +89,6 @@ class TemplateEditorViewModel(
                     template = template,
                     isLoading = false,
                     name = savedStateHandle[KEY_NAME] ?: template?.name.orEmpty(),
-                    tags = savedStateHandle.get<List<String>>(KEY_TAGS) ?: template?.tags.orEmpty(),
-                    newTagInput = savedStateHandle[KEY_NEW_TAG_INPUT] ?: "",
                     contentText = initialContent,
                     contentError = problemsIn(initialContent),
                     showDiscardDialog = savedStateHandle[KEY_SHOW_DISCARD_DIALOG] ?: false,
@@ -108,18 +101,6 @@ class TemplateEditorViewModel(
         val value = name.take(MAX_TEMPLATE_NAME_LENGTH)
         savedStateHandle[KEY_NAME] = value
         _uiState.update { it.copy(name = value, nameError = null) }
-    }
-
-    fun updateTags(tags: List<String>) {
-        val value = sanitizeTags(tags)
-        savedStateHandle[KEY_TAGS] = value
-        _uiState.update { it.copy(tags = value) }
-    }
-
-    fun updateNewTagInput(newTagInput: String) {
-        val value = newTagInput.take(MAX_TAG_LENGTH)
-        savedStateHandle[KEY_NEW_TAG_INPUT] = value
-        _uiState.update { it.copy(newTagInput = value) }
     }
 
     fun updateContent(content: String) {
@@ -144,7 +125,6 @@ class TemplateEditorViewModel(
     fun createTemplate(
         name: String,
         content: String,
-        tags: List<String>,
     ) {
         if (!beginSave(name, content)) return
 
@@ -155,7 +135,7 @@ class TemplateEditorViewModel(
                         .create(
                             name.trim().take(MAX_TEMPLATE_NAME_LENGTH),
                             content,
-                        ).copy(tags = sanitizeTags(tags))
+                        )
                 settingsStore.saveTemplate(template)
                 _events.emit(TemplateEditorEvent.TemplateCreated(template))
                 markSaveCompleted()
@@ -173,7 +153,6 @@ class TemplateEditorViewModel(
     fun updateTemplate(
         name: String,
         content: String,
-        tags: List<String>,
     ) {
         if (!beginSave(name, content)) return
 
@@ -188,7 +167,6 @@ class TemplateEditorViewModel(
                     existing.copy(
                         name = name.trim().take(MAX_TEMPLATE_NAME_LENGTH),
                         content = MessageTemplate.normalize(content),
-                        tags = sanitizeTags(tags),
                         modifiedAt = Instant.now().toString(),
                     )
                 settingsStore.saveTemplate(updated)
@@ -237,15 +215,6 @@ class TemplateEditorViewModel(
     private fun markSaveCompleted() {
         savedStateHandle[KEY_SAVE_COMPLETED] = true
         _uiState.update { it.copy(isSaveCompleted = true) }
-    }
-
-    private fun sanitizeTags(tags: List<String>): List<String> {
-        val seen = mutableSetOf<String>()
-        return tags
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .map { it.take(MAX_TAG_LENGTH) }
-            .filter { seen.add(it.lowercase()) }
     }
 
     private suspend fun emitError(messageResId: Int) {

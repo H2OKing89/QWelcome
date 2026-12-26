@@ -7,17 +7,19 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
-import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.SharedFiles
@@ -179,13 +181,8 @@ class TemplateListScreenTest {
                     onAddTemplates = {},
                     onDeleteTemplate = {},
                     onDismissDeleteConfirmation = {},
-                    onUpdateTagFilter = {},
-                    onClearTagFilter = {},
-                    onRenameTemplate = { _, _ -> },
                     onUpdateSearchQuery = {},
-                    onDismissTemplateLimitWarning = {},
                     onSetActiveTemplate = {},
-                    onDuplicateAndEdit = {},
                     onDuplicateTemplate = {},
                     onShareAsText = {},
                     onShareAsFile = {},
@@ -214,8 +211,10 @@ class TemplateListScreenTest {
 
         assertTrue(activeTop < defaultTop)
         composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.content_desc_active_template))
-            .assertIsDisplayed()
+            .onNodeWithContentDescription(
+                appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
+            ).assertIsSelected()
+            .assert(hasStateDescription(appContext.getString(R.string.ux_template_active)))
     }
 
     @Test
@@ -263,9 +262,6 @@ class TemplateListScreenTest {
             .onNodeWithText(appContext.getString(R.string.action_edit_template))
             .assertIsDisplayed()
         composeRule
-            .onNodeWithText(appContext.getString(R.string.action_rename_template))
-            .assertIsDisplayed()
-        composeRule
             .onNodeWithText(appContext.getString(R.string.action_preview_template))
             .assertIsDisplayed()
         composeRule
@@ -291,9 +287,6 @@ class TemplateListScreenTest {
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_preview_template))
             .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_rename_template))
-            .assertDoesNotExist()
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_delete_template))
             .assertDoesNotExist()
@@ -342,41 +335,6 @@ class TemplateListScreenTest {
         searchField.performImeAction()
 
         searchField.assertIsNotFocused()
-    }
-
-    @Test
-    fun tagSheet_appliesMultipleFiltersWithOrSemanticsAndClears() {
-        setScreenContent()
-        val builtInTemplateName =
-            viewModel.uiState.value.templates
-                .first { it.id == DEFAULT_TEMPLATE_ID }
-                .name
-
-        composeRule.onNodeWithText(appContext.getString(R.string.label_tags)).performClick()
-        composeRule.onNodeWithText("Install").performClick()
-        composeRule.onNodeWithText("Repair").performClick()
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_close))
-            .performClick()
-
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.label_tags_selected, 2))
-            .assertIsDisplayed()
-        composeRule.onNodeWithText(englishTemplate.name).assertIsDisplayed()
-        composeRule.onNodeWithText(spanishTemplate.name).assertIsDisplayed()
-        composeRule.onNodeWithText(builtInTemplateName).assertDoesNotExist()
-
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.label_tags_selected, 2))
-            .performClick()
-        composeRule.onNodeWithText(appContext.getString(R.string.label_all_tags)).performClick()
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_close))
-            .performClick()
-        assertTrue(
-            viewModel.uiState.value.selectedTags
-                .isEmpty(),
-        )
     }
 
     @Test
@@ -445,84 +403,71 @@ class TemplateListScreenTest {
                 appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
             ).performTouchInput { longClick() }
 
-        composeRule.onNodeWithText(appContext.getString(R.string.action_close)).assertIsDisplayed()
-    }
-
-    @Test
-    fun renameDialog_validatesAndRenamesWithoutChangingContent() {
-        setScreenContent()
-
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_template_actions_named, englishTemplate.name),
-            ).performClick()
-        composeRule.onNodeWithText(appContext.getString(R.string.action_rename_template)).performClick()
-
-        val nameDescription = appContext.getString(R.string.content_desc_rename_template_name)
-        composeRule.onAllNodesWithContentDescription(nameDescription).assertCountEquals(1)
-        val nameField = composeRule.onNodeWithContentDescription(nameDescription)
-        nameField.performTextClearance()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_rename_template))
-            .assertIsNotEnabled()
-        nameField.performTextInput("Priority Install")
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_rename_template))
-            .performClick()
+        composeRule.onNodeWithText("Welcome Customer name to your new network Network name.").assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_use_template)).performClick()
 
         composeRule.waitUntil(timeoutMillis = PERSISTENCE_TIMEOUT_MILLIS) {
-            viewModel.uiState.value.templates.any {
-                it.id == englishTemplate.id &&
-                    it.name == "Priority Install" &&
-                    it.content == englishTemplate.content
-            }
+            viewModel.uiState.value.activeTemplateId == englishTemplate.id
         }
+        composeRule.onNodeWithText(appContext.getString(R.string.action_use_template)).assertDoesNotExist()
+        assertEquals("the intake form was not told", 1, templatesChosen.get())
     }
 
     @Test
-    fun renameDialog_unchangedNameShowsHint() {
-        setScreenContent()
+    fun previewOfTheMessageInUse_offersOnlyEdit() {
+        setScreenContent(activeTemplateId = englishTemplate.id)
 
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_template_actions_named, englishTemplate.name),
-            ).performClick()
-        composeRule.onNodeWithText(appContext.getString(R.string.action_rename_template)).performClick()
+        chooseInCardMenu(englishTemplate, R.string.action_preview_template)
+        composeRule.onNodeWithText(appContext.getString(R.string.action_use_template)).assertDoesNotExist()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_edit)).performClick()
 
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.hint_name_unchanged))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.action_rename_template))
-            .assertIsNotEnabled()
+        composeRule.waitUntil { openedTemplateId.get() != null }
+        assertEquals(englishTemplate.id, openedTemplateId.get())
     }
 
     @Test
-    fun renameDialog_overLimitNameShowsCharacterCount() {
+    fun previewOfABrokenMessage_offersFixButNotUse() {
+        val broken = Template(id = "broken", name = "Needs Fix", content = "Missing required variables")
+        setScreenContent(templates = listOf(broken))
+
+        chooseInCardMenu(broken, R.string.action_preview_template)
+
+        composeRule.onNodeWithText(appContext.getString(R.string.action_fix)).assertIsDisplayed()
+        composeRule.onNodeWithText(appContext.getString(R.string.action_use_template)).assertDoesNotExist()
+    }
+
+    @Test
+    fun customizeACopy_opensADraftAndStoresNothing() {
+        setScreenContent()
+        val before = viewModel.uiState.value.templates
+
+        val builtIn = before.first { it.id == DEFAULT_TEMPLATE_ID }
+        chooseInCardMenu(builtIn, R.string.action_customize_copy)
+
+        composeRule.waitUntil { openedTemplateId.get() != null }
+        assertEquals(NEW_TEMPLATE_ID, openedTemplateId.get())
+        assertEquals(before, viewModel.uiState.value.templates)
+    }
+
+    @Test
+    fun card_isLowAndShowsNoCode() {
         setScreenContent()
 
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_template_actions_named, englishTemplate.name),
-            ).performClick()
-        composeRule.onNodeWithText(appContext.getString(R.string.action_rename_template)).performClick()
-
-        val nameField =
+        val card =
             composeRule.onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_rename_template_name),
+                appContext.getString(R.string.content_desc_use_named_template, englishTemplate.name),
             )
-        val overLimitName = "A".repeat(MAX_TEMPLATE_NAME_LENGTH + 10)
-        nameField.performTextReplacement(overLimitName)
+        val height =
+            with(composeRule.density) {
+                card
+                    .fetchSemanticsNode()
+                    .size.height
+                    .toDp()
+            }
 
-        composeRule
-            .onNodeWithText(
-                appContext.getString(
-                    R.string.text_template_name_character_count,
-                    MAX_TEMPLATE_NAME_LENGTH,
-                    MAX_TEMPLATE_NAME_LENGTH,
-                ),
-            ).assertIsDisplayed()
-        nameField.assertTextContains("A".repeat(MAX_TEMPLATE_NAME_LENGTH))
+        // Taller when the phone is set to large text.
+        assertTrue("card is $height high", height <= 120.dp * maxOf(1f, composeRule.density.fontScale))
+        composeRule.onAllNodesWithText("{{", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -592,18 +537,6 @@ class TemplateListScreenTest {
         assertEquals(invalidTemplate.id, openedTemplateId.get())
         assertEquals(DEFAULT_TEMPLATE_ID, viewModel.uiState.value.activeTemplateId)
         assertTrue(invalidTemplate.id !in viewModel.uiState.value.templateLastUsedAt)
-    }
-
-    @Test
-    fun cardTags_showCompactOverflowMetadata() {
-        val taggedTemplate =
-            englishTemplate.copy(
-                tags = listOf("Residential", "Install", "English", "Priority"),
-            )
-        setScreenContent(templates = listOf(taggedTemplate, spanishTemplate))
-
-        composeRule.onNodeWithText("+2", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("Residential", substring = true).assertIsDisplayed()
     }
 
     @Test

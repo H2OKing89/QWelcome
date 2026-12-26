@@ -58,7 +58,6 @@ class TemplateEditorViewModelTest {
             assertEquals(template, state.template)
             assertEquals(template.name, state.name)
             assertEquals(template.content, state.contentText)
-            assertEquals(template.tags, state.tags)
         }
 
     @Test
@@ -93,8 +92,6 @@ class TemplateEditorViewModelTest {
                     mapOf(
                         "templateId" to template.id,
                         "editorName" to "Restored name",
-                        "editorTags" to listOf("Repair"),
-                        "editorNewTagInput" to "Priority",
                         "editorContent" to "Restored {{ customer_name }} on {{ ssid }}",
                         "editorShowDiscardDialog" to true,
                     ),
@@ -105,8 +102,6 @@ class TemplateEditorViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals("Restored name", state.name)
-            assertEquals(listOf("Repair"), state.tags)
-            assertEquals("Priority", state.newTagInput)
             assertEquals("Restored {{ customer_name }} on {{ ssid }}", state.contentText)
             assertTrue(state.showDiscardDialog)
         }
@@ -119,14 +114,10 @@ class TemplateEditorViewModelTest {
             advanceUntilIdle()
 
             viewModel.updateName("Draft")
-            viewModel.updateTags(listOf(" Install ", "install", "Repair"))
-            viewModel.updateNewTagInput("Priority")
             viewModel.updateContent("Draft {{ customer_name }} {{ ssid }}")
             viewModel.toggleDiscardDialog(true)
 
             assertEquals("Draft", savedStateHandle.get<String>("editorName"))
-            assertEquals(listOf("Install", "Repair"), savedStateHandle.get<List<String>>("editorTags"))
-            assertEquals("Priority", savedStateHandle.get<String>("editorNewTagInput"))
             assertEquals("Draft {{ customer_name }} {{ ssid }}", savedStateHandle.get<String>("editorContent"))
             assertEquals(true, savedStateHandle.get<Boolean>("editorShowDiscardDialog"))
         }
@@ -141,13 +132,11 @@ class TemplateEditorViewModelTest {
                 viewModel.createTemplate(
                     "  New template  ",
                     template.content,
-                    listOf(" Install ", "install", "Repair"),
                 )
                 advanceUntilIdle()
 
                 val event = awaitItem() as TemplateEditorEvent.TemplateCreated
                 assertEquals("New template", event.template.name)
-                assertEquals(listOf("Install", "Repair"), event.template.tags)
                 assertTrue(viewModel.uiState.value.isSaveCompleted)
                 coVerify { settingsStore.saveTemplate(event.template) }
             }
@@ -163,13 +152,13 @@ class TemplateEditorViewModelTest {
                 viewModel.updateTemplate(
                     "Updated",
                     "Hi {{customer_name}}, SSID: {{ssid}}",
-                    listOf("Repair"),
                 )
                 advanceUntilIdle()
 
                 val event = awaitItem() as TemplateEditorEvent.TemplateUpdated
                 assertEquals("Updated", event.template.name)
                 assertEquals("Hi {{ customer_name }}, SSID: {{ ssid }}", event.template.content)
+                assertEquals("tags of an old backup were lost", template.tags, event.template.tags)
                 assertTrue(viewModel.uiState.value.isSaveCompleted)
                 coVerify { settingsStore.saveTemplate(event.template) }
             }
@@ -187,7 +176,6 @@ class TemplateEditorViewModelTest {
                 viewModel.updateTemplate(
                     "Missing",
                     template.content,
-                    emptyList(),
                 )
                 advanceUntilIdle()
 
@@ -209,7 +197,7 @@ class TemplateEditorViewModelTest {
                 )
 
             viewModel.events.test {
-                viewModel.createTemplate("Invalid", "Missing placeholders", emptyList())
+                viewModel.createTemplate("Invalid", "Missing placeholders")
                 advanceUntilIdle()
 
                 assertEquals(expectedMessage, (awaitItem() as TemplateEditorEvent.Error).message)
@@ -226,8 +214,8 @@ class TemplateEditorViewModelTest {
             val viewModel = createViewModel(NEW_TEMPLATE_ID)
             advanceUntilIdle()
 
-            viewModel.createTemplate("New", template.content, emptyList())
-            viewModel.createTemplate("Duplicate", template.content, emptyList())
+            viewModel.createTemplate("New", template.content)
+            viewModel.createTemplate("Duplicate", template.content)
             assertTrue(viewModel.uiState.value.isSaving)
             runCurrent()
             coVerify(exactly = 1) { settingsStore.saveTemplate(any()) }
@@ -237,7 +225,7 @@ class TemplateEditorViewModelTest {
             assertFalse(viewModel.uiState.value.isSaving)
             assertTrue(viewModel.uiState.value.isSaveCompleted)
 
-            viewModel.createTemplate("Again", template.content, emptyList())
+            viewModel.createTemplate("Again", template.content)
             advanceUntilIdle()
             coVerify(exactly = 1) { settingsStore.saveTemplate(any()) }
         }
@@ -249,13 +237,13 @@ class TemplateEditorViewModelTest {
             val viewModel = createViewModel(NEW_TEMPLATE_ID)
             advanceUntilIdle()
 
-            viewModel.createTemplate("New", template.content, emptyList())
+            viewModel.createTemplate("New", template.content)
             advanceUntilIdle()
             assertFalse(viewModel.uiState.value.isSaving)
             assertFalse(viewModel.uiState.value.isSaveCompleted)
 
             coEvery { settingsStore.saveTemplate(any()) } returns Unit
-            viewModel.createTemplate("Retry", template.content, emptyList())
+            viewModel.createTemplate("Retry", template.content)
             advanceUntilIdle()
             assertTrue(viewModel.uiState.value.isSaveCompleted)
             coVerify(exactly = 2) { settingsStore.saveTemplate(any()) }

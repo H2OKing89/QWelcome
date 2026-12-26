@@ -99,22 +99,16 @@ private val CyberShapes =
 
 data class CyberExtendedColors(
     val success: Color,
-    val warning: Color,
-    val warningContainer: Color,
 )
 
 private val DarkExtendedColors =
     CyberExtendedColors(
         success = CyberColors.SuccessDark,
-        warning = CyberColors.WarningDark,
-        warningContainer = Color(0xFF503B1D),
     )
 
 private val LightExtendedColors =
     CyberExtendedColors(
         success = CyberColors.SuccessLight,
-        warning = CyberColors.WarningLight,
-        warningContainer = Color(0xFFFFE9C9),
     )
 
 val LocalCyberColors =

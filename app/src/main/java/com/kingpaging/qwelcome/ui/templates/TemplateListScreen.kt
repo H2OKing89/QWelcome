@@ -61,7 +61,6 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
-import com.kingpaging.qwelcome.ui.components.NeonWarningBanner
 import com.kingpaging.qwelcome.ui.components.topBarButtonColors
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import com.kingpaging.qwelcome.viewmodel.templates.filterAndOrderTemplates
@@ -82,6 +81,25 @@ private fun ScrollToNewActiveTemplate(
     }
 }
 
+/** After the editor closes, its template may be far down, because it was never used. */
+@Composable
+private fun ScrollToSavedTemplate(
+    savedTemplateId: String?,
+    templates: List<Template>,
+    listState: LazyListState,
+) {
+    var shownId by remember { mutableStateOf<String?>(null) }
+    val isInList = templates.any { it.id == savedTemplateId }
+    LaunchedEffect(savedTemplateId, isInList) {
+        if (!isInList || shownId == savedTemplateId) return@LaunchedEffect
+        shownId = savedTemplateId
+        listState.animateScrollToItem(templates.indexOfFirst { it.id == savedTemplateId })
+    }
+}
+
+/** The built-in message cannot be changed, so its text opens as a new draft. Nothing is stored before Create. */
+private fun Template.idToEdit(): String = if (id == DEFAULT_TEMPLATE_ID) NEW_TEMPLATE_ID else id
+
 @Suppress("FunctionNaming", "LongMethod", "LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,23 +111,17 @@ fun TemplateListScreen(
     onAddTemplates: (fromClipboard: Boolean) -> Unit,
     onDeleteTemplate: (String) -> Unit,
     onDismissDeleteConfirmation: () -> Unit,
-    onUpdateTagFilter: (String) -> Unit,
-    onClearTagFilter: () -> Unit,
-    onRenameTemplate: (String, String) -> Unit,
     onUpdateSearchQuery: (String) -> Unit,
-    onDismissTemplateLimitWarning: () -> Unit,
     onSetActiveTemplate: (String) -> Unit,
-    onDuplicateAndEdit: (Template) -> Unit,
     onDuplicateTemplate: (Template) -> Unit,
     onShareAsText: (String) -> Unit,
     onShareAsFile: (List<String>) -> Unit,
     onShowDeleteConfirmation: (Template) -> Unit,
+    savedTemplateId: String? = null,
 ) {
     val templateListState = rememberLazyListState()
-    var showTagFilters by remember { mutableStateOf(false) }
     var previewTemplate by remember { mutableStateOf<Template?>(null) }
     var sharedTemplateId by rememberSaveable { mutableStateOf<String?>(null) }
-    var renameTemplate by remember { mutableStateOf<Template?>(null) }
 
     ScrollToNewActiveTemplate(uiState, templateListState)
 
@@ -124,31 +136,20 @@ fun TemplateListScreen(
         )
     }
 
-    if (showTagFilters) {
-        TemplateTagFilterSheet(
-            allTags = uiState.allTags,
-            selectedTags = uiState.selectedTags,
-            onToggle = onUpdateTagFilter,
-            onClear = onClearTagFilter,
-            onDismiss = { showTagFilters = false },
-        )
-    }
-
     previewTemplate?.let { template ->
         TemplatePreviewSheet(
             template = template,
-            onDismiss = { previewTemplate = null },
-        )
-    }
-
-    renameTemplate?.let { template ->
-        RenameTemplateDialog(
-            template = template,
-            onRename = { name ->
-                onRenameTemplate(template.id, name)
-                renameTemplate = null
+            isActive = template.id == uiState.activeTemplateId,
+            // Closed first, because the bar with Undo appears behind it.
+            onUse = {
+                previewTemplate = null
+                onSetActiveTemplate(template.id)
             },
-            onDismiss = { renameTemplate = null },
+            onEdit = {
+                previewTemplate = null
+                onOpenEditor(template.idToEdit())
+            },
+            onDismiss = { previewTemplate = null },
         )
     }
 
@@ -207,14 +208,12 @@ fun TemplateListScreen(
                         uiState.templates,
                         uiState.activeTemplateId,
                         uiState.searchQuery,
-                        uiState.selectedTags,
                         uiState.templateLastUsedAt,
                     ) {
                         filterAndOrderTemplates(
                             templates = uiState.templates,
                             activeTemplateId = uiState.activeTemplateId,
                             searchQuery = uiState.searchQuery,
-                            selectedTags = uiState.selectedTags,
                             templateLastUsedAt = uiState.templateLastUsedAt,
                         )
                     }
@@ -230,17 +229,12 @@ fun TemplateListScreen(
                             .widthIn(max = 720.dp)
                             .padding(horizontal = 16.dp),
                 ) {
-                    TemplateLibraryControls(
+                    ScrollToSavedTemplate(savedTemplateId, filteredTemplates, templateListState)
+
+                    TemplateSearchField(
                         query = uiState.searchQuery,
-                        selectedTagCount = uiState.selectedTags.size,
-                        hasTags = uiState.allTags.isNotEmpty(),
                         onQueryChange = onUpdateSearchQuery,
-                        onClearSearch = {
-                            onUpdateSearchQuery("")
-                        },
-                        onOpenTags = {
-                            showTagFilters = true
-                        },
+                        onClear = { onUpdateSearchQuery("") },
                     )
 
                     LazyColumn(
@@ -250,23 +244,10 @@ fun TemplateListScreen(
                                 .weight(1f)
                                 .testTag(TEMPLATE_LIST_TEST_TAG),
                         state = templateListState,
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+                        // Room for the bar with Undo or "Use now", so that it never covers the last card.
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (uiState.showTemplateLimitWarning && !uiState.warningDismissed) {
-                            item(key = "template_limit_warning") {
-                                NeonWarningBanner(
-                                    text =
-                                        androidx.compose.ui.res.pluralStringResource(
-                                            R.plurals.warning_template_limit,
-                                            uiState.templates.size,
-                                            uiState.templates.size,
-                                        ),
-                                    onDismiss = onDismissTemplateLimitWarning,
-                                )
-                            }
-                        }
-
                         items(items = filteredTemplates, key = { "template:${it.id}" }) { template ->
                             TemplateCard(
                                 template = template,
@@ -279,14 +260,7 @@ fun TemplateListScreen(
                                     previewTemplate = template
                                 },
                                 onEdit = {
-                                    if (template.id == DEFAULT_TEMPLATE_ID) {
-                                        onDuplicateAndEdit(template)
-                                    } else {
-                                        onOpenEditor(template.id)
-                                    }
-                                },
-                                onRename = {
-                                    renameTemplate = template
+                                    onOpenEditor(template.idToEdit())
                                 },
                                 onDuplicate = {
                                     onDuplicateTemplate(template)
@@ -315,40 +289,21 @@ fun TemplateListScreen(
                                     Icon(
                                         imageVector = Icons.Default.Search,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(32.dp),
                                     )
                                     Text(
-                                        text =
-                                            when {
-                                                uiState.searchQuery.isNotBlank() &&
-                                                    uiState.selectedTags.isNotEmpty() -> {
-                                                    stringResource(
-                                                        R.string.text_no_templates_match_with_filters,
-                                                        uiState.searchQuery,
-                                                    )
-                                                }
-
-                                                uiState.searchQuery.isNotBlank() -> {
-                                                    stringResource(
-                                                        R.string.text_no_templates_match,
-                                                        uiState.searchQuery,
-                                                    )
-                                                }
-
-                                                else -> stringResource(R.string.text_no_templates_for_filters)
-                                            },
+                                        text = stringResource(R.string.text_no_templates_match, uiState.searchQuery),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     NeonButton(
                                         onClick = {
                                             onUpdateSearchQuery("")
-                                            onClearTagFilter()
                                         },
                                         style = NeonButtonStyle.TERTIARY,
                                     ) {
-                                        Text(stringResource(R.string.action_clear_filters))
+                                        Text(stringResource(R.string.content_desc_clear_search))
                                     }
                                 }
                             }

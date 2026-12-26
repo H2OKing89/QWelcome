@@ -7,13 +7,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
+import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.NEW_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UserPreferences
@@ -223,6 +230,37 @@ class DestinationViewModelScopeTest {
         returnToPreviousDestination()
         assertCurrentDestination<Routes.TemplateList>()
     }
+
+    @Test
+    fun templateJustCreated_isPutToUseWithOneTap() =
+        withTwoSavedTemplates {
+            navigateTo(Routes.TemplateList)
+            navigateTo(Routes.TemplateEditor(NEW_TEMPLATE_ID))
+            val name = "Just created"
+            composeRule.onNode(hasSetTextAction()).performTextInput(name)
+            composeRule.onNodeWithContentDescription(application.getString(R.string.action_create)).performClick()
+
+            val useNow = composeRule.onAllNodesWithText(application.getString(R.string.action_use_now))
+            composeRule.waitUntil(timeoutMillis = 5_000) { useNow.fetchSemanticsNodes().size == 1 }
+            assertCurrentDestination<Routes.TemplateList>()
+            composeRule.onNodeWithText(name).assertIsDisplayed()
+            useNow.onFirst().performClick()
+
+            val inUse = application.getString(R.string.toast_template_active, name)
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(inUse).fetchSemanticsNodes().size == 1
+            }
+            assertEquals(name, runBlocking { appContainer.settingsStore.getActiveTemplate().name })
+
+            // Changing the one in use counts at once, so there is nothing to offer.
+            navigateTo(Routes.TemplateEditor(runBlocking { appContainer.settingsStore.getActiveTemplate().id }))
+            composeRule.onNode(hasSetTextAction()).performTextInput("!")
+            composeRule.onNodeWithContentDescription(application.getString(R.string.action_save)).performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Updated: ", substring = true).fetchSemanticsNodes().size == 1
+            }
+            useNow.assertCountEquals(0)
+        }
 
     @Test
     fun tapAfterBackFromTemplates_neverChangesTheMessageInUse() =

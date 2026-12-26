@@ -8,12 +8,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -36,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,9 +45,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,7 +58,6 @@ import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
 
 private val PreviewWhitespace = Regex("\\s+")
-private const val MAX_VISIBLE_TAGS = 2
 
 internal fun compactTemplatePreview(content: String): String =
     content
@@ -75,7 +73,6 @@ internal fun TemplateCard(
     onSelect: () -> Unit,
     onPreview: () -> Unit,
     onEdit: () -> Unit,
-    onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -88,7 +85,8 @@ internal fun TemplateCard(
         remember(template.content) {
             TemplateProblems.of(template.content).isEmpty
         }
-    val preview = remember(template.content) { compactTemplatePreview(template.content) }
+    val preview = readableTemplate(remember(template.content) { compactTemplatePreview(template.content) })
+    val inUse = stringResource(R.string.ux_template_active)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -107,6 +105,7 @@ internal fun TemplateCard(
                 .semantics {
                     contentDescription = useDescription
                     selected = isActive
+                    if (isActive) stateDescription = inUse
                 }.combinedClickable(
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
@@ -137,7 +136,7 @@ internal fun TemplateCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 16.dp, top = 4.dp, end = 4.dp, bottom = 12.dp),
         ) {
             TemplateCardHeader(
                 template = template,
@@ -146,7 +145,6 @@ internal fun TemplateCard(
                 isValid = isValid,
                 onPreview = onPreview,
                 onEdit = onEdit,
-                onRename = onRename,
                 onDuplicate = onDuplicate,
                 onShare = onShare,
                 onDelete = onDelete,
@@ -158,33 +156,9 @@ internal fun TemplateCard(
                 color = colors.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
+                // Read aloud it would be a whole message for every card. The preview reads it.
+                modifier = Modifier.padding(end = 12.dp).clearAndSetSemantics {},
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isActive) {
-                    Text(
-                        text = stringResource(R.string.ux_template_active),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.primary,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                TextButton(onClick = onPreview) {
-                    Icon(
-                        imageVector = Icons.Default.Visibility,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.ux_template_view_message),
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
         }
     }
 }
@@ -198,7 +172,6 @@ private fun TemplateCardHeader(
     isValid: Boolean,
     onPreview: () -> Unit,
     onEdit: () -> Unit,
-    onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -229,7 +202,6 @@ private fun TemplateCardHeader(
                     )
                 }
             }
-            TemplateTagMetadata(tags = template.tags)
         }
 
         if (!isValid) {
@@ -247,12 +219,18 @@ private fun TemplateCardHeader(
         if (isActive) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = stringResource(R.string.content_desc_active_template),
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier =
                     Modifier
                         .padding(start = 8.dp)
-                        .size(20.dp),
+                        .size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.ux_template_active),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics {},
             )
         }
 
@@ -262,7 +240,6 @@ private fun TemplateCardHeader(
             isValid = isValid,
             onPreview = onPreview,
             onEdit = onEdit,
-            onRename = onRename,
             onDuplicate = onDuplicate,
             onShare = onShare,
             onDelete = onDelete,
@@ -278,7 +255,6 @@ private fun TemplateActionsMenu(
     isValid: Boolean,
     onPreview: () -> Unit,
     onEdit: () -> Unit,
-    onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
@@ -316,7 +292,6 @@ private fun TemplateActionsMenu(
                 UserTemplateMenuItems(
                     isValid = isValid,
                     onEdit = { dismissAndRun(onEdit) },
-                    onRename = { dismissAndRun(onRename) },
                     onPreview = { dismissAndRun(onPreview) },
                     onDuplicate = { dismissAndRun(onDuplicate) },
                     onShare = { dismissAndRun(onShare) },
@@ -350,7 +325,6 @@ private fun DefaultTemplateMenuItems(
 private fun UserTemplateMenuItems(
     isValid: Boolean,
     onEdit: () -> Unit,
-    onRename: () -> Unit,
     onPreview: () -> Unit,
     onDuplicate: () -> Unit,
     onShare: () -> Unit,
@@ -361,7 +335,6 @@ private fun UserTemplateMenuItems(
         icon = if (isValid) Icons.Default.Edit else Icons.Default.Warning,
         onClick = onEdit,
     )
-    TemplateActionMenuItem(R.string.action_rename_template, Icons.Default.Edit, onRename)
     TemplateActionMenuItem(R.string.action_preview_template, Icons.Default.Visibility, onPreview)
     TemplateActionMenuItem(R.string.action_duplicate_template, Icons.Default.ContentCopy, onDuplicate)
     HorizontalDivider()
@@ -387,29 +360,5 @@ private fun TemplateActionMenuItem(
         text = { Text(text = stringResource(labelRes), color = tint) },
         leadingIcon = { Icon(imageVector = icon, contentDescription = null, tint = tint) },
         onClick = onClick,
-    )
-}
-
-@Suppress("FunctionNaming")
-@Composable
-private fun TemplateTagMetadata(tags: List<String>) {
-    val overflowCount = tags.size - MAX_VISIBLE_TAGS
-    val visibleTags = tags.take(MAX_VISIBLE_TAGS).joinToString(" • ")
-    val summary =
-        when {
-            tags.isEmpty() -> stringResource(R.string.text_no_tags)
-            overflowCount > 0 -> "$visibleTags  ${stringResource(R.string.text_more_tags, overflowCount)}"
-            else -> visibleTags
-        }
-    Text(
-        text = summary,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-            Modifier
-                .padding(top = 2.dp)
-                .heightIn(min = 16.dp),
     )
 }

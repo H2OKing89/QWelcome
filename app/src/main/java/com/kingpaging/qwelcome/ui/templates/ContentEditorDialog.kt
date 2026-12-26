@@ -6,11 +6,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
@@ -39,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -77,24 +83,27 @@ internal fun ContentEditorDialog(
         val workspaceKeyboardController = LocalSoftwareKeyboardController.current
 
         Surface(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .imePadding(),
+            modifier = Modifier.fillMaxSize(),
             shape = RectangleShape,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                // Also covers the keyboard.
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                        ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 TopAppBar(
                     title = {
                         Text(
                             text = stringResource(R.string.label_message),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.testTag(TEMPLATE_CONTENT_LABEL_TEST_TAG),
                         )
                     },
@@ -106,7 +115,6 @@ internal fun ContentEditorDialog(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),
-                                tint = MaterialTheme.colorScheme.primary,
                             )
                         }
                     },
@@ -208,6 +216,7 @@ internal fun ContentEditorField(
         )
     BasicTextField(
         state = contentState,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         lineLimits =
             TextFieldLineLimits.MultiLine(
                 minHeightInLines = 1,

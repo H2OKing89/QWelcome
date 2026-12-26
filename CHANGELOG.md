@@ -10,6 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **One Look Everywhere** - Everything you can tap has the same lavender, and corners match on all screens. The search box and the small notes are easier to see in the sun. Backup no longer shows a cloud, because the app uploads nothing by itself: you choose where a backup goes.
+- **Calmer Template Library** - More templates fit on the screen. Cards show "Customer name" instead of `{{ customer_name }}`, and only the one in use says "In use".
+- **Use Now** - After you create or change a template, one tap puts it in use.
+- **Use and Edit in the Preview** - Read a template with a long press, then use or change it right there.
+- **Customize a Copy Stores Nothing Before You Tap Create** - Looking around no longer leaves a "Default (Copy)" behind.
+- **A Changed Template Keeps Its Place** - Before, it jumped to the end of the menu.
+- **Create Says What Is Missing** - Without a name, the button now tells you and puts the cursor there. Sentences start with a capital letter.
+
+### Removed
+
+- **Tags and the Rename Window** - The name is the first thing in Edit. Tags you already have stay in your backups.
+- **Warning Above 20 Templates** - It recommended an archive that never existed.
+
+### Fixed
+
+- **Last Line of a Long Message** - It no longer hides behind the phone's navigation buttons.
 
 ## [2.12.0] - 2026-12-26
 

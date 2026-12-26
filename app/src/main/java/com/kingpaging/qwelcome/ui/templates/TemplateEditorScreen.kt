@@ -8,12 +8,10 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 @Composable
 fun TemplateEditorScreen(
     editorUiState: TemplateEditorUiState,
-    onCreate: (name: String, content: String, tags: List<String>) -> Unit,
-    onUpdate: (name: String, content: String, tags: List<String>) -> Unit,
+    onCreate: (name: String, content: String) -> Unit,
+    onUpdate: (name: String, content: String) -> Unit,
     onCancelEditing: () -> Unit,
     onNameChange: (String) -> Unit,
-    onTagsChange: (List<String>) -> Unit,
-    onNewTagInputChange: (String) -> Unit,
     onContentChange: (String) -> Unit,
     onNameErrorChange: (Int?) -> Unit,
     onToggleDiscardDialog: (Boolean) -> Unit,
@@ -28,8 +26,6 @@ fun TemplateEditorScreen(
             onUpdate = onUpdate,
             onCancelEditing = onCancelEditing,
             onNameChange = onNameChange,
-            onTagsChange = onTagsChange,
-            onNewTagInputChange = onNewTagInputChange,
             onContentChange = onContentChange,
             onNameErrorChange = onNameErrorChange,
             onToggleDiscardDialog = onToggleDiscardDialog,

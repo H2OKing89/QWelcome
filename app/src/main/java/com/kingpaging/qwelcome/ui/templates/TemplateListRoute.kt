@@ -6,6 +6,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -35,14 +37,25 @@ fun TemplateListRoute(
     onOpenEditor: (String) -> Unit,
     onAddTemplates: (fromClipboard: Boolean) -> Unit,
     onTemplateChosen: () -> Unit,
+    saved: SavedTemplate? = null,
+    onSavedShown: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val savedTemplateId = remember { mutableStateOf<String?>(null) }
+    if (saved != null) SideEffect { savedTemplateId.value = saved.id }
+    val chooseTemplate: (String) -> Unit = {
+        onTemplateChosen()
+        viewModel.setActiveTemplate(it)
+    }
 
     CollectTemplateListEffects(
         viewModel = viewModel,
         snackbarHostState = snackbarHostState,
         onOpenEditor = onOpenEditor,
+        onUse = chooseTemplate,
+        saved = saved,
+        onSavedShown = onSavedShown,
     )
 
     TemplateListScreen(
@@ -53,20 +66,13 @@ fun TemplateListRoute(
         onAddTemplates = onAddTemplates,
         onDeleteTemplate = viewModel::deleteTemplate,
         onDismissDeleteConfirmation = viewModel::dismissDeleteConfirmation,
-        onUpdateTagFilter = viewModel::updateTagFilter,
-        onClearTagFilter = viewModel::clearTagFilter,
-        onRenameTemplate = viewModel::renameTemplate,
         onUpdateSearchQuery = viewModel::updateSearchQuery,
-        onDismissTemplateLimitWarning = viewModel::dismissTemplateLimitWarning,
-        onSetActiveTemplate = {
-            onTemplateChosen()
-            viewModel.setActiveTemplate(it)
-        },
-        onDuplicateAndEdit = viewModel::duplicateAndEdit,
+        onSetActiveTemplate = chooseTemplate,
         onDuplicateTemplate = viewModel::duplicateTemplate,
         onShareAsText = viewModel::shareAsText,
         onShareAsFile = viewModel::shareAsFile,
         onShowDeleteConfirmation = viewModel::showDeleteConfirmation,
+        savedTemplateId = savedTemplateId.value,
     )
 }
 
@@ -76,25 +82,23 @@ private fun CollectTemplateListEffects(
     viewModel: TemplateListViewModel,
     snackbarHostState: SnackbarHostState,
     onOpenEditor: (String) -> Unit,
+    onUse: (String) -> Unit,
+    saved: SavedTemplate?,
+    onSavedShown: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
+    val currentOnUse by rememberUpdatedState(onUse)
     val scope = rememberCoroutineScope()
     var snackbarJob by remember { mutableStateOf<Job?>(null) }
     val eventEmission by remember(viewModel) {
         viewModel.events.map(::EventEmission)
     }.collectAsStateWithLifecycle(initialValue = null)
 
-    LaunchedEffect(eventEmission) {
-        val event = eventEmission?.event ?: return@LaunchedEffect
-        if (event is TemplateListEvent.TemplateDuplicated && event.openEditor) {
-            currentOnOpenEditor(event.template.id)
-            return@LaunchedEffect
-        }
-        if (event.handToOtherApp(navigator, context)) return@LaunchedEffect
-        val snackbar = event.toSnackbar(context) ?: return@LaunchedEffect
+    fun show(event: TemplateListEvent) {
+        val snackbar = event.toSnackbar(context) ?: return
         // Only the latest change can be undone, so its bar replaces an older one instead of queueing.
         snackbarJob?.cancel()
         snackbarJob =
@@ -107,11 +111,30 @@ private fun CollectTemplateListEffects(
                         duration = snackbar.duration,
                     )
                 if (result == SnackbarResult.ActionPerformed) {
-                    event.performSnackbarAction(viewModel, currentOnOpenEditor)
+                    event.performSnackbarAction(viewModel, currentOnOpenEditor, currentOnUse)
                 }
             }
     }
+
+    LaunchedEffect(eventEmission) {
+        val event = eventEmission?.event ?: return@LaunchedEffect
+        if (!event.handToOtherApp(navigator, context)) show(event)
+    }
+
+    LaunchedEffect(saved) {
+        if (saved == null) return@LaunchedEffect
+        val state = viewModel.uiState.first { state -> state.templates.any { it.id == saved.id } }
+        val template = state.templates.first { it.id == saved.id }
+        show(TemplateListEvent.TemplateSaved(template, saved.isNew, canBeUsed = saved.id != state.activeTemplateId))
+        onSavedShown()
+    }
 }
+
+/** What the editor has just stored, handed over by the navigation. */
+data class SavedTemplate(
+    val id: String,
+    val isNew: Boolean,
+)
 
 private fun TemplateListEvent.handToOtherApp(
     navigator: Navigator,
@@ -159,9 +182,15 @@ private fun TemplateListEvent.toSnackbar(context: Context): TemplateSnackbar? =
                 actionLabel = context.getString(R.string.action_fix),
                 duration = SnackbarDuration.Long,
             )
-        is TemplateListEvent.TemplateRenamed ->
+        is TemplateListEvent.TemplateSaved ->
             TemplateSnackbar(
-                context.getString(R.string.toast_template_renamed, template.name),
+                message =
+                    context.getString(
+                        if (isNew) R.string.toast_template_created else R.string.toast_template_updated,
+                        template.name,
+                    ),
+                actionLabel = if (canBeUsed) context.getString(R.string.action_use_now) else null,
+                duration = if (canBeUsed) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         is TemplateListEvent.ShareBlocked ->
             TemplateSnackbar(
@@ -180,11 +209,13 @@ private fun TemplateListEvent.isProblem(): Boolean =
 private fun TemplateListEvent.performSnackbarAction(
     viewModel: TemplateListViewModel,
     onOpenEditor: (String) -> Unit,
+    onUse: (String) -> Unit,
 ) {
     when (this) {
         is TemplateListEvent.ActiveTemplateChanged -> viewModel.undoTemplateSelection(change)
         is TemplateListEvent.TemplateSelectionBlocked -> onOpenEditor(template.id)
         is TemplateListEvent.ShareBlocked -> onOpenEditor(template.id)
+        is TemplateListEvent.TemplateSaved -> onUse(template.id)
         else -> Unit
     }
 }
