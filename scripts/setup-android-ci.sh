@@ -7,7 +7,7 @@ if [ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
   archive=$(mktemp)
   extract=$(mktemp -d)
   trap 'rm -f "$archive"; rm -rf "$extract"' EXIT
-  curl --fail --location --retry 3 "https://dl.google.com/android/repository/commandlinetools-linux-${cmdline_version}_latest.zip" -o "$archive"
+  curl --fail --location --retry 3 --retry-all-errors "https://dl.google.com/android/repository/commandlinetools-linux-${cmdline_version}_latest.zip" -o "$archive"
   printf '%s  %s\n' "$cmdline_sha256" "$archive" | sha256sum -c -
   unzip -q "$archive" -d "$extract"
   mkdir -p "$ANDROID_HOME/cmdline-tools"
