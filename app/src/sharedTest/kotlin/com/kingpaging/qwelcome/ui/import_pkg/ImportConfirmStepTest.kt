@@ -21,6 +21,7 @@ import com.kingpaging.qwelcome.data.ImportValidationResult
 import com.kingpaging.qwelcome.data.ImportWarning
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
+import com.kingpaging.qwelcome.testutil.asShown
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -66,13 +67,13 @@ class ImportConfirmStepTest {
             "Night install",
             "Replaces yours",
             "In use now",
-            inUse.content,
+            inUse.content.asShown(),
             "Unchanged",
         ).forEach { composeRule.onNodeWithText(it, useUnmergedTree = true).performScrollTo().assertIsDisplayed() }
 
-        composeRule.onNodeWithText(unchanged.content).assertDoesNotExist()
+        composeRule.onNodeWithText(unchanged.content.asShown()).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.add_show_text)).performScrollTo().performClick()
-        composeRule.onNodeWithText(unchanged.content).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(unchanged.content.asShown()).performScrollTo().assertIsDisplayed()
     }
 
     @Test

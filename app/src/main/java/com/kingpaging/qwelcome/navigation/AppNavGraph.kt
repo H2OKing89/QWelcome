@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -16,6 +17,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -32,6 +34,7 @@ import com.kingpaging.qwelcome.ui.export.ExportRoute
 import com.kingpaging.qwelcome.ui.import_pkg.ImportRoute
 import com.kingpaging.qwelcome.ui.settings.SettingsRoute
 import com.kingpaging.qwelcome.ui.templates.AddTemplatesRoute
+import com.kingpaging.qwelcome.ui.templates.SavedTemplate
 import com.kingpaging.qwelcome.ui.templates.TemplateEditorRoute
 import com.kingpaging.qwelcome.ui.templates.TemplateListRoute
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
@@ -105,15 +108,25 @@ fun AppNavGraph(
             )
         }
 
-        screen<Routes.TemplateList>(navController) {
+        screen<Routes.TemplateList>(navController) { entry ->
             val templateListViewModel: TemplateListViewModel = destinationViewModel(appContainer)
             val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
+            val savedId by entry.savedStateHandle
+                .getStateFlow<String?>(
+                    KEY_SAVED_ID,
+                    null,
+                ).collectAsStateWithLifecycle()
             TemplateListRoute(
                 viewModel = templateListViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateList>(inclusive = true) },
                 onOpenEditor = navController::openEditor,
                 onAddTemplates = { fromClipboard -> navController.open(Routes.AddTemplates(fromClipboard)) },
                 onTemplateChosen = customerIntakeViewModel::recordUserActivity,
+                saved =
+                    remember(savedId) {
+                        savedId?.let { SavedTemplate(it, entry.savedStateHandle[KEY_SAVED_IS_NEW] ?: false) }
+                    },
+                onSavedShown = { entry.savedStateHandle[KEY_SAVED_ID] = null },
             )
         }
 
@@ -133,10 +146,20 @@ fun AppNavGraph(
             TemplateEditorRoute(
                 viewModel = editorViewModel,
                 onBack = { navController.popBackStack<Routes.TemplateEditor>(inclusive = true) },
+                onSaved = { templateId, isNew ->
+                    // The library is not on screen yet, so it finds this when it comes back.
+                    navController.previousBackStackEntry?.savedStateHandle?.let {
+                        it[KEY_SAVED_IS_NEW] = isNew
+                        it[KEY_SAVED_ID] = templateId
+                    }
+                },
             )
         }
     }
 }
+
+private const val KEY_SAVED_ID = "savedTemplateId"
+private const val KEY_SAVED_IS_NEW = "savedTemplateIsNew"
 
 /** The new screen is in place after 200 ms and starts to show while the old one is still fading out. */
 private fun arriveFrom(offset: Int): EnterTransition =

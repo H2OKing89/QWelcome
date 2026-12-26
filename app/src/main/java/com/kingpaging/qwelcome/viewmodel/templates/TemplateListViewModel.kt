@@ -10,7 +10,6 @@ import com.kingpaging.qwelcome.data.ImportExportRepository
 import com.kingpaging.qwelcome.data.MAX_SHARED_CONTENT_LENGTH
 import com.kingpaging.qwelcome.data.MAX_SHARED_LENGTH
 import com.kingpaging.qwelcome.data.MAX_SHARED_TEMPLATES
-import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.SharedFiles
 import com.kingpaging.qwelcome.data.Template
@@ -33,33 +32,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val TAG = "TemplateListViewModel"
-private const val TEMPLATE_SOFT_LIMIT = 20
 
 internal fun filterAndOrderTemplates(
     templates: List<Template>,
     activeTemplateId: String,
     searchQuery: String,
-    selectedTags: Set<String>,
     templateLastUsedAt: Map<String, Long> = emptyMap(),
 ): List<Template> {
     val query = searchQuery.trim()
-    val normalizedSelectedTags =
-        selectedTags
-            .map { it.trim().lowercase() }
-            .filter { it.isNotBlank() }
-            .toSet()
     val matchingTemplates =
         templates.filter { template ->
-            val matchesTags =
-                normalizedSelectedTags.isEmpty() ||
-                    template.tags.any { tag ->
-                        tag.trim().lowercase() in normalizedSelectedTags
-                    }
-            val matchesQuery =
-                query.isEmpty() ||
-                    template.name.contains(query, ignoreCase = true) ||
-                    template.content.contains(query, ignoreCase = true)
-            matchesTags && matchesQuery
+            query.isEmpty() ||
+                template.name.contains(query, ignoreCase = true) ||
+                template.content.contains(query, ignoreCase = true)
         }
     return matchingTemplates
         .withIndex()
@@ -79,11 +64,7 @@ data class TemplateListUiState(
     val isLoading: Boolean = true,
     val showDeleteConfirmation: Template? = null,
     val searchQuery: String = "",
-    val selectedTags: Set<String> = emptySet(),
-    val allTags: Set<String> = emptySet(),
     val templateLastUsedAt: Map<String, Long> = emptyMap(),
-    val showTemplateLimitWarning: Boolean = false,
-    val warningDismissed: Boolean = false,
 )
 
 /**
@@ -100,7 +81,13 @@ sealed class TemplateListEvent {
 
     data class TemplateDuplicated(
         val template: Template,
-        val openEditor: Boolean = false,
+    ) : TemplateListEvent()
+
+    /** The editor has just closed. A template that is not in use yet can be put to use from here. */
+    data class TemplateSaved(
+        val template: Template,
+        val isNew: Boolean,
+        val canBeUsed: Boolean,
     ) : TemplateListEvent()
 
     data class ActiveTemplateChanged(
@@ -111,10 +98,6 @@ sealed class TemplateListEvent {
     data class TemplateSelectionBlocked(
         val template: Template,
         val problems: TemplateProblems,
-    ) : TemplateListEvent()
-
-    data class TemplateRenamed(
-        val template: Template,
     ) : TemplateListEvent()
 
     /** One template as readable text, for any chat. */
@@ -162,25 +145,14 @@ class TemplateListViewModel(
                     templates = templates,
                     activeTemplateId = activeId,
                     templateLastUsedAt = templateLastUsedAt,
-                    allTags =
-                        templates
-                            .flatMap { it.tags }
-                            .map { it.trim() }
-                            .filter { it.isNotBlank() }
-                            .toSet(),
-                    showTemplateLimitWarning = templates.size > TEMPLATE_SOFT_LIMIT,
                     isLoading = false,
                 )
             }.collect { newState ->
                 _uiState.update { current ->
-                    val selectedTags = current.selectedTags.intersect(newState.allTags)
                     current.copy(
                         templates = newState.templates,
                         activeTemplateId = newState.activeTemplateId,
-                        selectedTags = selectedTags,
-                        allTags = newState.allTags,
                         templateLastUsedAt = newState.templateLastUsedAt,
-                        showTemplateLimitWarning = newState.showTemplateLimitWarning,
                         isLoading = newState.isLoading,
                     )
                 }
@@ -235,39 +207,6 @@ class TemplateListViewModel(
         }
     }
 
-    fun renameTemplate(
-        templateId: String,
-        name: String,
-    ) {
-        val trimmedName = name.trim()
-        if (trimmedName.isEmpty()) {
-            viewModelScope.launch {
-                emitError(R.string.error_name_required)
-            }
-            return
-        }
-
-        viewModelScope.launch {
-            try {
-                val template = settingsStore.getTemplate(templateId)
-                if (template == null || template.id == DEFAULT_TEMPLATE_ID) {
-                    emitError(R.string.error_template_cannot_rename)
-                    return@launch
-                }
-                val renamedTemplate = template.withUpdatedName(trimmedName.take(MAX_TEMPLATE_NAME_LENGTH))
-                settingsStore.saveTemplate(renamedTemplate)
-                emitEvent(
-                    TemplateListEvent.TemplateRenamed(renamedTemplate),
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to rename template", e)
-                emitError(R.string.error_template_rename_failed)
-            }
-        }
-    }
-
     /**
      * Show delete confirmation dialog for a template.
      */
@@ -314,27 +253,6 @@ class TemplateListViewModel(
                 settingsStore.saveTemplate(duplicate)
                 emitEvent(
                     TemplateListEvent.TemplateDuplicated(duplicate),
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to duplicate template", e)
-                emitError(R.string.error_template_duplicate_failed)
-            }
-        }
-    }
-
-    /**
-     * Duplicate a template and immediately open it for editing.
-     * This is the recommended flow for customizing the default template.
-     */
-    fun duplicateAndEdit(template: Template) {
-        viewModelScope.launch {
-            try {
-                val duplicate = copyWithFreeName(template)
-                settingsStore.saveTemplate(duplicate)
-                emitEvent(
-                    TemplateListEvent.TemplateDuplicated(duplicate, openEditor = true),
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -411,26 +329,6 @@ class TemplateListViewModel(
      */
     fun updateSearchQuery(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
-    }
-
-    fun updateTagFilter(tag: String) {
-        _uiState.update { current ->
-            val newSelectedTags =
-                if (tag in current.selectedTags) {
-                    current.selectedTags - tag
-                } else {
-                    current.selectedTags + tag
-                }
-            current.copy(selectedTags = newSelectedTags)
-        }
-    }
-
-    fun clearTagFilter() {
-        _uiState.update { it.copy(selectedTags = emptySet()) }
-    }
-
-    fun dismissTemplateLimitWarning() {
-        _uiState.update { it.copy(warningDismissed = true) }
     }
 
     private suspend fun emitEvent(event: TemplateListEvent) = _events.emit(event)

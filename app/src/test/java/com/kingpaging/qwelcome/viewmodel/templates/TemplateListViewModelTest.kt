@@ -4,7 +4,6 @@ import android.net.Uri
 import app.cash.turbine.test
 import com.kingpaging.qwelcome.data.DEFAULT_TEMPLATE_ID
 import com.kingpaging.qwelcome.data.ImportExportRepository
-import com.kingpaging.qwelcome.data.MAX_TEMPLATE_NAME_LENGTH
 import com.kingpaging.qwelcome.data.SettingsStore
 import com.kingpaging.qwelcome.data.SharedFiles
 import com.kingpaging.qwelcome.data.Template
@@ -108,7 +107,6 @@ class TemplateListViewModelTest {
         runTest {
             advanceUntilIdle()
             vm.updateSearchQuery("Custom")
-            vm.updateTagFilter("Install")
 
             val restoredViewModel = newViewModel()
             advanceUntilIdle()
@@ -116,7 +114,6 @@ class TemplateListViewModelTest {
             val state = restoredViewModel.uiState.value
             assertEquals(listOf(defaultTemplate, userTemplate), state.templates)
             assertEquals("", state.searchQuery)
-            assertTrue(state.selectedTags.isEmpty())
         }
 
     @Test
@@ -129,19 +126,6 @@ class TemplateListViewModelTest {
             advanceUntilIdle()
 
             assertEquals(recency, vm.uiState.value.templateLastUsedAt)
-        }
-
-    @Test
-    fun `renameTemplate caps persisted names at shared limit`() =
-        runTest {
-            val cappedName = "a".repeat(MAX_TEMPLATE_NAME_LENGTH)
-            val overlongName = cappedName + "b"
-            coEvery { mockStore.getTemplate(userTemplate.id) } returns userTemplate
-
-            vm.renameTemplate(userTemplate.id, overlongName)
-            advanceUntilIdle()
-
-            coVerify(exactly = 1) { mockStore.saveTemplate(match { it.name == cappedName }) }
         }
 
     @Test
@@ -174,35 +158,6 @@ class TemplateListViewModelTest {
         }
 
     @Test
-    fun `duplicateAndEdit emits duplicate event flagged to open editor`() =
-        runTest {
-            vm.events.test {
-                vm.duplicateAndEdit(userTemplate)
-                advanceUntilIdle()
-
-                coVerify { mockStore.saveTemplate(match { it.id != userTemplate.id }) }
-                val event = awaitItem() as TemplateListEvent.TemplateDuplicated
-                assertTrue(event.openEditor)
-                assertTrue(event.template.id != userTemplate.id)
-            }
-        }
-
-    @Test
-    fun `duplicateAndEdit emits editor events for rapid requests`() =
-        runTest {
-            vm.events.test {
-                repeat(3) {
-                    vm.duplicateAndEdit(userTemplate)
-                }
-                advanceUntilIdle()
-
-                repeat(3) {
-                    assertTrue((awaitItem() as TemplateListEvent.TemplateDuplicated).openEditor)
-                }
-            }
-        }
-
-    @Test
     fun `showDeleteConfirmation sets template in state`() {
         vm.showDeleteConfirmation(userTemplate)
         assertEquals(userTemplate, vm.uiState.value.showDeleteConfirmation)
@@ -215,18 +170,6 @@ class TemplateListViewModelTest {
 
         vm.dismissDeleteConfirmation()
         assertNull(vm.uiState.value.showDeleteConfirmation)
-    }
-
-    @Test
-    fun `updateTagFilter toggles selected tag`() {
-        vm.updateTagFilter("Install")
-        assertEquals(setOf("Install"), vm.uiState.value.selectedTags)
-
-        vm.updateTagFilter("Install")
-        assertTrue(
-            vm.uiState.value.selectedTags
-                .isEmpty(),
-        )
     }
 
     @Test
@@ -243,7 +186,6 @@ class TemplateListViewModelTest {
                 templates = templates,
                 activeTemplateId = userTemplate.id,
                 searchQuery = "",
-                selectedTags = emptySet(),
             )
 
         assertEquals(listOf(userTemplate, defaultTemplate, templates[2]), result)
@@ -256,7 +198,6 @@ class TemplateListViewModelTest {
                 templates = listOf(defaultTemplate, userTemplate),
                 activeTemplateId = userTemplate.id,
                 searchQuery = "Default",
-                selectedTags = emptySet(),
             )
 
         assertEquals(listOf(defaultTemplate), result)
@@ -269,15 +210,15 @@ class TemplateListViewModelTest {
 
         assertEquals(
             listOf(taggedTemplate),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "CUSTOM TEMPLATE", emptySet()),
+            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "CUSTOM TEMPLATE"),
         )
         assertEquals(
             listOf(taggedTemplate),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "your ssid", emptySet()),
+            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "your ssid"),
         )
         assertEquals(
             emptyList<Template>(),
-            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "residential", emptySet()),
+            filterAndOrderTemplates(templates, DEFAULT_TEMPLATE_ID, "residential"),
         )
     }
 
@@ -292,7 +233,6 @@ class TemplateListViewModelTest {
                 templates = listOf(neverUsed, older, defaultTemplate, newer),
                 activeTemplateId = defaultTemplate.id,
                 searchQuery = "",
-                selectedTags = emptySet(),
                 templateLastUsedAt = mapOf(older.id to 100L, newer.id to 200L),
             )
 
@@ -399,76 +339,4 @@ class TemplateListViewModelTest {
                 expectNoEvents()
             }
         }
-
-    @Test
-    fun `renameTemplate preserves content and tags and emits renamed event`() =
-        runTest {
-            coEvery { mockStore.getTemplate(userTemplate.id) } returns userTemplate.copy(tags = listOf("Install"))
-
-            vm.events.test {
-                vm.renameTemplate(userTemplate.id, "  Priority Install  ")
-                advanceUntilIdle()
-
-                coVerify {
-                    mockStore.saveTemplate(
-                        match {
-                            it.name == "Priority Install" &&
-                                it.content == userTemplate.content &&
-                                it.tags == listOf("Install")
-                        },
-                    )
-                }
-                val event = awaitItem()
-                assertTrue(event is TemplateListEvent.TemplateRenamed)
-            }
-        }
-
-    @Test
-    fun `filterAndOrderTemplates uses OR semantics for multiple case-insensitive tags`() {
-        val install = userTemplate.copy(id = "install", tags = listOf("Install"))
-        val repair = userTemplate.copy(id = "repair", tags = listOf("REPAIR"))
-        val unrelated = userTemplate.copy(id = "business", tags = listOf("Business"))
-
-        val result =
-            filterAndOrderTemplates(
-                templates = listOf(defaultTemplate, install, repair, unrelated),
-                activeTemplateId = DEFAULT_TEMPLATE_ID,
-                searchQuery = "",
-                selectedTags = setOf("install", "Repair"),
-            )
-
-        assertEquals(listOf(install, repair), result)
-    }
-
-    @Test
-    fun `filterAndOrderTemplates requires both query and tag filters to match`() {
-        val englishInstall =
-            userTemplate.copy(
-                id = "english-install",
-                name = "English Install",
-                tags = listOf("Install"),
-            )
-        val spanishInstall =
-            userTemplate.copy(
-                id = "spanish-install",
-                name = "Spanish Install",
-                tags = listOf("Install"),
-            )
-        val englishRepair =
-            userTemplate.copy(
-                id = "english-repair",
-                name = "English Repair",
-                tags = listOf("Repair"),
-            )
-
-        val result =
-            filterAndOrderTemplates(
-                templates = listOf(englishInstall, spanishInstall, englishRepair),
-                activeTemplateId = englishRepair.id,
-                searchQuery = "English",
-                selectedTags = setOf("Install"),
-            )
-
-        assertEquals(listOf(englishInstall), result)
-    }
 }

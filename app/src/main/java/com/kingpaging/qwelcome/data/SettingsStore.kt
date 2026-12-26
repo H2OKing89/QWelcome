@@ -284,16 +284,9 @@ class SettingsStore(
         return updatedPreferences == restoredPreferences
     }
 
+    /** An edited template keeps its place in the menu, a new one goes to the end. */
     suspend fun saveTemplate(template: Template) {
-        TemplateStructureValidation.requireValidUserTemplates(listOf(template))
-        dataStore.updateData { prefs ->
-            val newTemplates = prefs.templatesList.filterNot { it.id == template.id } + template.toProto()
-            prefs
-                .toBuilder()
-                .clearTemplates()
-                .addAllTemplates(newTemplates)
-                .build()
-        }
+        saveTemplates(listOf(template))
     }
 
     suspend fun saveTemplates(templates: List<Template>) {

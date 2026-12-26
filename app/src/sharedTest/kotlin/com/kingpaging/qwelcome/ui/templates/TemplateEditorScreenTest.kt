@@ -23,6 +23,7 @@ import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorUiState
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -40,6 +41,7 @@ class TemplateEditorScreenTest {
     private lateinit var settingsStore: SettingsStore
     private lateinit var templateEditorViewModel: TemplateEditorViewModel
     private lateinit var navigator: FakeNavigator
+    private var saved: Pair<String, Boolean>? = null
 
     @Before
     fun setup() {
@@ -93,12 +95,10 @@ class TemplateEditorScreenTest {
                             isLoading = false,
                             contentText = template.content,
                         ),
-                    onCreate = { _, _, _ -> },
-                    onUpdate = { _, _, _ -> },
+                    onCreate = { _, _ -> },
+                    onUpdate = { _, _ -> },
                     onCancelEditing = {},
                     onNameChange = {},
-                    onTagsChange = {},
-                    onNewTagInputChange = {},
                     onContentChange = {},
                     onNameErrorChange = {},
                     onToggleDiscardDialog = {},
@@ -120,15 +120,6 @@ class TemplateEditorScreenTest {
             .onNode(editableFieldWithLabel(nameLabel))
             .assertIsDisplayed()
             .assertTextEquals(nameLabel, "")
-    }
-
-    @Test
-    fun newTemplate_createButtonDisabledWhenNameBlank() {
-        setScreenContentNewTemplate()
-
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsNotEnabled()
     }
 
     @Test
@@ -195,9 +186,6 @@ class TemplateEditorScreenTest {
             .onNodeWithText(appContext.getString(R.string.label_name))
             .assertIsDisplayed()
         composeRule
-            .onNodeWithText(appContext.getString(R.string.label_tags))
-            .assertIsDisplayed()
-        composeRule
             .onNodeWithText(appContext.getString(R.string.label_message))
             .assertIsDisplayed()
     }
@@ -218,53 +206,6 @@ class TemplateEditorScreenTest {
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_cancel))
             .assertDoesNotExist()
-    }
-
-    // ── Tags ─────────────────────────────────────────────────────────
-
-    @Test
-    fun tagSuggestions_areDisplayed() {
-        setScreenContentNewTemplate()
-        openTagsSheet()
-
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.tag_residential))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.tag_business))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.tag_install))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.tag_repair))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.tag_troubleshooting))
-            .assertIsDisplayed()
-    }
-
-    @Test
-    fun clickingSuggestionTag_addsItAsChip() {
-        setScreenContentNewTemplate()
-        val residentialTag = appContext.getString(R.string.tag_residential)
-
-        openTagsSheet()
-        composeRule.onNodeWithText(residentialTag).performClick()
-        composeRule.waitForIdle()
-
-        // The tag should now appear as an InputChip with a remove icon
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_remove_tag, residentialTag),
-            ).assertIsDisplayed()
-    }
-
-    @Test
-    fun editTemplate_prefillsTags() {
-        setScreenContentExistingTemplate(tags = listOf("Custom", "VIP"))
-
-        composeRule.onNodeWithText("Custom, VIP").assertIsDisplayed()
     }
 
     // ── Variable toolbar ─────────────────────────────────────────────
@@ -326,8 +267,6 @@ class TemplateEditorScreenTest {
         // The default template content already has required placeholders
         setScreenContentNewTemplate()
 
-        // Create button should be disabled only because name is empty,
-        // not because of content errors. Enter a name and verify enabled.
         composeRule
             .onNode(editableFieldWithLabel(appContext.getString(R.string.label_name)))
             .performTextInput("Test Template")
@@ -363,70 +302,34 @@ class TemplateEditorScreenTest {
     // ── Name validation ──────────────────────────────────────────────
 
     @Test
-    fun createButton_disabledAfterClearingName() {
+    fun createWithoutName_saysSoAndPutsTheCursorThere() {
         setScreenContentNewTemplate()
-        val nameLabel = appContext.getString(R.string.label_name)
+        val nameField = composeRule.onNode(editableFieldWithLabel(appContext.getString(R.string.label_name)))
 
-        // Enter a name — button becomes enabled
-        composeRule
-            .onNode(editableFieldWithLabel(nameLabel))
-            .performTextInput("Temporary Name")
-        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.action_create)).performClick()
+        composeRule.onNodeWithText(appContext.getString(R.string.error_name_required)).assertIsDisplayed()
+        nameField.assertIsFocused()
+        assertNull(saved)
 
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsEnabled()
-
-        // Clear the name — button becomes disabled again
-        composeRule
-            .onNode(editableFieldWithLabel(nameLabel))
-            .performTextClearance()
-        composeRule.waitForIdle()
-
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsNotEnabled()
+        nameField.performTextInput("Install")
+        composeRule.onNodeWithText(appContext.getString(R.string.error_name_required)).assertDoesNotExist()
     }
 
     @Test
-    fun createButton_reEnabledAfterRetypingName() {
+    fun newTemplate_backWithoutChangeAsksNothingAndStoresNothing() {
         setScreenContentNewTemplate()
-        val nameLabel = appContext.getString(R.string.label_name)
 
-        // Start with blank name — button disabled
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(appContext.getString(R.string.content_desc_back)).performClick()
 
-        // Type a name — button enabled
-        composeRule
-            .onNode(editableFieldWithLabel(nameLabel))
-            .performTextInput("First Name")
-        composeRule.waitForIdle()
+        assertTrue(backInvoked.get())
+        assertTrue(runBlocking { settingsStore.getUserTemplates() }.isEmpty())
+    }
 
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsEnabled()
+    @Test
+    fun messageOnTheForm_showsNamesInsteadOfCodes() {
+        setScreenContentExistingTemplate(content = "Hello {{ customer_name }}, your SSID is {{ ssid }}")
 
-        // Clear it — button disabled
-        composeRule
-            .onNode(editableFieldWithLabel(nameLabel))
-            .performTextClearance()
-        composeRule.waitForIdle()
-
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsNotEnabled()
-
-        // Re-enter a name — button re-enabled
-        composeRule
-            .onNode(editableFieldWithLabel(nameLabel))
-            .performTextInput("Second Name")
-        composeRule.waitForIdle()
-
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_create))
-            .assertIsEnabled()
+        composeRule.onNodeWithText("Hello Customer name, your SSID is Network name").assertIsDisplayed()
     }
 
     // ── Discard dialog ───────────────────────────────────────────────
@@ -599,32 +502,6 @@ class TemplateEditorScreenTest {
             .assertDoesNotExist()
     }
 
-    @Test
-    fun tagsSheet_closeButtonClosesWithoutShowingDiscardDialog() {
-        setScreenContentExistingTemplate()
-        composeRule
-            .onNode(editableFieldWithLabel(appContext.getString(R.string.label_name)))
-            .performTextInput(" Modified")
-        openTagsSheet()
-
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_close_tags),
-            ).performClick()
-        composeRule.waitForIdle()
-
-        composeRule
-            .onNodeWithContentDescription(
-                appContext.getString(R.string.content_desc_close_tags),
-            ).assertDoesNotExist()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.title_edit_template))
-            .assertIsDisplayed()
-        composeRule
-            .onNodeWithText(appContext.getString(R.string.dialog_discard_changes_title))
-            .assertDoesNotExist()
-    }
-
     // ── Helpers ──────────────────────────────────────────────────────
 
     private fun editableFieldWithLabel(label: String): SemanticsMatcher = hasSetTextAction() and hasText(label)
@@ -632,13 +509,6 @@ class TemplateEditorScreenTest {
     private fun openMessageWorkspace() {
         composeRule
             .onNodeWithText(appContext.getString(R.string.action_edit_message))
-            .performClick()
-        composeRule.waitForIdle()
-    }
-
-    private fun openTagsSheet() {
-        composeRule
-            .onNodeWithContentDescription(appContext.getString(R.string.action_manage_tags))
             .performClick()
         composeRule.waitForIdle()
     }
@@ -656,14 +526,12 @@ class TemplateEditorScreenTest {
     private fun setScreenContentExistingTemplate(
         name: String = "Test Template",
         content: String = "Hello {{ customer_name }}, your SSID is {{ ssid }}",
-        tags: List<String> = emptyList(),
     ) {
         val template =
             Template(
                 id = "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                 name = name,
                 content = content,
-                tags = tags,
             )
         setScreenContent(template)
     }
@@ -686,6 +554,7 @@ class TemplateEditorScreenTest {
                     TemplateEditorRoute(
                         viewModel = templateEditorViewModel,
                         onBack = { backInvoked.set(true) },
+                        onSaved = { id, isNew -> saved = id to isNew },
                     )
                 }
             }

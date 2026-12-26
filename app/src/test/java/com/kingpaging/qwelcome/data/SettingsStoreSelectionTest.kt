@@ -73,13 +73,13 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
-    fun saveTemplate_replacesTheTemplateThatWasEdited() =
+    fun saveTemplate_keepsThePlaceOfTheTemplateThatWasEdited() =
         runBlocking {
             val updatedFirst = firstTemplate.copy(name = "Updated First")
 
             store.saveTemplate(updatedFirst)
 
-            assertEquals(listOf(secondTemplate, updatedFirst), store.getUserTemplates())
+            assertEquals(listOf(updatedFirst, secondTemplate), store.getUserTemplates())
         }
 
     @Test

@@ -237,7 +237,7 @@ internal fun OpenButton(
     }
 }
 
-/** The text exactly as it is stored. */
+/** The whole text, with the names of the details. */
 @Composable
 internal fun MessageBox(template: Template) {
     Surface(
@@ -245,7 +245,11 @@ internal fun MessageBox(template: Template) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(template.content, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            readableTemplate(template.content),
+            modifier = Modifier.padding(12.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

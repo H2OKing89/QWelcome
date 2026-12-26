@@ -67,7 +67,7 @@ meaning require a localized content description.
   editors may use `BasicTextField` with the shared editor chrome.
 - Use `NeonDiscardDialog` for unsaved-change confirmation.
 - Use `NeonNote` for calm information about something the app did by itself. It leaves when the
-  user carries on, so it has no close button. `NeonWarningBanner` is for things that need attention.
+  user carries on, so it has no close button.
 - Raw Material components remain appropriate for structural controls such as
   app bars, icon buttons, checkboxes, switches, chips, dropdown items, and
   dialog containers.
