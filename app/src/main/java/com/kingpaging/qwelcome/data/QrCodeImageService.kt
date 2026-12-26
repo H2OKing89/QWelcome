@@ -42,7 +42,7 @@ class QrCodeImageService(
     suspend fun saveToGallery(request: WifiQrImageRequest) {
         withContext(Dispatchers.IO) {
             val networkName = sanitizeFileName(request.ssid)
-            val filename = "WiFi_QR_${networkName}_${System.currentTimeMillis()}.png"
+            val filename = "Wi-Fi_QR_${networkName}_${System.currentTimeMillis()}.png"
             withBitmap(request) { bitmap ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     saveToMediaStore(bitmap, filename)
@@ -62,7 +62,7 @@ class QrCodeImageService(
                 renderBitmap?.invoke(request)
                     ?: renderWifiQrBitmap(request, labels = wifiQrArtworkLabels(appContext.resources))
             } catch (error: OutOfMemoryError) {
-                throw IOException("Not enough memory to create WiFi artwork", error)
+                throw IOException("Not enough memory to create Wi-Fi artwork", error)
             }
         return try {
             action(bitmap)

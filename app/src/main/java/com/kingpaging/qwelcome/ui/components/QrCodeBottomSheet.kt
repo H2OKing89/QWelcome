@@ -20,8 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.kingpaging.qwelcome.R
@@ -56,6 +58,7 @@ fun QrCodeBottomSheet(
     val context = LocalContext.current
     val imageService = remember(context) { QrCodeImageService(context) }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val request =
         remember(ssid, password, isOpenNetwork, securityType, isHiddenNetwork) {
             WifiQrImageRequest(ssid, password, isOpenNetwork, securityType, isHiddenNetwork)
@@ -79,8 +82,8 @@ fun QrCodeBottomSheet(
     }
     val preview = rememberQrArtworkPreview(request)
     val actionController =
-        remember(context, imageService, scope) {
-            QrCodeActionController(context, imageService, scope)
+        remember(context, imageService, scope, haptic) {
+            QrCodeActionController(context, imageService, scope, haptic)
         }
     val saveQrCode: () -> Unit = { actionController.save(request) }
     // Android answers a second question with no at once, while the first one is still on the screen.
@@ -91,6 +94,7 @@ fun QrCodeBottomSheet(
             if (granted) {
                 saveQrCode()
             } else {
+                haptic.failed()
                 showMessage(context, R.string.toast_permission_denied)
             }
         }
@@ -157,6 +161,7 @@ internal class QrCodeActionController(
     private val context: Context,
     private val imageService: QrCodeImageService,
     private val scope: CoroutineScope,
+    private val haptic: HapticFeedback,
 ) {
     var isSaving by mutableStateOf(false)
         private set
@@ -174,8 +179,9 @@ internal class QrCodeActionController(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 withContext(NonCancellable) {
-                    runQrAction(context, R.string.toast_qr_save_failed) {
+                    runQrAction(context, haptic, R.string.toast_qr_save_failed) {
                         imageService.saveToGallery(request)
+                        haptic.worked()
                         showMessage(context, R.string.toast_qr_saved)
                     }
                 }
@@ -190,7 +196,7 @@ internal class QrCodeActionController(
         isSharing = true
         scope.launch {
             try {
-                runQrAction(context, R.string.toast_qr_share_failed) {
+                runQrAction(context, haptic, R.string.toast_qr_share_failed) {
                     val resources = context.resources
                     val uri = imageService.prepareShare(request)
                     val intent =
@@ -199,7 +205,7 @@ internal class QrCodeActionController(
                             putExtra(Intent.EXTRA_STREAM, uri)
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                resources.getString(R.string.share_text_wifi_network_qr, request.ssid),
+                                request.shareText { id, details -> resources.getString(id, *details) },
                             )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -219,7 +225,7 @@ internal class QrCodeActionController(
         scope.launch {
             var submitted = false
             try {
-                runQrAction(context, R.string.qr_print_failed) {
+                runQrAction(context, haptic, R.string.qr_print_failed) {
                     printWifiQrArtwork(context, request) { isPrinting = false }
                     submitted = true
                 }
@@ -272,6 +278,7 @@ private fun rememberQrArtworkPreview(request: WifiQrImageRequest): QrArtworkPrev
 @Suppress("TooGenericExceptionCaught")
 private suspend fun runQrAction(
     context: Context,
+    haptic: HapticFeedback,
     messageRes: Int,
     action: suspend () -> Unit,
 ) {
@@ -281,6 +288,7 @@ private suspend fun runQrAction(
         throw exception
     } catch (exception: Exception) {
         Log.e("QrCodeBottomSheet", "QR image action failed", exception)
+        haptic.failed()
         showMessage(context, if (exception is SecurityException) R.string.toast_permission_denied else messageRes)
     }
 }

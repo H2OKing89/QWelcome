@@ -16,6 +16,7 @@ import io.github.alexzhirkevich.qrose.QrCodePainter
 import io.github.alexzhirkevich.qrose.options.QrBackground
 import io.github.alexzhirkevich.qrose.options.QrBrush
 import io.github.alexzhirkevich.qrose.options.QrColors
+import io.github.alexzhirkevich.qrose.options.QrErrorCorrectionLevel
 import io.github.alexzhirkevich.qrose.options.QrOptions
 import io.github.alexzhirkevich.qrose.options.solid
 import kotlin.math.min
@@ -23,8 +24,9 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color as ComposeColor
 
-internal const val WIFI_QR_PRINT_WIDTH = 3508
-internal const val WIFI_QR_PRINT_HEIGHT = 4961
+// 300 dots per inch on A4. Print draws lines and text directly, so larger paper stays sharp there.
+internal const val WIFI_QR_PRINT_WIDTH = 2480
+internal const val WIFI_QR_PRINT_HEIGHT = 3508
 
 private const val MIN_ARTWORK_WIDTH = 480
 private const val LETTER_HEIGHT_RATIO = 792f / 612f
@@ -35,18 +37,18 @@ private const val QROSE_INTRINSIC_MODULE_SIZE = 10f
 private const val FRAME_MARGIN = 0.06f
 private const val FRAME_CORNER = 0.028f
 private const val FRAME_STROKE = 0.001f
-private const val ICON_DOT_Y = 0.113f
+private const val ICON_DOT_Y = 0.13f
 private const val ICON_DOT_RADIUS = 0.004f
 private const val ICON_STROKE = 0.0036f
 private const val ICON_INNER_RADIUS = 0.023f
 private const val ICON_OUTER_RADIUS = 0.045f
 private const val ICON_START_ANGLE = 225f
 private const val ICON_SWEEP_ANGLE = 90f
-private const val HEADING_TOP = 0.14f
+private const val HEADING_TOP = 0.15f
 private const val HEADING_SIZE = 0.063f
-private const val TEXT_WIDTH = 0.84f
+internal const val TEXT_WIDTH = 0.84f
 private const val INSTRUCTION_GAP = 0.007f
-private const val INSTRUCTION_SIZE = 0.022f
+internal const val INSTRUCTION_SIZE = 0.026f
 private const val QR_TOP_GAP = 0.026f
 private const val QR_MAX_SIDE = 0.82f
 private const val CREDENTIAL_BOTTOM_MARGIN = 0.09f
@@ -66,6 +68,7 @@ internal fun renderWifiQrBitmap(
     val height = (width.toLong() * WIFI_QR_PRINT_HEIGHT / WIFI_QR_PRINT_WIDTH).toInt()
     val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
     bitmap.density = Bitmap.DENSITY_NONE
+    bitmap.setHasAlpha(false)
     var completed = false
     try {
         drawWifiQrArtwork(Canvas(bitmap), request, width, height, labels)
@@ -100,7 +103,7 @@ internal fun drawWifiQrArtwork(
         val headingBottom = drawHeading(canvas, pageWidth, labels)
         val qrTop = headingBottom + pageWidth * QR_TOP_GAP
         val qrSide = min(pageWidth * QR_MAX_SIDE, fieldsTop - pageWidth * CREDENTIAL_QR_GAP - qrTop)
-        require(qrSide > 0) { "The page is too small for the WiFi sign" }
+        require(qrSide > 0) { "The page is too small for the Wi-Fi sign" }
         drawQr(canvas, pageWidth, qrTop, qrSide, painter)
         fields.draw(canvas, fieldsTop)
     } finally {
@@ -108,7 +111,10 @@ internal fun drawWifiQrArtwork(
     }
 }
 
-/** Solid opaque modules and a separate four-module quiet zone remain scan-safe in monochrome. */
+/**
+ * Solid opaque modules and a separate four-module quiet zone remain scan-safe in monochrome. Medium error
+ * correction, because a sign hangs for years and gets scratched.
+ */
 internal fun wifiQrOptions(): QrOptions =
     QrOptions(
         colors =
@@ -120,6 +126,7 @@ internal fun wifiQrOptions(): QrOptions =
             ),
         background = QrBackground(fill = SolidColor(ComposeColor.White)),
         scale = 1f,
+        errorCorrectionLevel = QrErrorCorrectionLevel.Medium,
     )
 
 private fun drawFrame(

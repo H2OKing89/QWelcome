@@ -19,6 +19,7 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ResultMetadataType
 import com.google.zxing.common.HybridBinarizer
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
 import com.kingpaging.qwelcome.util.WifiQrGenerator
@@ -173,6 +174,7 @@ class WifiQrPrintDocumentAdapterTest {
             .decode(
                 BinaryBitmap(HybridBinarizer(source)),
                 mapOf(DecodeHintType.TRY_HARDER to true),
-            ).text
+            ).also { assertEquals("M", it.resultMetadata[ResultMetadataType.ERROR_CORRECTION_LEVEL]) }
+            .text
     }
 }

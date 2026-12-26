@@ -10,13 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **One Steady Row of Buttons** - Text, QR code and Share now sit in one row that stays the same when the keyboard opens or closes. Before, Share and Copy popped in and pushed everything up.
+- **Wi-Fi Sign Easier to Read** - Larger text, and I, l and 1 look different in the network name. A hidden network says so. The code copes better with stains and scratches.
+- **Sharing the Sign Helps on the Same Phone** - Next to the picture stands the network name, the password and how to connect, for customers who cannot scan their own screen.
+- **Two Kinds of Buzz, No Beep** - One buzz for "it worked", another for "something is missing or failed". A tap alone no longer buzzes.
+- **Plainer Words** - Each thing has one name everywhere, errors are whole sentences, and Privacy says when customer details are cleared.
 
 ### Removed
 
 - **Copy Button** - From Android 10 on, the window behind Share has its own Copy. A message copied there stays on the clipboard when you tap New customer, so copy something else before you paste for the next one.
+- **Crash Reports** - The switch is gone, and so is Google's crash service inside the app. The app is smaller and needs one permission less.
 
 ### Fixed
 
+- **Special Characters in the QR Code** - A colon in a network name or password is now marked the way the Wi-Fi code format asks for. Without that, a scanner app could read it wrong.
+- **Print Queue Without the Network Name** - The job is just called "Wi-Fi sign".
 - **Phone Number Always Visible** - With larger text the Text button could lose the phone number. It now goes on a second line.
 
 ## [2.11.0] - 2026-12-25

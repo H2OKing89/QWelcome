@@ -3,9 +3,11 @@ package com.kingpaging.qwelcome.ui.components
 import android.content.Context
 import android.database.sqlite.SQLiteFullException
 import android.widget.Toast
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.QrCodeImageService
 import com.kingpaging.qwelcome.data.WifiQrImageRequest
+import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -38,6 +40,7 @@ class QrCodeActionControllerTest {
     private val activity = mockk<Context>(relaxed = true) { every { applicationContext } returns app }
     private val toast = mockk<Toast>(relaxed = true)
     private val messages = mutableListOf<Int>()
+    private val haptic = FakeHapticFeedback()
 
     @Before
     fun setUp() {
@@ -140,10 +143,15 @@ class QrCodeActionControllerTest {
     /** Closing the sheet or turning the phone cancels this scope. */
     private fun TestScope.openSheet() = CoroutineScope(StandardTestDispatcher(testScheduler))
 
-    private fun controller(sheet: CoroutineScope) = QrCodeActionController(activity, imageService, sheet)
+    private fun controller(sheet: CoroutineScope) = QrCodeActionController(activity, imageService, sheet, haptic)
 
     private fun assertShown(vararg expected: Int) {
         assertEquals(expected.toList(), messages)
+        val buzzes =
+            expected.map {
+                if (it == R.string.toast_qr_saved) HapticFeedbackType.Confirm else HapticFeedbackType.Reject
+            }
+        assertEquals("one buzz for each message", buzzes, haptic.buzzes)
         verify(exactly = expected.size) { toast.show() }
     }
 }

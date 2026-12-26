@@ -64,7 +64,8 @@ internal fun printWifiQrArtwork(
     try {
         checkNotNull(
             manager.print(
-                activity.getString(R.string.qr_print_job_name, request.ssid),
+                // Print queues show this name, so the network is not in it.
+                activity.getString(R.string.qr_print_document_title),
                 adapter,
                 wifiQrPrintAttributes(activity),
             ),
@@ -110,7 +111,7 @@ internal class WifiQrPrintDocumentAdapter(
             attributes = newAttributes
             val info =
                 PrintDocumentInfo
-                    .Builder("WiFi_${sanitizeFileName(request.ssid)}.pdf")
+                    .Builder("Wi-Fi_${sanitizeFileName(request.ssid)}.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
                     .setPageCount(PAGE_COUNT)
                     .build()
@@ -220,7 +221,7 @@ internal class WifiQrPrintDocumentAdapter(
         callback: WriteResultCallback,
         exception: Exception,
     ) {
-        Log.e("WifiQrPrint", "Could not write WiFi sign PDF", exception)
+        Log.e("WifiQrPrint", "Could not write Wi-Fi sign PDF", exception)
         callback.onWriteFailed(errorMessage)
     }
 }

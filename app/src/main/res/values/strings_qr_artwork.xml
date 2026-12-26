@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="strings_qr_artwork_title">Connect to Wi-Fi</string>
-    <string name="strings_qr_artwork_instruction">Scan with your phone’s camera to connect.</string>
-    <string name="strings_qr_artwork_network_label">NETWORK NAME</string>
-    <string name="strings_qr_artwork_password_label">PASSWORD</string>
+    <string name="strings_qr_artwork_instruction">Scan with your phone’s camera, then tap the message that appears.</string>
+    <string name="strings_qr_artwork_network_label">Network name</string>
+    <string name="strings_qr_artwork_hidden_network_label">Network name (hidden: type it in)</string>
+    <string name="strings_qr_artwork_password_label">Password</string>
     <string name="strings_qr_artwork_open_password">No password</string>
-    <string name="strings_qr_artwork_accessibility">WiFi sign. Network: %1$s. Password: %2$s.</string>
-    <string name="strings_qr_artwork_loading">Preparing your WiFi sign…</string>
+    <string name="strings_qr_artwork_accessibility">Wi-Fi sign. Network: %1$s. Password: %2$s.</string>
+    <string name="strings_qr_artwork_loading">Preparing your Wi-Fi sign…</string>
     <string name="strings_qr_artwork_failed">The sign preview could not be prepared. You can try saving or sharing it again.</string>
     <string name="strings_qr_artwork_password_note">Shows the Wi-Fi password. Saved pictures may be copied to this phone’s photo backup.</string>
 </resources>
