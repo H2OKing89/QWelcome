@@ -153,6 +153,12 @@ class SettingsStore(
 
     suspend fun getTechProfile(): TechProfile = techProfileFlow.first()
 
+    suspend fun getRestorableSettings(): RestorableSettings =
+        dataStore.data
+            .catchIoException("Error reading what a backup would change.")
+            .first()
+            .toRestorableSettings()
+
     // ========== Templates ==========
 
     val userTemplatesFlow: Flow<List<Template>> =
@@ -355,21 +361,21 @@ class SettingsStore(
      * Applies all selected full-backup values in one DataStore transaction.
      * A null profile or active template ID leaves the corresponding stored value unchanged.
      *
-     * @param reviewed what the review page showed. If a stored template is no longer the one shown there,
-     * nothing is written and the result is false.
+     * @param isAsReviewed gets what is stored at this moment. When it says that this is no longer what the
+     * review page was about, nothing is written and the result is false.
      */
     suspend fun restoreFullBackup(
         templates: List<Template>,
         techProfile: TechProfile?,
         activeTemplateId: String?,
-        reviewed: List<BackupTemplate>? = null,
+        isAsReviewed: (RestorableSettings) -> Boolean = { true },
     ): Boolean {
         TemplateStructureValidation.requireValidUserTemplates(templates)
         val validTemplates = templates
-        var isAsReviewed = true
+        var isRestored = true
         dataStore.updateData { preferences ->
-            isAsReviewed = reviewed.orEmpty().all { preferences.findTemplate(it.template.id) == it.mine }
-            if (!isAsReviewed) return@updateData preferences
+            isRestored = isAsReviewed(preferences.toRestorableSettings())
+            if (!isRestored) return@updateData preferences
 
             val builder = preferences.toBuilder()
 
@@ -395,7 +401,7 @@ class SettingsStore(
 
             builder.build()
         }
-        return isAsReviewed
+        return isRestored
     }
 
     suspend fun deleteTemplate(templateId: String) {
@@ -429,6 +435,13 @@ class SettingsStore(
                 .build()
         }
     }
+
+    private fun UserPreferences.toRestorableSettings() =
+        RestorableSettings(
+            templates = listOf(builtInDefaultTemplate) + templatesList.map { Template.fromProto(it) },
+            inUseId = activeTemplateId.ifEmpty { DEFAULT_TEMPLATE_ID },
+            profile = TechProfile.fromProto(techProfile),
+        )
 
     private fun UserPreferences.findTemplate(templateId: String): Template? =
         when (templateId) {

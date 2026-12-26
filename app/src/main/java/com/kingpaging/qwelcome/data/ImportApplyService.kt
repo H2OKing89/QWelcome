@@ -36,7 +36,7 @@ internal class ImportApplyService(
                     templates = backup.templates,
                     techProfile = techProfile,
                     activeTemplateId = activeTemplateId,
-                    reviewed = review?.templates,
+                    isAsReviewed = { stored -> review == null || reviewBackup(backup, stored) == review },
                 )
             if (isRestored) {
                 ImportApplyResult.Success(

@@ -18,16 +18,25 @@ data class BackupReview(
     val templates: List<BackupTemplate> = emptyList(),
     /** Null when the backup has an empty profile. Yours then stays. */
     val profile: BackupChange? = null,
+    /** The stored profile that was compared. */
+    val myProfile: TechProfile = TechProfile(),
     val nameInUseAfterwards: String = "",
+)
+
+/** Everything a restore can change, read in one go. */
+data class RestorableSettings(
+    /** The built-in message included. */
+    val templates: List<Template>,
+    val inUseId: String,
+    val profile: TechProfile,
 )
 
 internal fun reviewBackup(
     backup: FullBackup,
-    stored: List<Template>,
-    inUseId: String,
-    myProfile: TechProfile,
+    stored: RestorableSettings,
 ): BackupReview {
-    val storedById = stored.associateBy { it.id }
+    val inUseId = stored.inUseId
+    val storedById = stored.templates.associateBy { it.id }
     val templates =
         backup.templates.map { template ->
             val mine = storedById[template.id]
@@ -55,8 +64,9 @@ internal fun reviewBackup(
         templates = templates.sortedBy { it.change },
         profile =
             backup.profileToRestore()?.let {
-                if (it == myProfile) BackupChange.UNCHANGED else BackupChange.REPLACES
+                if (it == stored.profile) BackupChange.UNCHANGED else BackupChange.REPLACES
             },
+        myProfile = stored.profile,
         nameInUseAfterwards = inUseAfterwards?.name.orEmpty(),
     )
 }

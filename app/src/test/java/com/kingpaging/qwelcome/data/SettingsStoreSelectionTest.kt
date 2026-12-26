@@ -1,5 +1,6 @@
 package com.kingpaging.qwelcome.data
 
+import com.kingpaging.qwelcome.testutil.FakeResourceProvider
 import com.kingpaging.qwelcome.testutil.fakeSettingsContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,20 +41,35 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
-    fun restoreFullBackup_writesNothingWhenATemplateIsNoLongerAsReviewed() =
+    fun aRestoreWritesNothing_whenAnythingOnTheReviewPageHasChanged() =
         runBlocking {
+            val repository = ImportExportRepository(store, FakeResourceProvider())
             val incoming = firstTemplate.copy(content = secondTemplate.content + " from the backup")
-            val reviewed = listOf(BackupTemplate(incoming, BackupChange.REPLACES, mine = firstTemplate))
-            val editedMeanwhile = firstTemplate.copy(name = "Edited meanwhile")
-            store.saveTemplate(editedMeanwhile)
+            // The file selects a template that it does not bring along.
+            val backup = FullBackup.create(TechProfile(name = "Pat Sample"), listOf(incoming), secondTemplate.id)
+            val changes =
+                listOf<suspend () -> Unit>(
+                    { store.saveTemplate(firstTemplate.copy(name = "Edited meanwhile")) },
+                    { store.saveTemplate(secondTemplate.copy(name = "Renamed meanwhile")) },
+                    { store.saveTechProfile(TechProfile(name = "Edited meanwhile")) },
+                )
+            changes.forEach { change ->
+                val review = repository.reviewBackup(backup)
+                change()
+                val before = store.getRestorableSettings()
 
-            assertFalse(store.restoreFullBackup(listOf(incoming), TechProfile(name = "Pat Sample"), null, reviewed))
-            assertTrue(editedMeanwhile in store.getUserTemplates())
-            assertEquals(TechProfile(), store.getTechProfile())
+                val result = repository.applyFullBackup(backup, importTechProfile = true, review = review)
 
-            val reviewedAgain = listOf(BackupTemplate(incoming, BackupChange.REPLACES, mine = editedMeanwhile))
-            assertTrue(store.restoreFullBackup(listOf(incoming), null, null, reviewedAgain))
+                assertEquals(ImportApplyResult.ChangedMeanwhile, result)
+                assertEquals(before, store.getRestorableSettings())
+            }
+
+            val review = repository.reviewBackup(backup)
+            val result = repository.applyFullBackup(backup, importTechProfile = true, review = review)
+            assertEquals(ImportApplyResult.Success(1, techProfileImported = true), result)
             assertTrue(incoming in store.getUserTemplates())
+            assertEquals("Pat Sample", store.getTechProfile().name)
+            assertEquals(review.nameInUseAfterwards, store.getActiveTemplate().name)
         }
 
     @Test

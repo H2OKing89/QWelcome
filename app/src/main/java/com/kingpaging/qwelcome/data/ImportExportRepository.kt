@@ -156,7 +156,7 @@ sealed class ImportValidationResult {
  * Result of applying an import.
  */
 sealed class ImportApplyResult {
-    /** A template is no longer as the review page showed it. Nothing was written. */
+    /** Something is no longer as the review page showed it. Nothing was written. */
     data object ChangedMeanwhile : ImportApplyResult()
 
     data class Success(

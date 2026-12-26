@@ -21,6 +21,8 @@ class ImportExportRepositoryTest {
     private val settingsStore =
         mockk<SettingsStore>(relaxed = true) {
             coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+            coEvery { getRestorableSettings() } returns
+                RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
         }
     private val encodeDefaultsJson = Json { encodeDefaults = true }
 
@@ -146,7 +148,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = null,
                     activeTemplateId = "template-1",
-                    reviewed = any(),
+                    isAsReviewed = any(),
                 )
             }
             coVerify(exactly = 0) { settingsStore.saveTemplates(any()) }
@@ -181,7 +183,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = profile,
                     activeTemplateId = any(),
-                    reviewed = any(),
+                    isAsReviewed = any(),
                 )
             }
         }
@@ -216,7 +218,7 @@ class ImportExportRepositoryTest {
                     templates = backup.templates,
                     techProfile = null,
                     activeTemplateId = null,
-                    reviewed = any(),
+                    isAsReviewed = any(),
                 )
             }
         }

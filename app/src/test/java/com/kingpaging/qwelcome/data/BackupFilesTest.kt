@@ -21,6 +21,8 @@ class BackupFilesTest {
     private val store =
         mockk<SettingsStore>(relaxed = true) {
             coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+            coEvery { getRestorableSettings() } returns
+                RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
         }
     private val resources = FakeResourceProvider()
 

@@ -99,13 +99,7 @@ internal class ImportValidationService(
     }
 
     /** What restoring [backup] would do right now. */
-    suspend fun review(backup: FullBackup): BackupReview =
-        reviewBackup(
-            backup = backup,
-            stored = settingsStore.getAllTemplates(),
-            inUseId = settingsStore.getActiveTemplateId(),
-            myProfile = settingsStore.getTechProfile(),
-        )
+    suspend fun review(backup: FullBackup): BackupReview = reviewBackup(backup, settingsStore.getRestorableSettings())
 
     private fun validateTemplates(templates: List<Template>): List<ImportWarning> {
         val warnings = mutableListOf<ImportWarning>()

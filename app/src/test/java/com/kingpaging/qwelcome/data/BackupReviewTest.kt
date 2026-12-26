@@ -71,7 +71,10 @@ class BackupReviewTest {
         val backup = FullBackup.create(long, emptyList())
 
         assertEquals(stored, backup.profileToRestore())
-        assertEquals(BackupChange.UNCHANGED, reviewBackup(backup, listOf(builtIn), builtIn.id, stored).profile)
+        assertEquals(
+            BackupChange.UNCHANGED,
+            reviewBackup(backup, RestorableSettings(listOf(builtIn), builtIn.id, stored)).profile,
+        )
     }
 
     @Test
@@ -96,9 +99,7 @@ class BackupReviewTest {
         profile: TechProfile = mine,
     ) = reviewBackup(
         backup = FullBackup.create(profile, incoming, defaultTemplateId = wanted),
-        stored = listOf(builtIn, install, repair),
-        inUseId = inUseId,
-        myProfile = mine,
+        stored = RestorableSettings(listOf(builtIn, install, repair), inUseId, mine),
     )
 
     private fun template(

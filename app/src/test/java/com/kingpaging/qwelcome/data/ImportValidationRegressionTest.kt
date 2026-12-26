@@ -18,6 +18,8 @@ class ImportValidationRegressionTest {
     private val store =
         mockk<SettingsStore>(relaxed = true) {
             coEvery { restoreFullBackup(any(), any(), any(), any()) } returns true
+            coEvery { getRestorableSettings() } returns
+                RestorableSettings(emptyList(), DEFAULT_TEMPLATE_ID, TechProfile())
         }
     private val json = Json { encodeDefaults = true }
 
@@ -49,7 +51,7 @@ class ImportValidationRegressionTest {
                     templates = emptyList(),
                     techProfile = profile,
                     activeTemplateId = DEFAULT_TEMPLATE_ID,
-                    reviewed = any(),
+                    isAsReviewed = any(),
                 )
             }
         }
