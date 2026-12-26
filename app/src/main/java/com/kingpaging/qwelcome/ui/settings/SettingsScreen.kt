@@ -45,7 +45,6 @@ fun SettingsScreen(
     onOpenImport: () -> Unit,
     onOpenTemplates: () -> Unit,
     onSaveProfile: (TechProfile) -> Unit,
-    onSetCrashReportingEnabled: (Boolean) -> Unit,
     onSetScreenCaptureProtectionEnabled: (Boolean) -> Unit,
     onDismissDownloadConfirmation: () -> Unit,
     onConfirmDownload: () -> Unit,
@@ -164,7 +163,6 @@ fun SettingsScreen(
                         SettingsSection.PRIVACY ->
                             SettingsPrivacySection(
                                 privacySettings = uiState.privacySettings,
-                                onSetCrashReportingEnabled = onSetCrashReportingEnabled,
                                 onSetScreenCaptureProtectionEnabled = onSetScreenCaptureProtectionEnabled,
                             )
                         SettingsSection.BACKUP ->

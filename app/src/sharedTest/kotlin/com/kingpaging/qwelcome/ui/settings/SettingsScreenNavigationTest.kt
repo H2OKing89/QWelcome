@@ -199,7 +199,6 @@ class SettingsScreenNavigationTest {
                                 savedProfiles += it
                                 suppliedState.value = suppliedState.value.copy(profile = it)
                             },
-                            onSetCrashReportingEnabled = {},
                             onSetScreenCaptureProtectionEnabled = {},
                             onDismissDownloadConfirmation = {},
                             onConfirmDownload = {},

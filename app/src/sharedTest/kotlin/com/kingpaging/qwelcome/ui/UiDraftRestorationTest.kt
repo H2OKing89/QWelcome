@@ -46,7 +46,6 @@ class UiDraftRestorationTest {
                     onOpenImport = {},
                     onOpenTemplates = {},
                     onSaveProfile = {},
-                    onSetCrashReportingEnabled = {},
                     onSetScreenCaptureProtectionEnabled = {},
                     onDismissDownloadConfirmation = {},
                     onConfirmDownload = {},

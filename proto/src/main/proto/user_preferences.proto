@@ -23,7 +23,8 @@ message UserPreferences {
 }
 
 message PrivacySettingsProto {
-  optional bool crash_reporting_enabled = 1;
+  reserved 1; // Whether crashes were reported to Google, kept from 2.8.0 to 2.11.0
+  reserved "crash_reporting_enabled";
   bool screen_capture_protection_enabled = 2;
 }
 

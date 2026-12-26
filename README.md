@@ -17,7 +17,7 @@ A modern Android app for fiber internet technicians to quickly send professional
 - **Light and Dark Themes** — Calm navy and lavender surfaces that follow the system setting
 - **Custom Templates** — Create and manage multiple message templates
 - **Import/Export** — Backup and share templates between devices
-- **Privacy-Focused** — Customer data is stored on-device. The intake form is cleared after 10 minutes of inactivity (30 while the QR code is open), at the latest when the app is opened again, and a note on the form says so. If Android closed the app in the background, the form comes back within 10 minutes of the last activity. Crash reporting can be enabled or disabled in Settings
+- **Privacy-Focused** — Customer data is stored on-device. The intake form is cleared after 10 minutes of inactivity (30 while the QR code is open), at the latest when the app is opened again, and a note on the form says so. If Android closed the app in the background, the form comes back within 10 minutes of the last activity. The app sends no crash reports or usage data
 - **Input Validation** — Real-time validation with helpful error messages
 
 ## Requirements
@@ -53,7 +53,6 @@ gradlew.bat assembleDebug
 # APK will be at: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The repository includes a non-production Firebase configuration for debug builds. A **local** release build requires your own `app/google-services.json` in addition to release signing.
 
 Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitHub with one click, because installed apps look for updates there. The secrets it needs are listed in the [release guide](docs/RELEASE_GUIDE.md#release-secrets).
 
@@ -65,7 +64,6 @@ Signed releases are built by GitLab for every `vX.Y.Z` tag and published on GitH
 - **Storage:** Proto DataStore
 - **Navigation:** Navigation Compose
 - **QR Generation:** QRose library
-- **Crash reporting:** Firebase Crashlytics (optional)
 - **Updates:** GitHub Releases in-app updater
 - **Min SDK:** 26 (Android 8.0)
 - **Target SDK:** 36

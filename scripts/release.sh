@@ -18,11 +18,6 @@ readonly GITHUB_API="${GITHUB_API:-https://api.github.com}/repos/$GITHUB_REPOSIT
 readonly PACKAGE_ID="com.kingpaging.qwelcome"
 # The certificate of every version released so far. Phones refuse an update signed with another one.
 readonly SIGNING_CERTIFICATE="12498f69595dc4360f43e07eab2d568f7d7f90fb11fa3cfbe4335e230e60f460"
-# The app registered in the Firebase console, as Google's crash service knows it. The ID ending in
-# 351b802ecee6a11d434a00 in the history no longer exists there. No release was ever built with it: all
-# versions up to 2.7.3 contain a made-up configuration.
-readonly FIREBASE_PROJECT_ID="qwelcome-7de54187"
-readonly FIREBASE_APP_ID="1:485478923777:android:7af7b58405091281434a00"
 readonly MIRROR_ATTEMPTS="${MIRROR_ATTEMPTS:-30}"
 readonly MIRROR_PAUSE_SECONDS="${MIRROR_PAUSE_SECONDS:-10}"
 
@@ -56,7 +51,7 @@ check() {
     git merge-base --is-ancestor HEAD FETCH_HEAD || fail "$TAG is not on master"
 
     local name latest missing=()
-    for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD GOOGLE_SERVICES_JSON_BASE64 GITHUB_RELEASE_TOKEN; do
+    for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD GITHUB_RELEASE_TOKEN; do
         [ -n "${!name:-}" ] || missing+=("$name")
     done
     [ ${#missing[@]} -eq 0 ] ||
@@ -71,19 +66,11 @@ check() {
 }
 
 build() {
-    local secrets tools certificates badging resources
+    local secrets tools certificates badging
     secrets=$(mktemp -d)
     # shellcheck disable=SC2064 # The path is known now and gone later.
-    trap "rm -rf '$secrets' app/google-services.json" EXIT
+    trap "rm -rf '$secrets'" EXIT
 
-    base64 --decode <<<"$GOOGLE_SERVICES_JSON_BASE64" >app/google-services.json ||
-        fail "GOOGLE_SERVICES_JSON_BASE64 is not valid base64"
-    [ "$(jq -er .project_info.project_id app/google-services.json)" = "$FIREBASE_PROJECT_ID" ] ||
-        fail "GOOGLE_SERVICES_JSON_BASE64 belongs to another Firebase project"
-    [ "$(jq -er --arg id "$PACKAGE_ID" '[.client[].client_info
-        | select(.android_client_info.package_name == $id).mobilesdk_app_id] | join(" ")' \
-        app/google-services.json)" = "$FIREBASE_APP_ID" ] ||
-        fail "GOOGLE_SERVICES_JSON_BASE64 belongs to another Firebase app"
     base64 --decode <<<"$KEYSTORE_BASE64" >"$secrets/release.keystore" || fail "KEYSTORE_BASE64 is not valid base64"
 
     KEYSTORE_FILE="$secrets/release.keystore" KEY_ALIAS="${KEY_ALIAS:-qwelcome}" \
@@ -100,10 +87,6 @@ build() {
     badging=$("$tools/aapt2" dump badging "$APK")
     grep -Fq "package: name='$PACKAGE_ID' versionCode='$(property VERSION_CODE)' versionName='$VERSION'" <<<"$badging" ||
         fail "the app has another package ID or version than expected"
-    resources=$("$tools/aapt2" dump resources "$APK")
-    # The value is on the next line in build-tools 36, and on the same one in some other versions.
-    grep -A1 -E 'string/google_app_id( |$)' <<<"$resources" | grep -F "\"$FIREBASE_APP_ID\"" >/dev/null ||
-        fail "the app was built with another Firebase configuration"
     sha256sum "$APK"
 }
 

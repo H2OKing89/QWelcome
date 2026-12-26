@@ -221,7 +221,6 @@
     <string name="label_department_line">Department / line</string>
     <string name="text_currently_using_template">In use: %1$s</string>
     <string name="action_save_profile">Save profile</string>
-    <string name="label_crash_reporting">Crash reporting</string>
     <string name="label_screen_capture_protection">Screen capture protection</string>
     <string name="toast_failed_save_privacy_settings">Couldn\'t save the setting. Try again.</string>
     <string name="toast_failed_save_profile">Couldn\'t save your profile. Try again.</string>
