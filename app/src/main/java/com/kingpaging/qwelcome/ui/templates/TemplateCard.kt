@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 
 private val PreviewWhitespace = Regex("\\s+")
 private const val MAX_VISIBLE_TAGS = 2
@@ -285,12 +284,10 @@ private fun TemplateActionsMenu(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val haptic = rememberHapticFeedback()
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = {
-            haptic()
             expanded = true
         }) {
             Icon(

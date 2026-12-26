@@ -5,6 +5,7 @@ import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,13 +23,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingpaging.qwelcome.QWelcomeApplication
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
+import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
 import org.junit.After
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +40,7 @@ class ExportRouteActivityResultTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var exportViewModel: ExportViewModel
-    private val soundPlayer = FakeSoundPlayer()
+    private val haptic = FakeHapticFeedback()
 
     @Before
     fun setUp() {
@@ -58,7 +58,7 @@ class ExportRouteActivityResultTest {
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalNavigator provides FakeNavigator(),
-                    LocalSoundPlayer provides soundPlayer,
+                    LocalHapticFeedback provides haptic,
                 ) {
                     ExportRoute(
                         viewModel = exportViewModel,
@@ -116,7 +116,7 @@ class ExportRouteActivityResultTest {
         composeRule.waitForIdle()
 
         intended(hasAction(Intent.ACTION_CREATE_DOCUMENT), times(1))
-        assertEquals(0, soundPlayer.beepCount)
+        assertTrue(haptic.buzzes.isEmpty())
 
         composeRule.onNodeWithText(context.getString(R.string.action_save_to_file)).performClick()
         composeRule.waitForIdle()

@@ -3,6 +3,8 @@ package com.kingpaging.qwelcome.ui.templates
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.assertIsEnabled
@@ -25,9 +27,8 @@ import com.kingpaging.qwelcome.data.TemplateText
 import com.kingpaging.qwelcome.data.UserPreferences
 import com.kingpaging.qwelcome.data.protoDataStore
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
+import com.kingpaging.qwelcome.testutil.FakeHapticFeedback
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
@@ -57,7 +58,7 @@ class TemplateListScreenTest {
     private val templatesChosen = AtomicInteger()
     private lateinit var appContext: Context
     private lateinit var viewModel: TemplateListViewModel
-    private lateinit var soundPlayer: FakeSoundPlayer
+    private lateinit var haptic: FakeHapticFeedback
 
     private val englishTemplate =
         Template(
@@ -81,7 +82,7 @@ class TemplateListScreenTest {
     fun setup() {
         openedTemplateId.set(null)
         appContext = ApplicationProvider.getApplicationContext()
-        soundPlayer = FakeSoundPlayer()
+        haptic = FakeHapticFeedback()
     }
 
     @After
@@ -584,7 +585,7 @@ class TemplateListScreenTest {
                 appContext.getString(R.string.content_desc_use_named_template, invalidTemplate.name),
             ).performClick()
         composeRule.onNodeWithText(appContext.getString(R.string.action_fix)).assertIsDisplayed()
-        assertEquals(1, soundPlayer.beepCount)
+        assertEquals(listOf(HapticFeedbackType.Reject), haptic.buzzes)
         composeRule.onNodeWithText(appContext.getString(R.string.action_fix)).performClick()
 
         composeRule.waitUntil { openedTemplateId.get() != null }
@@ -704,7 +705,7 @@ class TemplateListScreenTest {
         composeRule.setContent {
             CyberpunkTheme {
                 CompositionLocalProvider(
-                    LocalSoundPlayer provides soundPlayer,
+                    LocalHapticFeedback provides haptic,
                     LocalNavigator provides navigator,
                 ) {
                     TemplateListRoute(

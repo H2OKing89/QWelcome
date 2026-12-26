@@ -13,8 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
@@ -52,7 +50,6 @@ fun InteractivePlaceholderChip(
     val isDark = LocalDarkTheme.current
     val colorScheme = MaterialTheme.colorScheme
     val chipColor = colorScheme.primary
-    val haptic = LocalHapticFeedback.current
     val containerAlpha =
         if (isRequired) {
             if (isDark) 0.22f else 0.16f
@@ -64,10 +61,7 @@ fun InteractivePlaceholderChip(
     val textAlpha = 1f
 
     Surface(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onClick()
-        },
+        onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = 48.dp),
         shape = RoundedCornerShape(12.dp),
         color = chipColor.copy(alpha = containerAlpha),

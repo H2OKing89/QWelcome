@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -19,7 +20,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsEvent
 
 @Suppress("FunctionNaming", "LongMethod")
@@ -31,7 +33,7 @@ fun SettingsRoute(
     onOpenTemplates: () -> Unit = {},
 ) {
     val viewModel = LocalSettingsViewModel.current
-    val soundPlayer = LocalSoundPlayer.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentProfile by viewModel.techProfile.collectAsStateWithLifecycle()
@@ -59,10 +61,13 @@ fun SettingsRoute(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.settingsEvents.collect { event ->
                 when (event) {
-                    SettingsEvent.ProfileSaved -> showToast(context, profileSavedMessage)
+                    SettingsEvent.ProfileSaved -> {
+                        haptic.worked()
+                        showToast(context, profileSavedMessage)
+                    }
                     is SettingsEvent.ShowToast -> showToast(context, event.message)
                     is SettingsEvent.ShowToastError -> {
-                        soundPlayer.playBeep()
+                        haptic.failed()
                         showToast(context, event.message)
                     }
                     is SettingsEvent.LaunchIntent -> {

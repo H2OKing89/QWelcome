@@ -22,8 +22,6 @@
     <ID>MagicNumber:PhoneUtils.kt:PhoneUtils$11</ID>
     <ID>MagicNumber:QrCodeBottomSheet.kt:.25f</ID>
     <ID>MagicNumber:QrCodeBottomSheet.kt:100</ID>
-    <ID>MagicNumber:SoundManager.kt:SoundManager$20</ID>
-    <ID>MagicNumber:SoundManager.kt:SoundManager$50</ID>
     <ID>MagicNumber:Template.kt:Template.Companion$8</ID>
     <ID>MagicNumber:UpdateChecker.kt:UpdateChecker$10_000</ID>
     <ID>ReturnCount:ExportService.kt:ExportService$suspend fun exportFullBackup: ExportResult</ID>
@@ -35,14 +33,11 @@
     <ID>ReturnCount:UpdateChecker.kt:UpdateChecker$internal fun parseUpdateResponse: UpdateCheckResult</ID>
     <ID>ReturnCount:VersionComparator.kt:VersionComparator$fun isNewerVersion: Boolean</ID>
     <ID>ReturnCount:VersionComparator.kt:VersionComparator$internal fun comparePreRelease: Int</ID>
-    <ID>SwallowedException:SoundManager.kt:SoundManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExportService.kt:ExportService$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ExportViewModel.kt:ExportViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ImportViewModel.kt:ImportViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Navigator.kt:AndroidNavigator$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:QWelcomeApplication.kt:QWelcomeApplication.&lt;no name provided&gt;$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SettingsViewModel.kt:SettingsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:SoundManager.kt:SoundManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:TemplateListViewModel.kt:TemplateListViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:UpdateChecker.kt:UpdateChecker$e: Exception</ID>
     <ID>TooManyFunctions:CustomerIntakeViewModel.kt:CustomerIntakeViewModel : ViewModel</ID>

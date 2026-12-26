@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 
 @Composable
 internal fun ExportOptionCard(
@@ -36,13 +35,8 @@ internal fun ExportOptionCard(
     isLoading: Boolean,
     onClick: () -> Unit,
 ) {
-    val haptic = rememberHapticFeedback()
-
     Card(
-        onClick = {
-            haptic()
-            onClick()
-        },
+        onClick = onClick,
         enabled = !isLoading,
         shape = RoundedCornerShape(20.dp),
         colors =

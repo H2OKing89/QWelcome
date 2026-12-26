@@ -72,6 +72,8 @@ layout with `imePadding()`.
 ## Feedback
 
 - Confirm an action once, where it happened.
+- A buzz tells the result: `haptic.worked()` when the app says that something worked, `haptic.failed()` when
+  something is missing or failed. One tap gives one buzz at most, and a press alone gives none. No sounds.
 - An Undo bar uses `SnackbarDuration.Long`. A new bar replaces the old one instead of
   queueing behind it, and the bar leaves as soon as Undo would overwrite something new.
 - On the intake form, a message never takes the place of the Undo bar, because the previous

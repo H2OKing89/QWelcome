@@ -25,14 +25,12 @@ import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.navigation.AndroidNavigator
 import com.kingpaging.qwelcome.navigation.AppNavGraph
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.StartupGate
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
-import com.kingpaging.qwelcome.util.SoundManager
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.factory.AppViewModelProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -96,7 +94,6 @@ class MainActivity : ComponentActivity() {
             LocalCustomerIntakeViewModel provides customerIntakeViewModel,
             LocalSettingsViewModel provides settingsViewModel,
             LocalTemplateSelectionViewModel provides templateSelectionViewModel,
-            LocalSoundPlayer provides SoundManager,
             LocalNavigator provides navigator,
         ) {
             // Connect ViewModel lifecycle methods for auto-clear security feature

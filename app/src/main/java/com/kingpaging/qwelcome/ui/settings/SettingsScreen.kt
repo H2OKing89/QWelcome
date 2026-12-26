@@ -34,7 +34,6 @@ import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonDiscardDialog
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.settings.UpdateState
 
 @Suppress("CyclomaticComplexMethod", "FunctionNaming", "LongMethod", "LongParameterList")
@@ -64,7 +63,6 @@ fun SettingsScreen(
     val draft = rememberSettingsProfileDraft(currentProfile)
     val hasUnsavedChanges = draft.toProfile() != currentProfile
     val focusManager = LocalFocusManager.current
-    val haptic = rememberHapticFeedback()
     val goBack: () -> Unit = {
         focusManager.clearFocus()
         when {
@@ -108,10 +106,7 @@ fun SettingsScreen(
                         Text(stringResource(section.titleResource), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     navigationIcon = {
-                        IconButton(onClick = {
-                            haptic()
-                            goBack()
-                        }) {
+                        IconButton(onClick = goBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),
@@ -169,14 +164,8 @@ fun SettingsScreen(
                         SettingsSection.PRIVACY ->
                             SettingsPrivacySection(
                                 privacySettings = uiState.privacySettings,
-                                onSetCrashReportingEnabled = {
-                                    haptic()
-                                    onSetCrashReportingEnabled(it)
-                                },
-                                onSetScreenCaptureProtectionEnabled = {
-                                    haptic()
-                                    onSetScreenCaptureProtectionEnabled(it)
-                                },
+                                onSetCrashReportingEnabled = onSetCrashReportingEnabled,
+                                onSetScreenCaptureProtectionEnabled = onSetScreenCaptureProtectionEnabled,
                             )
                         SettingsSection.BACKUP ->
                             SettingsDataManagementSection(

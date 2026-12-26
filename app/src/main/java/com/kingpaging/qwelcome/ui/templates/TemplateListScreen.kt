@@ -62,7 +62,6 @@ import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonWarningBanner
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListUiState
 import com.kingpaging.qwelcome.viewmodel.templates.filterAndOrderTemplates
 
@@ -105,7 +104,6 @@ fun TemplateListScreen(
     onShareAsFile: (List<String>) -> Unit,
     onShowDeleteConfirmation: (Template) -> Unit,
 ) {
-    val haptic = rememberHapticFeedback()
     val templateListState = rememberLazyListState()
     var showTagFilters by remember { mutableStateOf(false) }
     var previewTemplate by remember { mutableStateOf<Template?>(null) }
@@ -129,14 +127,8 @@ fun TemplateListScreen(
         TemplateTagFilterSheet(
             allTags = uiState.allTags,
             selectedTags = uiState.selectedTags,
-            onToggle = {
-                haptic()
-                onUpdateTagFilter(it)
-            },
-            onClear = {
-                haptic()
-                onClearTagFilter()
-            },
+            onToggle = onUpdateTagFilter,
+            onClear = onClearTagFilter,
             onDismiss = { showTagFilters = false },
         )
     }
@@ -180,10 +172,7 @@ fun TemplateListScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = {
-                            haptic()
-                            onBack()
-                        }) {
+                        IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),
@@ -247,11 +236,9 @@ fun TemplateListScreen(
                         hasTags = uiState.allTags.isNotEmpty(),
                         onQueryChange = onUpdateSearchQuery,
                         onClearSearch = {
-                            haptic()
                             onUpdateSearchQuery("")
                         },
                         onOpenTags = {
-                            haptic()
                             showTagFilters = true
                         },
                     )
@@ -275,10 +262,7 @@ fun TemplateListScreen(
                                             uiState.templates.size,
                                             uiState.templates.size,
                                         ),
-                                    onDismiss = {
-                                        haptic()
-                                        onDismissTemplateLimitWarning()
-                                    },
+                                    onDismiss = onDismissTemplateLimitWarning,
                                 )
                             }
                         }
@@ -289,15 +273,12 @@ fun TemplateListScreen(
                                 isActive = template.id == uiState.activeTemplateId,
                                 isDefault = template.id == DEFAULT_TEMPLATE_ID,
                                 onSelect = {
-                                    haptic()
                                     onSetActiveTemplate(template.id)
                                 },
                                 onPreview = {
-                                    haptic()
                                     previewTemplate = template
                                 },
                                 onEdit = {
-                                    haptic()
                                     if (template.id == DEFAULT_TEMPLATE_ID) {
                                         onDuplicateAndEdit(template)
                                     } else {
@@ -305,19 +286,15 @@ fun TemplateListScreen(
                                     }
                                 },
                                 onRename = {
-                                    haptic()
                                     renameTemplate = template
                                 },
                                 onDuplicate = {
-                                    haptic()
                                     onDuplicateTemplate(template)
                                 },
                                 onShare = {
-                                    haptic()
                                     sharedTemplateId = template.id
                                 },
                                 onDelete = {
-                                    haptic()
                                     onShowDeleteConfirmation(template)
                                 },
                                 modifier = Modifier.animateItem(),
@@ -366,7 +343,6 @@ fun TemplateListScreen(
                                     )
                                     NeonButton(
                                         onClick = {
-                                            haptic()
                                             onUpdateSearchQuery("")
                                             onClearTagFilter()
                                         },
@@ -415,7 +391,6 @@ private fun AddTemplateMenu(
     onPaste: () -> Unit,
     onOpenFile: () -> Unit,
 ) {
-    val haptic = rememberHapticFeedback()
     var expanded by remember { mutableStateOf(false) }
 
     @Composable
@@ -427,7 +402,6 @@ private fun AddTemplateMenu(
         text = { Text(stringResource(labelResId)) },
         leadingIcon = { Icon(icon, contentDescription = null) },
         onClick = {
-            haptic()
             expanded = false
             onClick()
         },
@@ -435,7 +409,6 @@ private fun AddTemplateMenu(
 
     Box {
         FilledTonalButton(onClick = {
-            haptic()
             expanded = true
         }) {
             Icon(
