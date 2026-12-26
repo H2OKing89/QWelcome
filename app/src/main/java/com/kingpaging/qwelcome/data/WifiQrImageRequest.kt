@@ -24,10 +24,11 @@ data class WifiQrImageRequest(
 
     /** Goes beside a shared picture, which often arrives on the very phone that should connect. */
     internal fun shareText(text: (Int, Array<String>) -> String): String =
-        if (isOpen) {
-            text(R.string.share_text_wifi_sign_open, arrayOf(ssid))
-        } else {
-            text(R.string.share_text_wifi_sign, arrayOf(ssid, password))
+        when {
+            isOpen && isHiddenNetwork -> text(R.string.share_text_wifi_sign_open_hidden, arrayOf(ssid))
+            isOpen -> text(R.string.share_text_wifi_sign_open, arrayOf(ssid))
+            isHiddenNetwork -> text(R.string.share_text_wifi_sign_hidden, arrayOf(ssid, password))
+            else -> text(R.string.share_text_wifi_sign, arrayOf(ssid, password))
         }
 
     internal fun payload(): String =

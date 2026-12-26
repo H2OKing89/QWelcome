@@ -192,6 +192,8 @@
     <string name="label_network">Network:</string>
     <string name="label_security">Security:</string>
     <string name="share_text_wifi_sign">Wi-Fi name: %1$s\nPassword: %2$s\n\nOn this phone: open Wi-Fi settings, choose this name and enter the password. Other phones can scan the code in the picture.</string>
+    <string name="share_text_wifi_sign_hidden">Wi-Fi name: %1$s\nPassword: %2$s\n\nThis network is hidden. On this phone: open Wi-Fi settings, choose Add network, and type in the name and password. Other phones can scan the code in the picture.</string>
+    <string name="share_text_wifi_sign_open_hidden">Wi-Fi name: %1$s\nNo password needed. This network is hidden: open Wi-Fi settings, choose Add network, and type in the name.</string>
     <string name="share_text_wifi_sign_open">Wi-Fi name: %1$s\nNo password needed. Choose this name in your Wi-Fi settings.</string>
 
     <!-- Header branding -->

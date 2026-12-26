@@ -14,11 +14,15 @@ class WifiQrImageRequestTest {
 
         WifiQrImageRequest("Example-Home-5G", "fiber-demo-2026").shareText(collect)
         WifiQrImageRequest("Example-Guest", "ignored-password", isOpenNetwork = true).shareText(collect)
+        WifiQrImageRequest("Example-IoT", "fiber-demo-2026", isHiddenNetwork = true).shareText(collect)
+        WifiQrImageRequest("Example-Guest", "", isOpenNetwork = true, isHiddenNetwork = true).shareText(collect)
 
         assertEquals(
             listOf(
                 R.string.share_text_wifi_sign to listOf("Example-Home-5G", "fiber-demo-2026"),
                 R.string.share_text_wifi_sign_open to listOf("Example-Guest"),
+                R.string.share_text_wifi_sign_hidden to listOf("Example-IoT", "fiber-demo-2026"),
+                R.string.share_text_wifi_sign_open_hidden to listOf("Example-Guest"),
             ),
             used,
         )
