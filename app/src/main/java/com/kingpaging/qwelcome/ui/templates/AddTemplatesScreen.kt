@@ -26,9 +26,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,13 +45,16 @@ import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonButton
 import com.kingpaging.qwelcome.ui.components.NeonButtonStyle
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.ui.theme.LocalCyberColors
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.templates.AddTemplatesUiState
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Shows each shared template in full before anything is stored.
  *
+ * @param results true or false after every try, which can then be felt.
  * @param onRetry null when there is nothing to try again, for a file that another app opened.
  */
 @Suppress("LongParameterList")
@@ -61,12 +66,16 @@ fun AddTemplatesScreen(
     onChooseReplace: (SharedOutcome.Changed, Boolean) -> Unit,
     onConfirm: () -> Unit,
     onClose: () -> Unit,
+    results: Flow<Boolean>,
 ) {
     // While storing, leaving would hide whether it worked. It takes a moment only.
     val isSaving = (uiState as? AddTemplatesUiState.Review)?.isSaving == true
     val close = { if (!isSaving) onClose() }
     BackHandler { close() }
-    val haptic = rememberHapticFeedback()
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(results) {
+        results.collect { worked -> if (worked) haptic.worked() else haptic.failed() }
+    }
     val count = (uiState as? AddTemplatesUiState.Review)?.outcomes?.size ?: 1
 
     CyberpunkBackdrop {
@@ -76,10 +85,7 @@ fun AddTemplatesScreen(
                 NeonTopAppBar(
                     title = { Text(pluralStringResource(R.plurals.add_template_title, count)) },
                     navigationIcon = {
-                        IconButton(onClick = {
-                            haptic()
-                            close()
-                        }) {
+                        IconButton(onClick = close) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),

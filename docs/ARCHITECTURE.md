@@ -67,7 +67,7 @@ flowchart LR
 
 - Screens render plain UI state and callbacks. They do not obtain ViewModels themselves.
 - Routes obtain shared Activity-scoped ViewModels through `CompositionLocal`s or receive destination-scoped ViewModels directly from `AppNavGraph`, then collect state with `collectAsStateWithLifecycle()` and handle one-shot effects.
-- `MainActivity` provides the shared `CustomerIntakeViewModel`, `SettingsViewModel`, `TemplateSelectionViewModel`, `Navigator`, and `SoundPlayer` through `CompositionLocalProvider`.
+- `MainActivity` provides the shared `CustomerIntakeViewModel`, `SettingsViewModel`, `TemplateSelectionViewModel`, and `Navigator` through `CompositionLocalProvider`.
 - `TemplateListRoute`, `TemplateEditorRoute`, `ImportRoute`, and `ExportRoute` receive destination-scoped ViewModels directly from the navigation graph.
 - Persistent UI state belongs in a `StateFlow`. Transient actions such as snackbars and external intents use feature-specific `SharedFlow` effects.
 
@@ -75,7 +75,7 @@ Navigation routes are type-safe Kotlin serialization types in `navigation/Routes
 
 ## Persistence and Import/Export
 
-`SettingsStore` is the single wrapper around the `user_preferences.pb` Proto DataStore document. The schema in `proto/src/main/proto/user_preferences.proto` contains privacy settings, technician profile, user templates, active-template selection, recent share targets, and template recency data.
+`SettingsStore` is the single wrapper around the `user_preferences.pb` Proto DataStore document. The schema in `proto/src/main/proto/user_preferences.proto` contains privacy settings, technician profile, user templates, active-template selection, and template recency data.
 
 `StartupCoordinator` gates feature ViewModels until the first persistence read succeeds. If it fails, a recovery screen offers to try again. Only when the content of the file is damaged (`CorruptionException`), it also offers, with a confirmation, to start with default settings: the damaged file stays beside the new one as `user_preferences.damaged.pb`, and screen capture protection is on. `UserPreferencesSerializer` reads all bytes before it parses them, so a failed read of a healthy file never counts as damage.
 

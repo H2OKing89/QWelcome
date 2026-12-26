@@ -31,10 +31,8 @@ import com.kingpaging.qwelcome.di.AppContainer
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
 import com.kingpaging.qwelcome.testutil.FakeNavigator
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.viewmodel.CustomerIntakeViewModel
 import com.kingpaging.qwelcome.viewmodel.export.ExportViewModel
@@ -85,7 +83,6 @@ class DestinationViewModelScopeTest {
                     LocalSettingsViewModel provides settingsViewModel,
                     LocalTemplateSelectionViewModel provides templateSelectionViewModel,
                     LocalNavigator provides FakeNavigator(),
-                    LocalSoundPlayer provides FakeSoundPlayer(),
                 ) {
                     AppNavGraph(
                         navController = controller,

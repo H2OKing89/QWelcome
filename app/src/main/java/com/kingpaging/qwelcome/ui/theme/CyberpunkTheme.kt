@@ -1,7 +1,6 @@
 package com.kingpaging.qwelcome.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -87,40 +86,22 @@ val CyberLightScheme =
 
 data class CyberExtendedColors(
     val success: Color,
-    val onSuccess: Color,
-    val successContainer: Color,
     val warning: Color,
-    val onWarning: Color,
     val warningContainer: Color,
-    val info: Color,
-    val lime: Color,
-    val qrCodeBackground: Color,
 )
 
 private val DarkExtendedColors =
     CyberExtendedColors(
         success = CyberColors.SuccessDark,
-        onSuccess = Color(0xFF003824),
-        successContainer = Color(0xFF174D37),
         warning = CyberColors.WarningDark,
-        onWarning = Color(0xFF442B00),
         warningContainer = Color(0xFF503B1D),
-        info = CyberColors.InfoDark,
-        lime = CyberColors.LimeDark,
-        qrCodeBackground = Color.White,
     )
 
 private val LightExtendedColors =
     CyberExtendedColors(
         success = CyberColors.SuccessLight,
-        onSuccess = Color.White,
-        successContainer = Color(0xFFD4EFDF),
         warning = CyberColors.WarningLight,
-        onWarning = Color.White,
         warningContainer = Color(0xFFFFE9C9),
-        info = CyberColors.InfoLight,
-        lime = CyberColors.LimeLight,
-        qrCodeBackground = Color.White,
     )
 
 val LocalCyberColors =
@@ -132,14 +113,6 @@ val LocalDarkTheme =
     compositionLocalOf<Boolean> {
         error("No LocalDarkTheme provided. Ensure CyberpunkTheme is applied.")
     }
-
-@Deprecated(
-    message = "Use MaterialTheme.colorScheme instead for proper theme integration",
-    replaceWith = ReplaceWith("MaterialTheme.colorScheme", "androidx.compose.material3.MaterialTheme"),
-)
-val CyberScheme: ColorScheme
-    @Composable
-    get() = MaterialTheme.colorScheme
 
 /** Applies the purple brand, calm surfaces and readable typography. */
 @Composable

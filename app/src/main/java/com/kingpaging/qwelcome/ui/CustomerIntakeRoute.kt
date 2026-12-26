@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -26,8 +27,8 @@ import androidx.lifecycle.flowWithLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalCustomerIntakeViewModel
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.di.LocalTemplateSelectionViewModel
+import com.kingpaging.qwelcome.ui.components.failed
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.UiEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateSelectionEvent
@@ -45,7 +46,7 @@ fun CustomerIntakeRoute(
     val customerIntakeViewModel = LocalCustomerIntakeViewModel.current
     val templateSelectionViewModel = LocalTemplateSelectionViewModel.current
     val navigator = LocalNavigator.current
-    val soundPlayer = LocalSoundPlayer.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -59,7 +60,7 @@ fun CustomerIntakeRoute(
     var undoJob by remember { mutableStateOf<Job?>(null) }
 
     suspend fun showTemplateMessage(message: String) {
-        soundPlayer.playBeep()
+        haptic.failed()
         if (undoJob?.isActive == true) {
             // Undo keeps the bar. Closing it would drop the previous customer's details for good.
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -91,14 +92,14 @@ fun CustomerIntakeRoute(
                     }
                     is UiEvent.TemplateBlocked -> launch { showTemplateMessage(event.toMessage(context)) }
                     is UiEvent.ValidationFailed -> {
-                        soundPlayer.playBeep()
+                        haptic.failed()
                         formFocusTargets.firstInvalid(customerIntakeViewModel.uiState.value)?.show()
                     }
                     is UiEvent.WifiDetailsInvalid -> {
-                        soundPlayer.playBeep()
+                        haptic.failed()
                         formFocusTargets.firstInvalidForQr(customerIntakeViewModel.uiState.value)?.show()
                     }
-                    is UiEvent.ActionFailed -> soundPlayer.playBeep()
+                    is UiEvent.ActionFailed -> haptic.failed()
                 }
             }
     }

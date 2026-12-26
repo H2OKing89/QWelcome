@@ -99,11 +99,8 @@
     public *;
 }
 
-# Test APK fakes implement these interfaces outside app R8's closed-world view.
+# A test APK fake implements this interface outside app R8's closed-world view.
 -keep interface com.kingpaging.qwelcome.navigation.Navigator {
-    public *;
-}
--keep interface com.kingpaging.qwelcome.util.SoundPlayer {
     public *;
 }
 

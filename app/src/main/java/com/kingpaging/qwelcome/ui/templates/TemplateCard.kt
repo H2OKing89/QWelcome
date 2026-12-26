@@ -2,7 +2,6 @@ package com.kingpaging.qwelcome.ui.templates
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.TemplateProblems
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 
 private val PreviewWhitespace = Regex("\\s+")
 private const val MAX_VISIBLE_TAGS = 2
@@ -69,7 +67,6 @@ internal fun compactTemplatePreview(content: String): String =
         .replace(PreviewWhitespace, " ")
         .trim()
 
-@OptIn(ExperimentalFoundationApi::class)
 @Suppress("FunctionNaming", "LongMethod")
 @Composable
 internal fun TemplateCard(
@@ -287,12 +284,10 @@ private fun TemplateActionsMenu(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val haptic = rememberHapticFeedback()
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = {
-            haptic()
             expanded = true
         }) {
             Icon(
@@ -410,12 +405,7 @@ private fun TemplateTagMetadata(tags: List<String>) {
     Text(
         text = summary,
         style = MaterialTheme.typography.labelSmall,
-        color =
-            if (tags.isEmpty()) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =

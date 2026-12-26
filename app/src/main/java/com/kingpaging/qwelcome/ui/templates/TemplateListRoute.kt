@@ -13,13 +13,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.di.LocalNavigator
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.navigation.Navigator
 import com.kingpaging.qwelcome.ui.EventEmission
-import com.kingpaging.qwelcome.util.SoundPlayer
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateListViewModel
 import kotlinx.coroutines.Job
@@ -35,13 +36,11 @@ fun TemplateListRoute(
     onAddTemplates: (fromClipboard: Boolean) -> Unit,
     onTemplateChosen: () -> Unit,
 ) {
-    val soundPlayer = LocalSoundPlayer.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     CollectTemplateListEffects(
         viewModel = viewModel,
-        soundPlayer = soundPlayer,
         snackbarHostState = snackbarHostState,
         onOpenEditor = onOpenEditor,
     )
@@ -75,10 +74,10 @@ fun TemplateListRoute(
 @Composable
 private fun CollectTemplateListEffects(
     viewModel: TemplateListViewModel,
-    soundPlayer: SoundPlayer,
     snackbarHostState: SnackbarHostState,
     onOpenEditor: (String) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val currentOnOpenEditor by rememberUpdatedState(onOpenEditor)
@@ -100,9 +99,7 @@ private fun CollectTemplateListEffects(
         snackbarJob?.cancel()
         snackbarJob =
             scope.launch {
-                if (event.shouldBeep()) {
-                    soundPlayer.playBeep()
-                }
+                if (event.isProblem()) haptic.failed() else haptic.worked()
                 val result =
                     snackbarHostState.showSnackbar(
                         message = snackbar.message,
@@ -175,7 +172,7 @@ private fun TemplateListEvent.toSnackbar(context: Context): TemplateSnackbar? =
         is TemplateListEvent.TextReady, is TemplateListEvent.FileReady -> null
     }
 
-private fun TemplateListEvent.shouldBeep(): Boolean =
+private fun TemplateListEvent.isProblem(): Boolean =
     this is TemplateListEvent.Error ||
         this is TemplateListEvent.TemplateSelectionBlocked ||
         this is TemplateListEvent.ShareBlocked

@@ -44,9 +44,7 @@ import com.kingpaging.qwelcome.data.TechProfile
 import com.kingpaging.qwelcome.data.Template
 import com.kingpaging.qwelcome.data.UpdateCheckResult
 import com.kingpaging.qwelcome.di.LocalSettingsViewModel
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.testutil.FakeAppUpdater
-import com.kingpaging.qwelcome.testutil.FakeSoundPlayer
 import com.kingpaging.qwelcome.ui.theme.CyberpunkTheme
 import com.kingpaging.qwelcome.util.AndroidResourceProvider
 import com.kingpaging.qwelcome.viewmodel.settings.SettingsViewModel
@@ -272,7 +270,6 @@ class SettingsScreenUpdateDialogTest {
             CyberpunkTheme {
                 CompositionLocalProvider(
                     LocalSettingsViewModel provides vm,
-                    LocalSoundPlayer provides FakeSoundPlayer(),
                 ) {
                     SettingsRoute(onBack = {})
                 }

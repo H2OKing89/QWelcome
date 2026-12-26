@@ -16,7 +16,8 @@ message UserPreferences {
   TechProfileProto tech_profile = 2;
   repeated TemplateProto templates = 3;
   reserved 4, 5; // Never used
-  repeated string recent_share_packages = 6;
+  reserved 6; // The apps used for sharing, kept up to 2.9.0. 2.10.0 and 2.11.0 emptied the list
+  reserved "recent_share_packages";
   PrivacySettingsProto privacy_settings = 7;
   map<string, int64> template_last_used_epoch_millis = 8;
 }

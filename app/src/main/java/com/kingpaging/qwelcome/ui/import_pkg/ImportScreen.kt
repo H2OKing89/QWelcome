@@ -16,7 +16,6 @@ import com.kingpaging.qwelcome.R
 import com.kingpaging.qwelcome.ui.components.CenteredFormColumn
 import com.kingpaging.qwelcome.ui.components.CyberpunkBackdrop
 import com.kingpaging.qwelcome.ui.components.NeonTopAppBar
-import com.kingpaging.qwelcome.util.rememberHapticFeedback
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportStep
 import com.kingpaging.qwelcome.viewmodel.import_pkg.ImportUiState
 
@@ -33,8 +32,6 @@ fun ImportScreen(
 ) {
     BackHandler { onBack() }
 
-    val haptic = rememberHapticFeedback()
-
     CyberpunkBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
@@ -42,10 +39,7 @@ fun ImportScreen(
                 NeonTopAppBar(
                     title = { Text(stringResource(R.string.title_import)) },
                     navigationIcon = {
-                        IconButton(onClick = {
-                            haptic()
-                            onBack()
-                        }) {
+                        IconButton(onClick = onBack) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.content_desc_back),

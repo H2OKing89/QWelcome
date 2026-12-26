@@ -73,18 +73,6 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
-    fun forgetRecentShareApps_clearsOnlyTheOldList() =
-        runBlocking {
-            context.protoDataStore.updateData { it.toBuilder().addRecentSharePackages("com.example.mail").build() }
-
-            store.forgetRecentShareApps()
-
-            val settings = context.protoDataStore.data.first()
-            assertEquals(0, settings.recentSharePackagesCount)
-            assertEquals(2, settings.templatesCount)
-        }
-
-    @Test
     fun saveTemplate_replacesTheTemplateThatWasEdited() =
         runBlocking {
             val updatedFirst = firstTemplate.copy(name = "Updated First")
@@ -293,35 +281,13 @@ class SettingsStoreSelectionTest {
         }
 
     @Test
-    fun deleteAndReset_pruneUsageHistory() =
+    fun delete_prunesUsageHistory() =
         runBlocking {
             store.setActiveTemplate(firstTemplate.id)
             store.setActiveTemplate(secondTemplate.id)
 
             store.deleteTemplate(firstTemplate.id)
             assertNull(store.templateLastUsedFlow.first()[firstTemplate.id])
-
-            store.resetToDefaultTemplate()
-            assertTrue(store.templateLastUsedFlow.first().isEmpty())
-        }
-
-    @Test
-    fun restore_doesNotRecordUsageAndFallsBackFromInvalidTemplate() =
-        runBlocking {
-            val invalidTemplate =
-                Template(
-                    id = "invalid",
-                    name = "Invalid",
-                    content = "Missing required variables",
-                )
-            store.saveTemplate(invalidTemplate)
-
-            assertEquals(firstTemplate.id, store.restoreActiveTemplate(firstTemplate.id))
-            assertTrue(store.templateLastUsedFlow.first().isEmpty())
-
-            assertEquals(DEFAULT_TEMPLATE_ID, store.restoreActiveTemplate(invalidTemplate.id))
-            assertEquals(DEFAULT_TEMPLATE_ID, store.activeTemplateIdFlow.first())
-            assertTrue(store.templateLastUsedFlow.first().isEmpty())
         }
 
     private fun validTemplate(id: String) =

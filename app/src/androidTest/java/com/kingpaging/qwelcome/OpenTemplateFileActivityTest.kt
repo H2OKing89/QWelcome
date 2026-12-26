@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kingpaging.qwelcome.testutil.ImportFixtureProvider
+import com.kingpaging.qwelcome.testutil.resetTemplates
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ class OpenTemplateFileActivityTest {
 
     @Before
     @After
-    fun emptyLibrary() = runBlocking { store.resetToDefaultTemplate() }
+    fun emptyLibrary() = runBlocking { application.resetTemplates() }
 
     private fun open(uri: Uri): ActivityScenario<OpenTemplateFileActivity> =
         ActivityScenario.launch(

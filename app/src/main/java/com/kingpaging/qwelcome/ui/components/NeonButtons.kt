@@ -13,8 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 private val ButtonShape = RoundedCornerShape(12.dp)
@@ -36,15 +34,11 @@ fun NeonButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
     val colorScheme = MaterialTheme.colorScheme
     val visuals = neonButtonVisuals(style, enabled, glowColor, colorScheme)
 
     Button(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onClick()
-        },
+        onClick = onClick,
         enabled = enabled,
         shape = ButtonShape,
         colors =

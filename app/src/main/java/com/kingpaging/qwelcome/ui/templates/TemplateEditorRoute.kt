@@ -7,10 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kingpaging.qwelcome.R
-import com.kingpaging.qwelcome.di.LocalSoundPlayer
 import com.kingpaging.qwelcome.ui.EventEmission
+import com.kingpaging.qwelcome.ui.components.failed
+import com.kingpaging.qwelcome.ui.components.worked
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorEvent
 import com.kingpaging.qwelcome.viewmodel.templates.TemplateEditorViewModel
 import kotlinx.coroutines.flow.map
@@ -21,7 +23,7 @@ fun TemplateEditorRoute(
     viewModel: TemplateEditorViewModel,
     onBack: () -> Unit,
 ) {
-    val soundPlayer = LocalSoundPlayer.current
+    val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val editorUiState by viewModel.uiState.collectAsStateWithLifecycle()
     val eventEmission by remember(viewModel) {
@@ -50,6 +52,7 @@ fun TemplateEditorRoute(
         eventEmission?.event?.let { event ->
             when (event) {
                 is TemplateEditorEvent.TemplateCreated -> {
+                    haptic.worked()
                     Toast
                         .makeText(
                             context,
@@ -59,6 +62,7 @@ fun TemplateEditorRoute(
                 }
 
                 is TemplateEditorEvent.TemplateUpdated -> {
+                    haptic.worked()
                     Toast
                         .makeText(
                             context,
@@ -68,7 +72,7 @@ fun TemplateEditorRoute(
                 }
 
                 is TemplateEditorEvent.Error -> {
-                    soundPlayer.playBeep()
+                    haptic.failed()
                     Toast
                         .makeText(
                             context,

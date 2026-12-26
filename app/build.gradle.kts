@@ -110,6 +110,11 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        // Renovate reports new versions.
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+        error += "UnusedResources"
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Screen tests in sharedTest also run on the computer and need the texts of the app.
@@ -151,7 +156,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

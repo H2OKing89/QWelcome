@@ -83,5 +83,6 @@ fun AddTemplatesRoute(
         onChooseReplace = viewModel::chooseReplace,
         onConfirm = viewModel::confirm,
         onClose = onClose,
+        results = viewModel.results,
     )
 }

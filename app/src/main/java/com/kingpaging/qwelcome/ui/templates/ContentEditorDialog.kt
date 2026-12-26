@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -49,7 +48,6 @@ internal const val TEMPLATE_CONTENT_FIELD_TEST_TAG = "template_content_field"
 internal const val TEMPLATE_CONTENT_LABEL_TEST_TAG = "template_content_label"
 internal const val TEMPLATE_CONTENT_BACK_BUTTON_TEST_TAG = "template_content_back_button"
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ContentEditorDialog(
     contentState: TextFieldState,

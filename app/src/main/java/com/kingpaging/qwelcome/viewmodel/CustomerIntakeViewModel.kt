@@ -358,20 +358,6 @@ class CustomerIntakeViewModel(
     private fun isPasswordUnfinished(password: String): Boolean =
         WifiValidationRules.isPasswordTooShort(password) && !password.hasLineBreak()
 
-    /**
-     * Toggles open network mode. When enabled, password validation is skipped
-     * and the password field is empty and disabled (for guest networks without passwords).
-     */
-    fun onOpenNetworkChanged(isOpen: Boolean) {
-        val securityType =
-            when {
-                isOpen -> WifiQrGenerator.SecurityType.OPEN
-                _uiState.value.isOpenNetwork -> WifiQrGenerator.DEFAULT_SECURITY_TYPE
-                else -> _uiState.value.securityType
-            }
-        onSecurityTypeChanged(securityType)
-    }
-
     /** The typed password waits while the network is open, so a wrong tap in the menu does not cost it. */
     fun onSecurityTypeChanged(securityType: WifiQrGenerator.SecurityType) {
         val isOpen = securityType == WifiQrGenerator.SecurityType.OPEN
@@ -465,8 +451,11 @@ class CustomerIntakeViewModel(
     fun onSmsClicked(navigator: Navigator) =
         launchMessageAction(Handoff.SMS, requirePhone = true) { form, message ->
             PhoneUtils.normalize(form.customerPhone)?.let { phone ->
-                // Nothing was opened, so the next tap is a new try and not a double tap.
-                if (!navigator.openSms(phone, message)) lastHandoffs.remove(Handoff.SMS)
+                if (!navigator.openSms(phone, message)) {
+                    // Nothing was opened, so the next tap is a new try and not a double tap.
+                    lastHandoffs.remove(Handoff.SMS)
+                    _uiEvent.emit(UiEvent.ActionFailed)
+                }
             }
         }
 

@@ -6,5 +6,4 @@
     <string name="ux_template_editor_help">Make it yours. Customer and WiFi variables fill in automatically for each visit.</string>
     <string name="ux_template_message_help">Tap to edit the wording and insert customer details.</string>
     <string name="ux_template_tags_help">Optional · organize your library</string>
-    <string name="ux_template_variables_help">Tap a variable to insert it at the cursor.</string>
 </resources>
