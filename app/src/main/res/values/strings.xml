@@ -173,7 +173,7 @@
     <string name="subject_qwelcome_export">%1$s from Hello by QKing</string>
 
     <!-- QR code bottom sheet -->
-    <string name="title_wifi_qr_code">WiFi QR Code</string>
+    <string name="title_wifi_qr_code">Wi-Fi QR code</string>
     <string name="label_security">Security:</string>
     <string name="share_text_wifi_sign">Wi-Fi name: %1$s\nPassword: %2$s\n\nOn this phone: open Wi-Fi settings, choose this name and enter the password. Other phones can scan the code in the picture.</string>
     <string name="share_text_wifi_sign_hidden">Wi-Fi name: %1$s\nPassword: %2$s\nSecurity: %3$s\n\nThis network is hidden. On this phone: open Wi-Fi settings, choose Add network, and enter these details. Other phones can scan the code in the picture.</string>
