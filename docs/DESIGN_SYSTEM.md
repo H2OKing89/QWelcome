@@ -71,7 +71,7 @@ layout with `imePadding()`.
 
 ## Feedback
 
-- Confirm an action once, where it happened. Copy changes its own button, so it needs no pop-up.
+- Confirm an action once, where it happened.
 - An Undo bar uses `SnackbarDuration.Long`. A new bar replaces the old one instead of
   queueing behind it, and the bar leaves as soon as Undo would overwrite something new.
 - On the intake form, a message never takes the place of the Undo bar, because the previous

@@ -84,7 +84,7 @@ Template rules are enforced at the data boundary:
 - The built-in template has the stable ID `default` and cannot be edited or deleted as a user template.
 - New-template navigation uses the UI-only sentinel `__new__`.
 - `TemplateStructureValidation` rejects blank and reserved IDs, duplicate IDs within a batch, and blank names/content before import or persistence.
-- `TemplateProblems.of(content)` is the one check for missing details, slips such as `{{ pasword }}`, customer details inside a web link, and the title of a shared template inside a message. It runs in the editor, on the cards, when a template is chosen or shared, on import, and before SMS, Share and Copy. Undo and a restored backup keep a template with a slip in use, so the check before sending must stay.
+- `TemplateProblems.of(content)` is the one check for missing details, slips such as `{{ pasword }}`, customer details inside a web link, and the title of a shared template inside a message. It runs in the editor, on the cards, when a template is chosen or shared, on import, and before Text and Share. Undo and a restored backup keep a template with a slip in use, so the check before sending must stay.
 
 `ImportExportRepository` coordinates JSON export, validation, conflict resolution, and persistence through focused services on an injectable computation dispatcher. Full backups may contain zero custom templates, and import confirmation displays compatibility and content warnings. Full-backup imports call `SettingsStore.restoreFullBackup()`, which writes templates, technician profile, and active-template selection in one `DataStore.updateData` transaction.
 

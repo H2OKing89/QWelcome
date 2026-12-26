@@ -109,7 +109,6 @@ internal data class CustomerIntakeActions(
     val onFieldLeft: (IntakeField) -> Unit,
     val onSmsClick: () -> Unit,
     val onShareClick: () -> Unit,
-    val onCopyClick: () -> Unit,
     val onShowQr: () -> Unit,
 )
 
@@ -121,7 +120,6 @@ internal fun CustomerIntakeScreen(
     templateUiState: TemplateSelectionUiState,
     snackbarHostState: SnackbarHostState,
     formFocusTargets: CustomerFormFocusTargets,
-    copySuccess: Boolean,
     actions: CustomerIntakeActions,
     onOpenSettings: () -> Unit,
     onOpenTemplates: () -> Unit = {},
@@ -227,7 +225,6 @@ internal fun CustomerIntakeScreen(
             bottomBar = {
                 CustomerIntakeActionBar(
                     customerPhone = uiState.customerPhone,
-                    copySuccess = copySuccess,
                     onSmsClick = {
                         hapticFeedback()
                         actions.onSmsClick()
@@ -239,10 +236,6 @@ internal fun CustomerIntakeScreen(
                     onShareClick = {
                         hapticFeedback()
                         actions.onShareClick()
-                    },
-                    onCopyClick = {
-                        hapticFeedback()
-                        actions.onCopyClick()
                     },
                 )
             },

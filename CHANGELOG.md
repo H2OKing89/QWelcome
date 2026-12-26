@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes.
+### Changed
+
+- **One Steady Row of Buttons** - Text, QR code and Share now sit in one row that stays the same when the keyboard opens or closes. Before, Share and Copy popped in and pushed everything up.
+
+### Removed
+
+- **Copy Button** - From Android 10 on, the window behind Share has its own Copy. A message copied there stays on the clipboard when you tap New customer, so copy something else before you paste for the next one.
+
+### Fixed
+
+- **Phone Number Always Visible** - With larger text the Text button could lose the phone number. It now goes on a second line.
 
 ## [2.11.0] - 2026-12-25
 

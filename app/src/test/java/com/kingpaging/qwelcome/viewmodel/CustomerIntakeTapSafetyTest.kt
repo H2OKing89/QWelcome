@@ -117,74 +117,6 @@ class CustomerIntakeTapSafetyTest {
         }
 
     @Test
-    fun `every tap on Copy copies`() =
-        runTest {
-            val navigator = FakeNavigator()
-            fillValidFields()
-
-            repeat(2) { vm.onCopyClicked(navigator) }
-            advanceUntilIdle()
-
-            assertEquals(2, navigator.copyCalls.size)
-        }
-
-    @Test
-    fun `New customer takes the copied message off the clipboard, also from an empty form`() =
-        runTest {
-            val navigator = FakeNavigator()
-            fillValidFields()
-            vm.onCopyClicked(navigator)
-            advanceUntilIdle()
-            val label = navigator.copyCalls.single().label
-
-            assertNotNull(vm.onNewCustomerClicked(navigator))
-            assertEquals(listOf(label), navigator.clearedLabels)
-
-            // The privacy limit may have emptied the form before, and it cannot reach the clipboard.
-            assertNull(vm.onNewCustomerClicked(navigator))
-            assertEquals(listOf(label, label), navigator.clearedLabels)
-        }
-
-    @Test
-    fun `a copy that is still waiting for storage cannot follow New customer`() =
-        runTest {
-            val navigator = FakeNavigator()
-            val storedTemplate = CompletableDeferred<Template>()
-            every { mockStore.activeTemplateFlow } returns flow { emit(storedTemplate.await()) }
-            fillValidFields()
-
-            vm.uiEvent.test {
-                repeat(2) { vm.onCopyClicked(navigator) }
-                runCurrent()
-                vm.onNewCustomerClicked(navigator)
-                storedTemplate.complete(testTemplate)
-                advanceUntilIdle()
-
-                assertEquals(emptyList<FakeNavigator.CopyCall>(), navigator.copyCalls)
-                expectNoEvents()
-            }
-
-            fillValidFields()
-            vm.onCopyClicked(navigator)
-            advanceUntilIdle()
-            assertEquals(1, navigator.copyCalls.size)
-        }
-
-    @Test
-    fun `SMS works right after Copy`() =
-        runTest {
-            val navigator = FakeNavigator()
-            fillValidFields()
-
-            vm.onCopyClicked(navigator)
-            vm.onSmsClicked(navigator)
-            advanceUntilIdle()
-
-            assertEquals(1, navigator.copyCalls.size)
-            assertEquals(1, navigator.smsCalls.size)
-        }
-
-    @Test
     fun `fixing a missing field lets the same button work at once`() =
         runTest {
             val navigator = FakeNavigator()
@@ -270,22 +202,6 @@ class CustomerIntakeTapSafetyTest {
             advanceUntilIdle()
 
             assertEquals(1, navigator.smsCalls.size)
-        }
-
-    @Test
-    fun `a failed copy can be tried again at once`() =
-        runTest {
-            val navigator = FakeNavigator().apply { clipboardSucceeds = false }
-            fillValidFields()
-
-            vm.onCopyClicked(navigator)
-            advanceUntilIdle()
-            navigator.clipboardSucceeds = true
-            vm.uiEvent.test {
-                vm.onCopyClicked(navigator)
-                advanceUntilIdle()
-                assertEquals(UiEvent.CopySuccess, awaitItem())
-            }
         }
 
     @Test
